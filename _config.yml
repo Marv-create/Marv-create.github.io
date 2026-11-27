@@ -1,0 +1,2 @@
+# Publie aussi le dossier .well-known (assetlinks.json pour Android)
+include: [".well-known"]
