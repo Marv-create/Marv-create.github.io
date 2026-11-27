@@ -343,6 +343,56 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .promo-wrap { text-align: center; animation: pop .6s cubic-bezier(.2,1.4,.4,1); }
 .promo-title { font: 700 18px/1 system-ui, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: #ffd36b; margin: 0; }
 .promo-rank { font: 700 34px/1.1 Georgia, serif; margin: 4px 0 18px; }
+
+/* ---------- Amis, adversaires, historique, défis ---------- */
+.range-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; }
+.range-row > span { flex: none; }
+.range-row .seg { flex: 1; flex-wrap: nowrap; }
+.range-row .seg button { padding: 7px 4px; font-size: 13px; }
+.on-tabs { margin: 14px 0 8px; flex-wrap: nowrap; }
+.on-tabs button { font-size: 12.5px; padding: 9px 2px; }
+.on-pane { min-height: 120px; }
+.on-pane .label, .on-pane > div > .label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--muted); margin: 14px 0 6px; }
+.search-box .label { margin-top: 0 !important; }
+.search-box .input { width: 100%; margin-bottom: 6px; }
+.pl-list { display: grid; gap: 6px; }
+.on-alerts { display: grid; gap: 6px; margin: 6px 0 12px; }
+.on-alerts:empty { display: none; }
+.on-alerts .pl-row { outline: 2px solid var(--accent); animation: pulse-ring 1.6s ease-in-out infinite; }
+@keyframes pulse-ring { 50% { outline-color: rgba(224,166,74,.25); } }
+.pl-row { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 10px; background: var(--panel2); margin-bottom: 6px; }
+.pl-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit;
+  font: inherit; text-align: left; padding: 2px; cursor: pointer; }
+.pl-name { min-width: 0; display: grid; }
+.pl-name strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.pl-name small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.online-dot { width: 8px; height: 8px; border-radius: 50%; background: #5fd07a; box-shadow: 0 0 6px #5fd07a; flex: none; }
+.pl-acts { display: flex; gap: 6px; flex: none; }
+.pl-acts .btn.small { padding: 9px 12px; min-width: 42px; font-size: 15px; }
+.btn.duel { background: linear-gradient(180deg, #e8b45a, #c98a2e); color: var(--accent-ink); }
+.btn.ok { background: #4fae68; color: #0d2614; }
+.hist-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.hs-cell { background: var(--panel2); border-radius: 10px; padding: 10px; display: grid; gap: 2px; text-align: center; }
+.hs-cell b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.hs-cell small { color: var(--muted); }
+.hist-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: var(--panel2); margin-bottom: 6px; }
+.hist-row.tap { cursor: pointer; }
+.hr-res { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.hist-row.win .hr-res { background: #4fae68; color: #0d2614; }
+.hist-row.loss .hr-res { background: #b8574a; color: #fff; }
+.hist-row.draw .hr-res { background: #8a7a66; color: #fff; }
+.hr-mid { flex: 1; min-width: 0; display: grid; }
+.hr-mid strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-mid small { color: var(--muted); font-size: 11.5px; }
+.hr-delta { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hr-delta.up { color: #6fd38a; } .hr-delta.down { color: var(--danger); }
+.sheet-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+.sheet-acts .btn { width: auto; padding: 11px 16px; }
+.h2h-line { font-weight: 600; margin: 4px 0; }
+#tabbar button { position: relative; }
+#tabbar button.notif::after { content: ''; position: absolute; top: 6px; right: 28%; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--danger); box-shadow: 0 0 0 2px var(--bg); }
 </style>
 </head>
 <body>
@@ -1991,6 +2041,7 @@ const Progress = (() => {
     { id: 'b4', kanji: '天', color: '#f2c641', stone: 'celeste',    variant: 'renju',     humanColor: 2, think: 8000, timer: 20, noUndo: true,  coins: 5000, xp: 4000 }
   ];
   const REMATCH = 0.25;   // revanche : 25 % des gains de la première victoire
+  const FRIENDLY_PER_DAY = 10;   // parties amicales récompensées par jour
   const bossById = (id) => BOSSES.find((b) => b.id === id);
   const bossConfig = (b) => ({ mode: 'ai', level: 9, humanColor: b.humanColor, variant: b.variant, size: 15 });
   function bossUnlocked(s, b) {
@@ -2169,6 +2220,15 @@ const Progress = (() => {
         lines.push({ k: 'line.daily', coins });
         coins *= 2;
       }
+    } else if (r.mode === 'friendly') {
+      // Partie amicale entre amis : petits gains, limités à 10 parties récompensées par jour
+      if (s.friendlyDay !== r.day) { s.friendlyDay = r.day; s.friendlyCount = 0; }
+      s.friendlyCount = (s.friendlyCount || 0) + 1;
+      if (s.friendlyCount <= FRIENDLY_PER_DAY) {
+        xp = r.result === 'win' ? 30 : r.result === 'draw' ? 20 : 15;
+        coins = r.result === 'win' ? 10 : r.result === 'draw' ? 6 : 4;
+        lines.push({ k: 'line.friendly', xp, coins });
+      } else lines.push({ k: 'line.friendlyCap', p: { n: FRIENDLY_PER_DAY } });
     } else if (r.mode !== 'ai') {
       s.localGames++;
       xp = XP.local;
@@ -2574,7 +2634,7 @@ const Online = (() => {
     uid: () => session && session.uid,
     register: (pseudo) => rpc('register', { p_pseudo: pseudo }),
     me: () => rpc('me_info'),
-    joinQueue: () => rpc('join_queue'),
+    joinQueue: (maxUp = 3) => rpc('join_queue', { p_max_up: maxUp }),
     pollQueue: () => rpc('poll_queue'),
     leaveQueue: () => rpc('leave_queue'),
     getMatch: (id) => rpc('get_match', { p_match: id }),
@@ -2590,7 +2650,21 @@ const Online = (() => {
       const j = res.ok ? await res.json() : [];
       return j[0] ? j[0].card : null;
     },
-    deleteMe: async () => { await rpc('delete_me'); session = null; saveSession(); }
+    deleteMe: async () => { await rpc('delete_me'); session = null; saveSession(); },
+    // Amis, défis amicaux, recherche, historique
+    search: (q) => rpc('search_players', { p_q: q }),
+    playerInfo: (id) => rpc('player_info', { p_id: id }),
+    friendRequest: (id) => rpc('friend_request', { p_id: id }),
+    friendRespond: (id, accept) => rpc('friend_respond', { p_id: id, p_accept: !!accept }),
+    friendRemove: (id) => rpc('friend_remove', { p_id: id }),
+    friends: () => rpc('friends'),
+    setDuelsFrom: (who) => rpc('set_duels_from', { p_who: who }),
+    sendDuel: (id) => rpc('send_duel', { p_id: id }),
+    respondDuel: (duelId, accept) => rpc('respond_duel', { p_duel: duelId, p_accept: !!accept }),
+    cancelDuel: () => rpc('cancel_duel'),
+    socialPoll: () => rpc('social_poll'),
+    history: (n = 30) => rpc('my_history', { p_limit: n }),
+    opponents: (n = 40) => rpc('opponents', { p_limit: n })
   };
   return api;
 })();
@@ -2617,9 +2691,15 @@ const OnlineDemo = (() => {
         wins: 0, rank_index: null, premium: i % 4 === 0 })) };
     st.bots.forEach((b) => { b.rank_index = R.rankOf(b.r).index; b.wins = Math.round(b.games * 0.5); });
   }
+  if (!st.social) {   // amis de démonstration : 2 amis, 1 demande reçue
+    st.social = { friends: { bot3: 'friend', bot8: 'friend', bot12: 'received' }, sentAt: {}, duelIn: [], duelOut: null,
+      nextDuel: 0, duelsFrom: 'all', nid: 1 };
+  }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const pub = (p) => ({ id: p.id, pseudo: p.pseudo, r: p.r, rd: p.rd, rank_index: p.rank_index, games: p.games });
+  const pub = (p) => ({ id: p.id, pseudo: p.pseudo, r: Math.round(p.r), rd: p.rd, rank_index: p.rank_index, games: p.games,
+    wins: p.wins, losses: p.losses != null ? p.losses : p.games - p.wins, premium: !!p.premium,
+    online: p.id === 'me' || +p.id.slice(3) % 3 !== 0 });
   const player = (id) => (id === 'me' ? st.me : st.bots.find((b) => b.id === id));
 
   function info() {
@@ -2637,6 +2717,7 @@ const OnlineDemo = (() => {
       last_move: lm ? [lm[0], lm[1], m.moves.length % 2 ? 1 : 2] : null,
       black: pub(player(m.black)), white: pub(player(m.white)),
       black_r: m.black_r, white_r: m.white_r, black_delta: m.black_delta, white_delta: m.white_delta,
+      ranked: m.ranked !== false, move_s: m.move_s || R.C.MOVE_S,
       you: m.black === 'me' ? 1 : 2, demo: true };
   }
 
@@ -2644,6 +2725,13 @@ const OnlineDemo = (() => {
     if (m.status !== 'active') return;
     m.status = 'finished'; m.winner = winner; m.end_reason = reason;
     const b = player(m.black), w = player(m.white);
+    const record = (delta) => {
+      st.games.unshift({ id: m.id, winner, end_reason: reason, color: m.black === 'me' ? 1 : 2, moves: m.moves.slice(),
+        ranked: m.ranked !== false, opp: m.black === 'me' ? m.white : m.black, delta, at: Date.now() });
+      st.games = st.games.slice(0, 60);
+      save();
+    };
+    if (m.ranked === false) { record(null); return; }   // partie amicale : classement inchangé
     const sb = winner === 1 ? 1 : winner === 2 ? 0 : 0.5;
     const nb = R.update(b, w, sb, R.C.BLACK_EDGE), nw = R.update(w, b, 1 - sb, -R.C.BLACK_EDGE);
     m.black_r = b.r; m.white_r = w.r; m.black_delta = nb.r - b.r; m.white_delta = nw.r - w.r;
@@ -2661,9 +2749,7 @@ const OnlineDemo = (() => {
         p.color_balance += p === b ? 1 : -1;
       }
     }
-    st.games.unshift({ id: m.id, winner, end_reason: reason, color: m.black === 'me' ? 1 : 2, moves: m.moves.slice() });
-    st.games = st.games.slice(0, 40);
-    save();
+    record(Math.round(m.black === 'me' ? m.black_delta : m.white_delta));
   }
 
   function botTurn(m) {
@@ -2689,7 +2775,7 @@ const OnlineDemo = (() => {
     m.board = m.board.slice(0, idx) + color + m.board.slice(idx + 1);
     m.moves.push([x, y]);
     m.turn = 3 - color;
-    m.deadline = Date.now() + R.C.MOVE_S * 1000;
+    m.deadline = Date.now() + (m.move_s || R.C.MOVE_S) * 1000;
     const g = new Gomoku.Game({ variant: 'freestyle' });
     m.moves.forEach(([a, b], i) => g.set(a, b, i % 2 ? 2 : 1));
     if (g.winCheck(x, y, color)) finish(m, color, 'five');
@@ -2702,7 +2788,145 @@ const OnlineDemo = (() => {
     botTurn(m);
   }
 
+
+  /* ---------- Amis et défis (démo) ---------- */
+  const S = () => st.social;
+  function friendOf(id) {
+    const f = S().friends[id] || 'none';
+    if (f === 'sent' && Date.now() - (S().sentAt[id] || 0) > 3000) { S().friends[id] = 'friend'; save(); return 'friend'; }
+    return f;
+  }
+  function h2h(id) {
+    const g = st.games.filter((x) => x.opp === id && x.winner != null);
+    const mine = (x) => x.winner === x.color;
+    return { games: g.length, wins: g.filter(mine).length, losses: g.filter((x) => x.winner && !mine(x)).length,
+      draws: g.filter((x) => x.winner === 0).length };
+  }
+  function friendlyMatch(opp) {
+    const id = st.next++;
+    const meBlack = Math.random() < 0.5;
+    st.matches[id] = { id, black: meBlack ? 'me' : opp, white: meBlack ? opp : 'me', board: '0'.repeat(225), moves: [],
+      turn: 1, status: 'active', deadline: Date.now() + 120000, ranked: false, move_s: 90 };
+    st.queue = null; save();
+    return id;
+  }
+  const activeId = () => { const a = Object.values(st.matches).find((x) => x.status === 'active'); return a ? a.id : null; };
+  const social = {
+    async search(q) {
+      await wait(150);
+      q = String(q || '').trim().toLowerCase();
+      if (q.length < 2) return [];
+      return st.bots.filter((b) => b.pseudo.toLowerCase().includes(q))
+        .sort((a, b) => (a.pseudo.toLowerCase().indexOf(q) - b.pseudo.toLowerCase().indexOf(q)) || a.pseudo.localeCompare(b.pseudo))
+        .slice(0, 20).map((b) => ({ ...pub(b), friend: friendOf(b.id) }));
+    },
+    async playerInfo(id) {
+      await wait(100);
+      const p = player(id);
+      if (!p) return { error: 'not_found' };
+      return { ...pub(p), friend: id === 'me' ? 'none' : friendOf(id), h2h: h2h(id), can_duel: true, me: id === 'me' };
+    },
+    async friendRequest(id) {
+      await wait(120);
+      const f = friendOf(id);
+      if (f === 'received') S().friends[id] = 'friend';
+      else if (f === 'none') { S().friends[id] = 'sent'; S().sentAt[id] = Date.now(); }
+      save();
+      return { ok: true, friend: S().friends[id] };
+    },
+    async friendRespond(id, accept) {
+      await wait(100);
+      if (accept) S().friends[id] = 'friend'; else delete S().friends[id];
+      save();
+      return { ok: true, friend: friendOf(id) };
+    },
+    async friendRemove(id) { await wait(100); delete S().friends[id]; save(); return { ok: true, friend: 'none' }; },
+    async friends() {
+      await wait(150);
+      const ids = Object.keys(S().friends);
+      const of = (k) => ids.filter((id) => friendOf(id) === k).map((id) => ({ ...pub(player(id)), h2h: h2h(id) }));
+      const fr = of('friend').sort((a, b) => (b.online - a.online) || a.pseudo.localeCompare(b.pseudo));
+      return { friends: fr, received: of('received'), sent: of('sent') };
+    },
+    async setDuelsFrom(who) { S().duelsFrom = who; save(); return { ok: true, duels_from: who }; },
+    async sendDuel(id) {
+      await wait(150);
+      if (activeId()) return { ok: false, error: 'in_game' };
+      const p = player(id);
+      S().duelOut = { id: S().nid++, to: id, status: 'pending', expires: Date.now() + 90000,
+        answerAt: Date.now() + 2000 + Math.random() * 2500, yes: pub(p).online };
+      save();
+      return { ok: true, duel_id: S().duelOut.id, expires_ms: 90000 };
+    },
+    async respondDuel(duelId, accept) {
+      await wait(150);
+      const d = S().duelIn.find((x) => x.id === duelId);
+      S().duelIn = S().duelIn.filter((x) => x.id !== duelId);
+      if (!d) return { ok: false, error: 'gone' };
+      if (d.expires < Date.now()) return { ok: false, error: 'expired' };
+      if (!accept) { save(); return { ok: true, status: 'declined' }; }
+      return { ok: true, status: 'accepted', match_id: friendlyMatch(d.from) };
+    },
+    async cancelDuel() { if (S().duelOut && S().duelOut.status === 'pending') S().duelOut.status = 'cancelled'; save(); },
+    async socialPoll() {
+      await wait(60);
+      const s = S(), now = Date.now();
+      const o = s.duelOut;
+      if (o && o.status === 'pending') {
+        if (now > o.expires) o.status = 'expired';
+        else if (now > o.answerAt) {
+          if (o.yes) { o.status = 'accepted'; o.match_id = friendlyMatch(o.to); } else o.status = 'declined';
+        }
+      }
+      s.duelIn = s.duelIn.filter((d) => d.expires > now);
+      // De temps en temps, un ami de démo lance un défi (le premier au bout de 20 s)
+      if (!s.nextDuel) s.nextDuel = now + 20000;
+      if (st.me && !activeId() && !s.duelIn.length && now > s.nextDuel) {
+        const fr = Object.keys(s.friends).filter((id) => friendOf(id) === 'friend' && pub(player(id)).online);
+        if (fr.length) s.duelIn.push({ id: s.nid++, from: fr[Math.floor(Math.random() * fr.length)], expires: now + 90000 });
+        s.nextDuel = now + 300000;
+      }
+      save();
+      return {
+        duels_in: s.duelIn.map((d) => ({ id: d.id, from: pub(player(d.from)), expires_ms: d.expires - now })),
+        duel_out: o && now - o.expires < 200000 ? { id: o.id, to: pub(player(o.to)), status: o.status, match_id: o.match_id || null,
+          expires_ms: o.expires - now } : null,
+        friend_requests: Object.keys(s.friends).filter((id) => friendOf(id) === 'received').length,
+        active_match: activeId()
+      };
+    },
+    async history(n = 30) {
+      await wait(150);
+      const done = st.games.filter((g) => g.winner != null);
+      const res = (g) => (g.winner === 0 ? 0 : g.winner === g.color ? 1 : -1);
+      const sum = (ranked) => {
+        const l = done.filter((g) => (g.ranked !== false) === ranked);
+        return { wins: l.filter((g) => res(g) === 1).length, losses: l.filter((g) => res(g) === -1).length, draws: l.filter((g) => res(g) === 0).length };
+      };
+      const fives = done.filter((g) => res(g) === 1 && g.end_reason === 'five');
+      return {
+        summary: { ranked: sum(true), friendly: sum(false), by_five: fives.length,
+          by_timeout: done.filter((g) => res(g) === 1 && g.end_reason !== 'five').length,
+          fastest: fives.length ? Math.min(...fives.map((g) => g.moves.length)) : null },
+        games: done.slice(0, n).map((g) => {
+          const o = player(g.opp);
+          return { id: g.id, at: new Date(g.at || Date.now()).toISOString(), ranked: g.ranked !== false, reason: g.end_reason,
+            moves: g.moves.length, color: g.color, result: res(g) === 1 ? 'win' : res(g) === 0 ? 'draw' : 'loss',
+            delta: g.delta, opp: o ? { id: o.id, pseudo: o.pseudo, rank_index: o.rank_index } : null };
+        })
+      };
+    },
+    async opponents(n = 40) {
+      await wait(150);
+      const seen = [];
+      for (const g of st.games) if (g.opp && !seen.includes(g.opp)) seen.push(g.opp);
+      return seen.slice(0, n).map((id) => ({ ...pub(player(id)), h2h: h2h(id), friend: friendOf(id),
+        last_at: new Date(st.games.find((g) => g.opp === id).at || Date.now()).toISOString() }));
+    }
+  };
+
   return {
+    ...social,
     kind: 'demo',
     configured: () => true,
     uid: () => 'me',
@@ -2714,8 +2938,12 @@ const OnlineDemo = (() => {
       save();
       return { ok: true, ...info() };
     },
-    async me() { await wait(80); return info(); },
-    async joinQueue() { await wait(150); st.queue = { t0: Date.now(), at: Date.now() + 2500 + Math.random() * 3000 }; return { status: 'searching', waited: 0 }; },
+    async me() { await wait(80); const i = info(); return i && { ...i, duels_from: S().duelsFrom }; },
+    async joinQueue(maxUp = 3) {
+      await wait(150);
+      st.queue = { t0: Date.now(), at: Date.now() + 2500 + Math.random() * 3000, maxUp: Math.max(0, Math.min(3, maxUp)) };
+      return { status: 'searching', waited: 0 };
+    },
     async pollQueue() {
       await wait(100);
       const q = st.queue;
@@ -2724,13 +2952,15 @@ const OnlineDemo = (() => {
       const win = Math.min(400, 60 + 10 * waited) + (st.me.rd > 200 ? 100 : 0);
       if (Date.now() < q.at) return { status: 'searching', waited: Math.round(waited), window: Math.round(win), in_queue: 3 + (Math.round(waited) % 4) };
       const target = st.me.r + R.C.TARGET_UP;
-      const cands = st.bots.filter((b) => Math.abs(b.r - st.me.r) <= win).sort((a, b) => Math.abs(a.r - target) - Math.abs(b.r - target));
+      const myRank = R.rankOf(st.me.r).index;
+      const cands = st.bots.filter((b) => Math.abs(b.r - st.me.r) <= win && R.rankOf(b.r).index - myRank <= q.maxUp
+        && myRank - R.rankOf(b.r).index <= 3).sort((a, b) => Math.abs(a.r - target) - Math.abs(b.r - target));
       if (!cands.length) return { status: 'searching', waited: Math.round(waited), window: Math.round(win), in_queue: 2 };
       const bot = cands[0];
       const meBlack = st.me.color_balance <= 0;
       const id = st.next++;
       st.matches[id] = { id, black: meBlack ? 'me' : bot.id, white: meBlack ? bot.id : 'me', board: '0'.repeat(225), moves: [],
-        turn: 1, status: 'active', deadline: Date.now() + 45000 };
+        turn: 1, status: 'active', deadline: Date.now() + 45000, ranked: true, move_s: R.C.MOVE_S };
       st.queue = null; save();
       return { status: 'matched', match_id: id };
     },
@@ -3066,7 +3296,76 @@ I18N.add('fr', {
   "on.searchTitle": "Recherche",
   "on.tapClose": "Touchez pour continuer",
   "line.onlineWin": "Victoire classée",
-  "line.onlineLoss": "Partie classée"
+  "line.onlineLoss": "Partie classée",
+  "on.maxUp": "Grades au-dessus acceptés",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "Amis",
+  "on.secOpponents": "Adversaires",
+  "on.secGames": "Parties",
+  "on.h2h": "Face à face {w}–{l}",
+  "on.h2hDraws": "nuls : {n}",
+  "on.duel": "Défier",
+  "on.reqSent": "Demande envoyée",
+  "on.accept": "Accepter",
+  "on.addFriend": "Ajouter en ami",
+  "on.err.gone": "Ce défi n'est plus valable.",
+  "on.err.not_found": "Joueur introuvable.",
+  "on.err.too_many": "Trop de demandes d'un coup. Réessayez dans quelques minutes.",
+  "on.err.friends_full": "Liste d'amis pleine (200 au maximum).",
+  "on.err.in_game": "Terminez d'abord votre partie en cours.",
+  "on.err.friends_only": "Ce joueur n'accepte que les défis de ses amis.",
+  "on.err.busy": "{name} est déjà en partie.",
+  "on.err.expired": "Ce défi a expiré.",
+  "on.nowFriends": "{name} et vous êtes maintenant amis !",
+  "on.friendRemoved": "{name} a été retiré de vos amis.",
+  "on.searchPh": "Pseudo du joueur…",
+  "on.noResult": "Aucun joueur trouvé pour « {q} ».",
+  "on.findPlayer": "Trouver un joueur",
+  "on.requestsIn": "Demandes d'amis reçues ({n})",
+  "on.decline": "Refuser",
+  "on.myFriends": "Mes amis ({n})",
+  "on.noFriends": "Pas encore d'amis. Cherchez un pseudo ci-dessus ou ajoutez un adversaire rencontré.",
+  "on.onlineNow": "en ligne",
+  "on.requestsOut": "Demandes envoyées",
+  "on.cancelReq": "Annuler la demande",
+  "on.duelsFrom": "Qui peut me défier",
+  "on.duelsAll": "Tout le monde",
+  "on.duelsFriends": "Mes amis",
+  "on.noOpponents": "Vos adversaires apparaîtront ici après vos premières parties.",
+  "on.friendTag": "ami",
+  "on.agoMin": "il y a {n} min",
+  "on.agoH": "il y a {n} h",
+  "on.agoD": "il y a {n} j",
+  "on.winRate": "{pct} % de victoires",
+  "on.rankedGames": "Classées",
+  "on.friendlyGames": "Amicales",
+  "on.byFive": "Victoires par 5 alignés : {n}",
+  "on.byTime": "au temps ou par abandon : {n}",
+  "on.fastest": "victoire la plus rapide : {n} coups",
+  "on.lastGames": "Dernières parties",
+  "on.noGames": "Aucune partie terminée pour l'instant.",
+  "on.res.win": "V",
+  "on.res.loss": "D",
+  "on.res.draw": "N",
+  "on.deleted": "Joueur supprimé",
+  "on.nMoves": "{n} coups",
+  "on.rankedTag": "Classée",
+  "on.friendlyTag": "Amicale",
+  "on.h2hFull": "Face à face : {w} V · {l} D · {d} N",
+  "on.removeFriend": "Retirer des amis",
+  "on.duelSentTitle": "Défi envoyé",
+  "on.duelWaiting": "En attente de la réponse de {name}…",
+  "on.duelExpires": "Le défi expire dans {s} s",
+  "on.duelDeclined": "{name} a décliné le défi.",
+  "on.duelExpired": "{name} n'a pas répondu à temps.",
+  "on.friendlyInfo": "Partie amicale · {s} s par coup · sans effet sur le classement",
+  "on.duelFrom": "{name} vous défie !",
+  "on.challengesYou": "vous défie !",
+  "on.friendly": "Partie amicale",
+  "on.friendlyEnd": "Partie amicale : votre classement ne change pas.",
+  "on.rematch": "REVANCHE",
+  "line.friendly": "Partie amicale",
+  "line.friendlyCap": "Gains amicaux : limite de {n} parties par jour atteinte"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -3319,7 +3618,76 @@ I18N.add('en', {
   "on.searchTitle": "Searching",
   "on.tapClose": "Tap to continue",
   "line.onlineWin": "Ranked win",
-  "line.onlineLoss": "Ranked game"
+  "line.onlineLoss": "Ranked game",
+  "on.maxUp": "Max ranks above me",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "Friends",
+  "on.secOpponents": "Opponents",
+  "on.secGames": "Games",
+  "on.h2h": "Head-to-head {w}–{l}",
+  "on.h2hDraws": "draws: {n}",
+  "on.duel": "Challenge",
+  "on.reqSent": "Request sent",
+  "on.accept": "Accept",
+  "on.addFriend": "Add friend",
+  "on.err.gone": "This challenge is no longer valid.",
+  "on.err.not_found": "Player not found.",
+  "on.err.too_many": "Too many requests at once. Try again in a few minutes.",
+  "on.err.friends_full": "Friends list is full (200 max).",
+  "on.err.in_game": "Finish your current game first.",
+  "on.err.friends_only": "This player only accepts challenges from friends.",
+  "on.err.busy": "{name} is already in a game.",
+  "on.err.expired": "This challenge has expired.",
+  "on.nowFriends": "You and {name} are now friends!",
+  "on.friendRemoved": "{name} was removed from your friends.",
+  "on.searchPh": "Player name…",
+  "on.noResult": "No player found for “{q}”.",
+  "on.findPlayer": "Find a player",
+  "on.requestsIn": "Friend requests ({n})",
+  "on.decline": "Decline",
+  "on.myFriends": "My friends ({n})",
+  "on.noFriends": "No friends yet. Search a name above or add an opponent you've played.",
+  "on.onlineNow": "online",
+  "on.requestsOut": "Sent requests",
+  "on.cancelReq": "Cancel request",
+  "on.duelsFrom": "Who can challenge me",
+  "on.duelsAll": "Everyone",
+  "on.duelsFriends": "My friends",
+  "on.noOpponents": "Your opponents will appear here after your first games.",
+  "on.friendTag": "friend",
+  "on.agoMin": "{n} min ago",
+  "on.agoH": "{n} h ago",
+  "on.agoD": "{n} d ago",
+  "on.winRate": "{pct}% wins",
+  "on.rankedGames": "Ranked",
+  "on.friendlyGames": "Friendly",
+  "on.byFive": "Wins by five in a row: {n}",
+  "on.byTime": "on time or resignation: {n}",
+  "on.fastest": "fastest win: {n} moves",
+  "on.lastGames": "Recent games",
+  "on.noGames": "No finished games yet.",
+  "on.res.win": "W",
+  "on.res.loss": "L",
+  "on.res.draw": "D",
+  "on.deleted": "Deleted player",
+  "on.nMoves": "{n} moves",
+  "on.rankedTag": "Ranked",
+  "on.friendlyTag": "Friendly",
+  "on.h2hFull": "Head-to-head: {w} W · {l} L · {d} D",
+  "on.removeFriend": "Remove friend",
+  "on.duelSentTitle": "Challenge sent",
+  "on.duelWaiting": "Waiting for {name} to answer…",
+  "on.duelExpires": "The challenge expires in {s} s",
+  "on.duelDeclined": "{name} declined the challenge.",
+  "on.duelExpired": "{name} didn't answer in time.",
+  "on.friendlyInfo": "Friendly game · {s} s per move · no effect on ranking",
+  "on.duelFrom": "{name} challenges you!",
+  "on.challengesYou": "challenges you!",
+  "on.friendly": "Friendly game",
+  "on.friendlyEnd": "Friendly game: your ranking doesn't change.",
+  "on.rematch": "REMATCH",
+  "line.friendly": "Friendly game",
+  "line.friendlyCap": "Friendly rewards: daily limit of {n} games reached"
 });
 </script>
 <script id="src-lang-es">
@@ -3570,7 +3938,76 @@ I18N.add('es', {
   "on.searchTitle": "Buscando",
   "on.tapClose": "Toca para continuar",
   "line.onlineWin": "Victoria clasificatoria",
-  "line.onlineLoss": "Partida clasificatoria"
+  "line.onlineLoss": "Partida clasificatoria",
+  "on.maxUp": "Grados por encima",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "Amigos",
+  "on.secOpponents": "Rivales",
+  "on.secGames": "Partidas",
+  "on.h2h": "Cara a cara {w}–{l}",
+  "on.h2hDraws": "empates: {n}",
+  "on.duel": "Desafiar",
+  "on.reqSent": "Solicitud enviada",
+  "on.accept": "Aceptar",
+  "on.addFriend": "Añadir amigo",
+  "on.err.gone": "Este desafío ya no es válido.",
+  "on.err.not_found": "Jugador no encontrado.",
+  "on.err.too_many": "Demasiadas solicitudes a la vez. Inténtalo en unos minutos.",
+  "on.err.friends_full": "Lista de amigos llena (máximo 200).",
+  "on.err.in_game": "Termina primero tu partida actual.",
+  "on.err.friends_only": "Este jugador solo acepta desafíos de sus amigos.",
+  "on.err.busy": "{name} ya está en una partida.",
+  "on.err.expired": "Este desafío ha caducado.",
+  "on.nowFriends": "¡{name} y tú ahora sois amigos!",
+  "on.friendRemoved": "{name} ya no está en tus amigos.",
+  "on.searchPh": "Nombre del jugador…",
+  "on.noResult": "Ningún jugador encontrado para «{q}».",
+  "on.findPlayer": "Buscar un jugador",
+  "on.requestsIn": "Solicitudes de amistad ({n})",
+  "on.decline": "Rechazar",
+  "on.myFriends": "Mis amigos ({n})",
+  "on.noFriends": "Aún no tienes amigos. Busca un nombre arriba o añade a un rival.",
+  "on.onlineNow": "en línea",
+  "on.requestsOut": "Solicitudes enviadas",
+  "on.cancelReq": "Cancelar solicitud",
+  "on.duelsFrom": "Quién puede desafiarme",
+  "on.duelsAll": "Todos",
+  "on.duelsFriends": "Mis amigos",
+  "on.noOpponents": "Tus rivales aparecerán aquí tras tus primeras partidas.",
+  "on.friendTag": "amigo",
+  "on.agoMin": "hace {n} min",
+  "on.agoH": "hace {n} h",
+  "on.agoD": "hace {n} d",
+  "on.winRate": "{pct} % de victorias",
+  "on.rankedGames": "Clasificatorias",
+  "on.friendlyGames": "Amistosas",
+  "on.byFive": "Victorias con 5 en línea: {n}",
+  "on.byTime": "por tiempo o abandono: {n}",
+  "on.fastest": "victoria más rápida: {n} jugadas",
+  "on.lastGames": "Últimas partidas",
+  "on.noGames": "Aún no hay partidas terminadas.",
+  "on.res.win": "V",
+  "on.res.loss": "D",
+  "on.res.draw": "E",
+  "on.deleted": "Jugador eliminado",
+  "on.nMoves": "{n} jugadas",
+  "on.rankedTag": "Clasificatoria",
+  "on.friendlyTag": "Amistosa",
+  "on.h2hFull": "Cara a cara: {w} V · {l} D · {d} E",
+  "on.removeFriend": "Quitar de amigos",
+  "on.duelSentTitle": "Desafío enviado",
+  "on.duelWaiting": "Esperando la respuesta de {name}…",
+  "on.duelExpires": "El desafío caduca en {s} s",
+  "on.duelDeclined": "{name} rechazó el desafío.",
+  "on.duelExpired": "{name} no respondió a tiempo.",
+  "on.friendlyInfo": "Partida amistosa · {s} s por jugada · sin efecto en la clasificación",
+  "on.duelFrom": "¡{name} te desafía!",
+  "on.challengesYou": "¡te desafía!",
+  "on.friendly": "Partida amistosa",
+  "on.friendlyEnd": "Partida amistosa: tu clasificación no cambia.",
+  "on.rematch": "REVANCHA",
+  "line.friendly": "Partida amistosa",
+  "line.friendlyCap": "Recompensas amistosas: límite diario de {n} partidas alcanzado"
 });
 </script>
 <script id="src-lang-pt">
@@ -3821,7 +4258,76 @@ I18N.add('pt', {
   "on.searchTitle": "Procurando",
   "on.tapClose": "Toque para continuar",
   "line.onlineWin": "Vitória ranqueada",
-  "line.onlineLoss": "Partida ranqueada"
+  "line.onlineLoss": "Partida ranqueada",
+  "on.maxUp": "Graus acima aceitos",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "Amigos",
+  "on.secOpponents": "Adversários",
+  "on.secGames": "Partidas",
+  "on.h2h": "Confronto {w}–{l}",
+  "on.h2hDraws": "empates: {n}",
+  "on.duel": "Desafiar",
+  "on.reqSent": "Pedido enviado",
+  "on.accept": "Aceitar",
+  "on.addFriend": "Adicionar amigo",
+  "on.err.gone": "Este desafio não é mais válido.",
+  "on.err.not_found": "Jogador não encontrado.",
+  "on.err.too_many": "Pedidos demais de uma vez. Tente novamente em alguns minutos.",
+  "on.err.friends_full": "Lista de amigos cheia (máximo 200).",
+  "on.err.in_game": "Termine primeiro a sua partida atual.",
+  "on.err.friends_only": "Este jogador só aceita desafios de amigos.",
+  "on.err.busy": "{name} já está em uma partida.",
+  "on.err.expired": "Este desafio expirou.",
+  "on.nowFriends": "Você e {name} agora são amigos!",
+  "on.friendRemoved": "{name} foi removido dos seus amigos.",
+  "on.searchPh": "Nome do jogador…",
+  "on.noResult": "Nenhum jogador encontrado para “{q}”.",
+  "on.findPlayer": "Encontrar um jogador",
+  "on.requestsIn": "Pedidos de amizade ({n})",
+  "on.decline": "Recusar",
+  "on.myFriends": "Meus amigos ({n})",
+  "on.noFriends": "Ainda sem amigos. Procure um nome acima ou adicione um adversário.",
+  "on.onlineNow": "online",
+  "on.requestsOut": "Pedidos enviados",
+  "on.cancelReq": "Cancelar pedido",
+  "on.duelsFrom": "Quem pode me desafiar",
+  "on.duelsAll": "Todos",
+  "on.duelsFriends": "Meus amigos",
+  "on.noOpponents": "Seus adversários aparecerão aqui após as primeiras partidas.",
+  "on.friendTag": "amigo",
+  "on.agoMin": "há {n} min",
+  "on.agoH": "há {n} h",
+  "on.agoD": "há {n} d",
+  "on.winRate": "{pct}% de vitórias",
+  "on.rankedGames": "Ranqueadas",
+  "on.friendlyGames": "Amistosas",
+  "on.byFive": "Vitórias com 5 em linha: {n}",
+  "on.byTime": "por tempo ou desistência: {n}",
+  "on.fastest": "vitória mais rápida: {n} lances",
+  "on.lastGames": "Últimas partidas",
+  "on.noGames": "Nenhuma partida terminada ainda.",
+  "on.res.win": "V",
+  "on.res.loss": "D",
+  "on.res.draw": "E",
+  "on.deleted": "Jogador excluído",
+  "on.nMoves": "{n} lances",
+  "on.rankedTag": "Ranqueada",
+  "on.friendlyTag": "Amistosa",
+  "on.h2hFull": "Confronto: {w} V · {l} D · {d} E",
+  "on.removeFriend": "Remover amigo",
+  "on.duelSentTitle": "Desafio enviado",
+  "on.duelWaiting": "Aguardando a resposta de {name}…",
+  "on.duelExpires": "O desafio expira em {s} s",
+  "on.duelDeclined": "{name} recusou o desafio.",
+  "on.duelExpired": "{name} não respondeu a tempo.",
+  "on.friendlyInfo": "Partida amistosa · {s} s por lance · sem efeito no ranking",
+  "on.duelFrom": "{name} desafia você!",
+  "on.challengesYou": "desafia você!",
+  "on.friendly": "Partida amistosa",
+  "on.friendlyEnd": "Partida amistosa: seu ranking não muda.",
+  "on.rematch": "REVANCHE",
+  "line.friendly": "Partida amistosa",
+  "line.friendlyCap": "Recompensas amistosas: limite diário de {n} partidas atingido"
 });
 </script>
 <script id="src-lang-de">
@@ -4072,7 +4578,76 @@ I18N.add('de', {
   "on.searchTitle": "Suche",
   "on.tapClose": "Tippen zum Fortfahren",
   "line.onlineWin": "Ranglistensieg",
-  "line.onlineLoss": "Ranglistenpartie"
+  "line.onlineLoss": "Ranglistenpartie",
+  "on.maxUp": "Ränge über mir",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "Freunde",
+  "on.secOpponents": "Gegner",
+  "on.secGames": "Partien",
+  "on.h2h": "Direktvergleich {w}–{l}",
+  "on.h2hDraws": "Remis: {n}",
+  "on.duel": "Herausfordern",
+  "on.reqSent": "Anfrage gesendet",
+  "on.accept": "Annehmen",
+  "on.addFriend": "Als Freund hinzufügen",
+  "on.err.gone": "Diese Herausforderung ist nicht mehr gültig.",
+  "on.err.not_found": "Spieler nicht gefunden.",
+  "on.err.too_many": "Zu viele Anfragen auf einmal. Versuche es in ein paar Minuten erneut.",
+  "on.err.friends_full": "Freundesliste voll (max. 200).",
+  "on.err.in_game": "Beende zuerst deine laufende Partie.",
+  "on.err.friends_only": "Dieser Spieler nimmt nur Herausforderungen von Freunden an.",
+  "on.err.busy": "{name} ist bereits in einer Partie.",
+  "on.err.expired": "Diese Herausforderung ist abgelaufen.",
+  "on.nowFriends": "Du und {name} seid jetzt Freunde!",
+  "on.friendRemoved": "{name} wurde aus deinen Freunden entfernt.",
+  "on.searchPh": "Spielername…",
+  "on.noResult": "Kein Spieler für „{q}“ gefunden.",
+  "on.findPlayer": "Spieler finden",
+  "on.requestsIn": "Freundschaftsanfragen ({n})",
+  "on.decline": "Ablehnen",
+  "on.myFriends": "Meine Freunde ({n})",
+  "on.noFriends": "Noch keine Freunde. Suche oben einen Namen oder füge einen Gegner hinzu.",
+  "on.onlineNow": "online",
+  "on.requestsOut": "Gesendete Anfragen",
+  "on.cancelReq": "Anfrage zurückziehen",
+  "on.duelsFrom": "Wer darf mich herausfordern",
+  "on.duelsAll": "Alle",
+  "on.duelsFriends": "Meine Freunde",
+  "on.noOpponents": "Deine Gegner erscheinen hier nach deinen ersten Partien.",
+  "on.friendTag": "Freund",
+  "on.agoMin": "vor {n} Min.",
+  "on.agoH": "vor {n} Std.",
+  "on.agoD": "vor {n} T.",
+  "on.winRate": "{pct} % Siege",
+  "on.rankedGames": "Rangliste",
+  "on.friendlyGames": "Freundschaft",
+  "on.byFive": "Siege durch Fünferreihe: {n}",
+  "on.byTime": "durch Zeit oder Aufgabe: {n}",
+  "on.fastest": "schnellster Sieg: {n} Züge",
+  "on.lastGames": "Letzte Partien",
+  "on.noGames": "Noch keine beendeten Partien.",
+  "on.res.win": "S",
+  "on.res.loss": "N",
+  "on.res.draw": "U",
+  "on.deleted": "Gelöschter Spieler",
+  "on.nMoves": "{n} Züge",
+  "on.rankedTag": "Rangliste",
+  "on.friendlyTag": "Freundschaft",
+  "on.h2hFull": "Direktvergleich: {w} S · {l} N · {d} U",
+  "on.removeFriend": "Freund entfernen",
+  "on.duelSentTitle": "Herausforderung gesendet",
+  "on.duelWaiting": "Warte auf die Antwort von {name}…",
+  "on.duelExpires": "Die Herausforderung läuft in {s} s ab",
+  "on.duelDeclined": "{name} hat abgelehnt.",
+  "on.duelExpired": "{name} hat nicht rechtzeitig geantwortet.",
+  "on.friendlyInfo": "Freundschaftspartie · {s} s pro Zug · ohne Einfluss auf die Rangliste",
+  "on.duelFrom": "{name} fordert dich heraus!",
+  "on.challengesYou": "fordert dich heraus!",
+  "on.friendly": "Freundschaftspartie",
+  "on.friendlyEnd": "Freundschaftspartie: deine Wertung ändert sich nicht.",
+  "on.rematch": "REVANCHE",
+  "line.friendly": "Freundschaftspartie",
+  "line.friendlyCap": "Freundschaftsbelohnungen: Tageslimit von {n} Partien erreicht"
 });
 </script>
 <script id="src-lang-ja">
@@ -4323,7 +4898,76 @@ I18N.add('ja', {
   "on.searchTitle": "検索中",
   "on.tapClose": "タップして続行",
   "line.onlineWin": "ランクマッチ勝利",
-  "line.onlineLoss": "ランクマッチ"
+  "line.onlineLoss": "ランクマッチ",
+  "on.maxUp": "上の段級まで",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "フレンド",
+  "on.secOpponents": "対戦相手",
+  "on.secGames": "対局",
+  "on.h2h": "対戦成績 {w}–{l}",
+  "on.h2hDraws": "引き分け{n}",
+  "on.duel": "挑戦する",
+  "on.reqSent": "申請済み",
+  "on.accept": "承認",
+  "on.addFriend": "フレンド申請",
+  "on.err.gone": "この挑戦はもう有効ではありません。",
+  "on.err.not_found": "プレイヤーが見つかりません。",
+  "on.err.too_many": "申請が多すぎます。数分後にもう一度お試しください。",
+  "on.err.friends_full": "フレンドリストがいっぱいです（最大200人）。",
+  "on.err.in_game": "まず現在の対局を終えてください。",
+  "on.err.friends_only": "このプレイヤーはフレンドからの挑戦のみ受け付けています。",
+  "on.err.busy": "{name}さんは対局中です。",
+  "on.err.expired": "この挑戦は期限切れです。",
+  "on.nowFriends": "{name}さんとフレンドになりました！",
+  "on.friendRemoved": "{name}さんをフレンドから外しました。",
+  "on.searchPh": "プレイヤー名…",
+  "on.noResult": "「{q}」に一致するプレイヤーはいません。",
+  "on.findPlayer": "プレイヤーを探す",
+  "on.requestsIn": "フレンド申請（{n}）",
+  "on.decline": "拒否",
+  "on.myFriends": "フレンド（{n}）",
+  "on.noFriends": "まだフレンドがいません。上で名前を検索するか、対戦相手を追加しましょう。",
+  "on.onlineNow": "オンライン",
+  "on.requestsOut": "送信済みの申請",
+  "on.cancelReq": "申請を取り消す",
+  "on.duelsFrom": "挑戦を受け付ける相手",
+  "on.duelsAll": "全員",
+  "on.duelsFriends": "フレンドのみ",
+  "on.noOpponents": "最初の対局のあと、対戦相手がここに表示されます。",
+  "on.friendTag": "フレンド",
+  "on.agoMin": "{n}分前",
+  "on.agoH": "{n}時間前",
+  "on.agoD": "{n}日前",
+  "on.winRate": "勝率{pct}%",
+  "on.rankedGames": "ランク戦",
+  "on.friendlyGames": "フレンド戦",
+  "on.byFive": "五目での勝利：{n}",
+  "on.byTime": "時間切れ・投了：{n}",
+  "on.fastest": "最速勝利：{n}手",
+  "on.lastGames": "最近の対局",
+  "on.noGames": "終了した対局はまだありません。",
+  "on.res.win": "勝",
+  "on.res.loss": "負",
+  "on.res.draw": "分",
+  "on.deleted": "削除されたプレイヤー",
+  "on.nMoves": "{n}手",
+  "on.rankedTag": "ランク戦",
+  "on.friendlyTag": "フレンド戦",
+  "on.h2hFull": "対戦成績：{w}勝 {l}敗 {d}分",
+  "on.removeFriend": "フレンドから外す",
+  "on.duelSentTitle": "挑戦を送信しました",
+  "on.duelWaiting": "{name}さんの返事を待っています…",
+  "on.duelExpires": "挑戦の期限まで{s}秒",
+  "on.duelDeclined": "{name}さんが挑戦を断りました。",
+  "on.duelExpired": "{name}さんは時間内に返事しませんでした。",
+  "on.friendlyInfo": "フレンド戦・1手{s}秒・ランキングに影響なし",
+  "on.duelFrom": "{name}さんから挑戦状！",
+  "on.challengesYou": "から挑戦！",
+  "on.friendly": "フレンド戦",
+  "on.friendlyEnd": "フレンド戦：ランキングは変わりません。",
+  "on.rematch": "リベンジ",
+  "line.friendly": "フレンド戦",
+  "line.friendlyCap": "フレンド戦の報酬：1日{n}局の上限に達しました"
 });
 </script>
 <script id="src-lang-zh">
@@ -4574,7 +5218,76 @@ I18N.add('zh', {
   "on.searchTitle": "匹配中",
   "on.tapClose": "点击继续",
   "line.onlineWin": "排位赛胜利",
-  "line.onlineLoss": "排位赛"
+  "line.onlineLoss": "排位赛",
+  "on.maxUp": "可匹配更高级别",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "好友",
+  "on.secOpponents": "对手",
+  "on.secGames": "对局",
+  "on.h2h": "交手战绩 {w}–{l}",
+  "on.h2hDraws": "和{n}",
+  "on.duel": "挑战",
+  "on.reqSent": "已发送申请",
+  "on.accept": "接受",
+  "on.addFriend": "加为好友",
+  "on.err.gone": "此挑战已失效。",
+  "on.err.not_found": "未找到该玩家。",
+  "on.err.too_many": "请求过多，请几分钟后再试。",
+  "on.err.friends_full": "好友列表已满（最多200人）。",
+  "on.err.in_game": "请先完成当前对局。",
+  "on.err.friends_only": "该玩家只接受好友的挑战。",
+  "on.err.busy": "{name}正在对局中。",
+  "on.err.expired": "此挑战已过期。",
+  "on.nowFriends": "你和{name}已成为好友！",
+  "on.friendRemoved": "已将{name}移出好友。",
+  "on.searchPh": "玩家昵称…",
+  "on.noResult": "未找到“{q}”。",
+  "on.findPlayer": "查找玩家",
+  "on.requestsIn": "好友申请（{n}）",
+  "on.decline": "拒绝",
+  "on.myFriends": "我的好友（{n}）",
+  "on.noFriends": "还没有好友。在上方搜索昵称，或添加交过手的对手。",
+  "on.onlineNow": "在线",
+  "on.requestsOut": "已发送的申请",
+  "on.cancelReq": "取消申请",
+  "on.duelsFrom": "谁可以挑战我",
+  "on.duelsAll": "所有人",
+  "on.duelsFriends": "仅好友",
+  "on.noOpponents": "完成首批对局后，对手会显示在这里。",
+  "on.friendTag": "好友",
+  "on.agoMin": "{n}分钟前",
+  "on.agoH": "{n}小时前",
+  "on.agoD": "{n}天前",
+  "on.winRate": "胜率{pct}%",
+  "on.rankedGames": "排位赛",
+  "on.friendlyGames": "友谊赛",
+  "on.byFive": "五连珠获胜：{n}",
+  "on.byTime": "超时或认输：{n}",
+  "on.fastest": "最快胜利：{n}手",
+  "on.lastGames": "最近对局",
+  "on.noGames": "还没有已结束的对局。",
+  "on.res.win": "胜",
+  "on.res.loss": "负",
+  "on.res.draw": "和",
+  "on.deleted": "已删除的玩家",
+  "on.nMoves": "{n}手",
+  "on.rankedTag": "排位赛",
+  "on.friendlyTag": "友谊赛",
+  "on.h2hFull": "交手战绩：{w}胜 {l}负 {d}和",
+  "on.removeFriend": "移出好友",
+  "on.duelSentTitle": "挑战已发送",
+  "on.duelWaiting": "等待{name}回应…",
+  "on.duelExpires": "挑战将在{s}秒后过期",
+  "on.duelDeclined": "{name}拒绝了挑战。",
+  "on.duelExpired": "{name}未及时回应。",
+  "on.friendlyInfo": "友谊赛 · 每手{s}秒 · 不影响排名",
+  "on.duelFrom": "{name}向你发起挑战！",
+  "on.challengesYou": "向你发起挑战！",
+  "on.friendly": "友谊赛",
+  "on.friendlyEnd": "友谊赛：你的排名不变。",
+  "on.rematch": "再战",
+  "line.friendly": "友谊赛",
+  "line.friendlyCap": "友谊赛奖励：已达每日{n}局上限"
 });
 </script>
 <script id="src-lang-ko">
@@ -4825,7 +5538,76 @@ I18N.add('ko', {
   "on.searchTitle": "검색 중",
   "on.tapClose": "눌러서 계속",
   "line.onlineWin": "랭크 승리",
-  "line.onlineLoss": "랭크 대국"
+  "line.onlineLoss": "랭크 대국",
+  "on.maxUp": "상위 단계 허용",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "친구",
+  "on.secOpponents": "상대",
+  "on.secGames": "대국",
+  "on.h2h": "상대 전적 {w}–{l}",
+  "on.h2hDraws": "무승부 {n}",
+  "on.duel": "도전",
+  "on.reqSent": "요청 보냄",
+  "on.accept": "수락",
+  "on.addFriend": "친구 추가",
+  "on.err.gone": "이 도전은 더 이상 유효하지 않습니다.",
+  "on.err.not_found": "플레이어를 찾을 수 없습니다.",
+  "on.err.too_many": "요청이 너무 많습니다. 몇 분 후 다시 시도하세요.",
+  "on.err.friends_full": "친구 목록이 가득 찼습니다(최대 200명).",
+  "on.err.in_game": "먼저 진행 중인 대국을 끝내세요.",
+  "on.err.friends_only": "이 플레이어는 친구의 도전만 받습니다.",
+  "on.err.busy": "{name} 님은 이미 대국 중입니다.",
+  "on.err.expired": "이 도전은 만료되었습니다.",
+  "on.nowFriends": "{name} 님과 친구가 되었습니다!",
+  "on.friendRemoved": "{name} 님을 친구에서 삭제했습니다.",
+  "on.searchPh": "플레이어 이름…",
+  "on.noResult": "‘{q}’에 해당하는 플레이어가 없습니다.",
+  "on.findPlayer": "플레이어 찾기",
+  "on.requestsIn": "받은 친구 요청 ({n})",
+  "on.decline": "거절",
+  "on.myFriends": "내 친구 ({n})",
+  "on.noFriends": "아직 친구가 없습니다. 위에서 이름을 검색하거나 상대를 추가하세요.",
+  "on.onlineNow": "접속 중",
+  "on.requestsOut": "보낸 요청",
+  "on.cancelReq": "요청 취소",
+  "on.duelsFrom": "나에게 도전할 수 있는 사람",
+  "on.duelsAll": "모두",
+  "on.duelsFriends": "친구만",
+  "on.noOpponents": "첫 대국 후 상대가 여기에 표시됩니다.",
+  "on.friendTag": "친구",
+  "on.agoMin": "{n}분 전",
+  "on.agoH": "{n}시간 전",
+  "on.agoD": "{n}일 전",
+  "on.winRate": "승률 {pct}%",
+  "on.rankedGames": "랭크전",
+  "on.friendlyGames": "친선전",
+  "on.byFive": "오목 완성 승리: {n}",
+  "on.byTime": "시간 초과·기권: {n}",
+  "on.fastest": "최단 승리: {n}수",
+  "on.lastGames": "최근 대국",
+  "on.noGames": "아직 끝난 대국이 없습니다.",
+  "on.res.win": "승",
+  "on.res.loss": "패",
+  "on.res.draw": "무",
+  "on.deleted": "삭제된 플레이어",
+  "on.nMoves": "{n}수",
+  "on.rankedTag": "랭크전",
+  "on.friendlyTag": "친선전",
+  "on.h2hFull": "상대 전적: {w}승 {l}패 {d}무",
+  "on.removeFriend": "친구 삭제",
+  "on.duelSentTitle": "도전을 보냈습니다",
+  "on.duelWaiting": "{name} 님의 응답을 기다리는 중…",
+  "on.duelExpires": "도전 만료까지 {s}초",
+  "on.duelDeclined": "{name} 님이 도전을 거절했습니다.",
+  "on.duelExpired": "{name} 님이 제때 응답하지 않았습니다.",
+  "on.friendlyInfo": "친선전 · 한 수 {s}초 · 랭킹에 영향 없음",
+  "on.duelFrom": "{name} 님이 도전합니다!",
+  "on.challengesYou": "님이 도전합니다!",
+  "on.friendly": "친선전",
+  "on.friendlyEnd": "친선전: 랭킹은 바뀌지 않습니다.",
+  "on.rematch": "재대결",
+  "line.friendly": "친선전",
+  "line.friendlyCap": "친선전 보상: 하루 {n}판 한도에 도달했습니다"
 });
 </script>
 <script id="src-lang-vi">
@@ -5076,7 +5858,76 @@ I18N.add('vi', {
   "on.searchTitle": "Đang tìm",
   "on.tapClose": "Chạm để tiếp tục",
   "line.onlineWin": "Thắng xếp hạng",
-  "line.onlineLoss": "Trận xếp hạng"
+  "line.onlineLoss": "Trận xếp hạng",
+  "on.maxUp": "Bậc cao hơn tối đa",
+  "on.maxUpN": "+{n}",
+  "on.secFriends": "Bạn bè",
+  "on.secOpponents": "Đối thủ",
+  "on.secGames": "Ván đấu",
+  "on.h2h": "Đối đầu {w}–{l}",
+  "on.h2hDraws": "hòa: {n}",
+  "on.duel": "Thách đấu",
+  "on.reqSent": "Đã gửi lời mời",
+  "on.accept": "Chấp nhận",
+  "on.addFriend": "Kết bạn",
+  "on.err.gone": "Lời thách đấu này không còn hiệu lực.",
+  "on.err.not_found": "Không tìm thấy người chơi.",
+  "on.err.too_many": "Quá nhiều yêu cầu cùng lúc. Hãy thử lại sau vài phút.",
+  "on.err.friends_full": "Danh sách bạn bè đã đầy (tối đa 200).",
+  "on.err.in_game": "Hãy hoàn thành ván đang chơi trước.",
+  "on.err.friends_only": "Người chơi này chỉ nhận thách đấu từ bạn bè.",
+  "on.err.busy": "{name} đang trong một ván đấu.",
+  "on.err.expired": "Lời thách đấu đã hết hạn.",
+  "on.nowFriends": "Bạn và {name} đã là bạn bè!",
+  "on.friendRemoved": "Đã xóa {name} khỏi danh sách bạn bè.",
+  "on.searchPh": "Tên người chơi…",
+  "on.noResult": "Không tìm thấy người chơi “{q}”.",
+  "on.findPlayer": "Tìm người chơi",
+  "on.requestsIn": "Lời mời kết bạn ({n})",
+  "on.decline": "Từ chối",
+  "on.myFriends": "Bạn bè của tôi ({n})",
+  "on.noFriends": "Chưa có bạn bè. Hãy tìm tên ở trên hoặc thêm một đối thủ đã gặp.",
+  "on.onlineNow": "trực tuyến",
+  "on.requestsOut": "Lời mời đã gửi",
+  "on.cancelReq": "Hủy lời mời",
+  "on.duelsFrom": "Ai có thể thách đấu tôi",
+  "on.duelsAll": "Mọi người",
+  "on.duelsFriends": "Chỉ bạn bè",
+  "on.noOpponents": "Đối thủ của bạn sẽ hiện ở đây sau những ván đầu tiên.",
+  "on.friendTag": "bạn bè",
+  "on.agoMin": "{n} phút trước",
+  "on.agoH": "{n} giờ trước",
+  "on.agoD": "{n} ngày trước",
+  "on.winRate": "{pct}% thắng",
+  "on.rankedGames": "Xếp hạng",
+  "on.friendlyGames": "Giao hữu",
+  "on.byFive": "Thắng bằng 5 quân liền: {n}",
+  "on.byTime": "do hết giờ hoặc bỏ cuộc: {n}",
+  "on.fastest": "thắng nhanh nhất: {n} nước",
+  "on.lastGames": "Ván gần đây",
+  "on.noGames": "Chưa có ván nào kết thúc.",
+  "on.res.win": "T",
+  "on.res.loss": "B",
+  "on.res.draw": "H",
+  "on.deleted": "Người chơi đã xóa",
+  "on.nMoves": "{n} nước",
+  "on.rankedTag": "Xếp hạng",
+  "on.friendlyTag": "Giao hữu",
+  "on.h2hFull": "Đối đầu: {w} T · {l} B · {d} H",
+  "on.removeFriend": "Xóa bạn",
+  "on.duelSentTitle": "Đã gửi lời thách đấu",
+  "on.duelWaiting": "Đang chờ {name} trả lời…",
+  "on.duelExpires": "Lời thách đấu hết hạn sau {s} giây",
+  "on.duelDeclined": "{name} đã từ chối.",
+  "on.duelExpired": "{name} không trả lời kịp.",
+  "on.friendlyInfo": "Ván giao hữu · {s} giây mỗi nước · không ảnh hưởng xếp hạng",
+  "on.duelFrom": "{name} thách đấu bạn!",
+  "on.challengesYou": "thách đấu bạn!",
+  "on.friendly": "Ván giao hữu",
+  "on.friendlyEnd": "Ván giao hữu: thứ hạng của bạn không đổi.",
+  "on.rematch": "TÁI ĐẤU",
+  "line.friendly": "Ván giao hữu",
+  "line.friendlyCap": "Thưởng giao hữu: đã đạt giới hạn {n} ván mỗi ngày"
 });
 </script>
 <script id="src-main">
@@ -5200,7 +6051,7 @@ self.onmessage = (e) => {
     return b;
   }
 
-  function modal({ title, text, ok = I18N.t('btn.ok'), cancel = I18N.t('btn.cancel'), preview, onOk }) {
+  function modal({ title, text, ok = I18N.t('btn.ok'), cancel = I18N.t('btn.cancel'), preview, onOk, onCancel }) {
     $('#modal-title').textContent = title;
     $('#modal-text').textContent = text;
     const pv = $('#modal-preview'); pv.innerHTML = '';
@@ -5209,7 +6060,7 @@ self.onmessage = (e) => {
     $('#modal-cancel').textContent = cancel;
     $('#modal-cancel').hidden = !cancel;
     $('#modal-ok').onclick = () => { $('#modal').hidden = true; onOk && onOk(); };
-    $('#modal-cancel').onclick = () => { $('#modal').hidden = true; };
+    $('#modal-cancel').onclick = () => { $('#modal').hidden = true; onCancel && onCancel(); };
     $('#modal').hidden = false;
   }
 
@@ -5820,7 +6671,7 @@ self.onmessage = (e) => {
     game.recorded = true;
     saveProfile();
   }
-  $('#end-replay').onclick = () => (cfg && cfg.online ? startRanked() : startGame());
+  $('#end-replay').onclick = () => (cfg && cfg.online ? (cfg.online.state.ranked === false ? rematch() : startRanked()) : startGame());
   $('#end-menu').onclick = goHome;
   $('#end-view').onclick = () => { $('#end').hidden = true; };
   window.addEventListener('resize', () => game && !$('#screen-game').hidden && renderer.resize());
@@ -5877,6 +6728,8 @@ self.onmessage = (e) => {
     }
     onl.me = me;
     if (!me) return renderRegister(body);
+    try { localStorage.setItem(REG_KEY, '1'); } catch (e) {}
+    startSocial();
 
     // Carte de grade
     const card = el('div', 'rank-card');
@@ -5906,7 +6759,24 @@ self.onmessage = (e) => {
 
     const play = el('button', 'btn big-play', me.active_match ? t('on.resume') : t('on.playRanked'));
     play.onclick = () => (me.active_match ? enterMatch(me.active_match, true) : startRanked());
-    body.append(play, el('p', 'muted small', t('on.rules', { s: Rating.C.MOVE_S })));
+    body.appendChild(play);
+    // Jusqu'où accepter des adversaires plus forts (1 à 3 grades)
+    const range = el('div', 'range-row');
+    range.appendChild(el('span', 'muted small', t('on.maxUp')));
+    const seg = el('div', 'seg');
+    for (const n of [1, 2, 3]) {
+      const b = el('button', (settings.maxUp || 3) === n ? 'on' : '', t('on.maxUpN', { n }));
+      b.type = 'button';
+      b.onclick = () => { settings.maxUp = n; save(); Sound.tap(); seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
+      seg.appendChild(b);
+    }
+    range.appendChild(seg);
+    body.append(range, el('p', 'muted small', t('on.rules', { s: Rating.C.MOVE_S })));
+
+    // Défis et demandes d'amis en attente
+    const alerts = el('div', 'on-alerts'); alerts.id = 'on-alerts';
+    body.appendChild(alerts);
+    renderAlerts();
 
     // Fiche de style
     const sec = el('div', 'group');
@@ -5914,13 +6784,23 @@ self.onmessage = (e) => {
     body.appendChild(sec);
     renderOwnStyle(sec, me);
 
-    // Classement
-    const lb = el('div', 'group');
-    lb.appendChild(el('span', 'label', t('on.leaderboard')));
-    const list = el('div', 'lb-list'); list.appendChild(el('p', 'muted', t('on.loading')));
-    lb.appendChild(list);
-    body.appendChild(lb);
-    safe(() => api.leaderboard(100), []).then((rows) => renderLeaderboard(list, rows || [], me));
+    // Amis · Adversaires · Parties · Classement
+    const tabs = el('div', 'seg on-tabs');
+    const pane = el('div', 'group on-pane');
+    const sections = [['friends', t('on.secFriends')], ['opponents', t('on.secOpponents')], ['games', t('on.secGames')], ['ranking', t('on.leaderboard')]];
+    const openSection = (k) => {
+      onl.section = k;
+      tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.k === k));
+      pane.innerHTML = '';
+      ({ friends: renderFriends, opponents: renderOpponents, games: renderGames, ranking: renderRanking })[k](pane, me);
+    };
+    for (const [k, label] of sections) {
+      const b = el('button', '', label); b.type = 'button'; b.dataset.k = k;
+      b.onclick = () => { Sound.tap(); openSection(k); };
+      tabs.appendChild(b);
+    }
+    body.append(tabs, pane);
+    openSection(onl.section || 'friends');
 
     const del = el('button', 'btn ghost danger small-link', t('on.delete'));
     del.onclick = () => modal({ title: t('on.deleteTitle'), text: t('on.deleteText'), ok: t('on.deleteOk'),
@@ -5966,14 +6846,287 @@ self.onmessage = (e) => {
     }
   }
 
-  async function showPlayer(p) {
+  /* ---------- Classement ---------- */
+  function renderRanking(pane, me) {
+    const list = el('div', 'lb-list'); list.appendChild(el('p', 'muted', t('on.loading')));
+    pane.appendChild(list);
+    safe(() => api.leaderboard(100), []).then((rows) => renderLeaderboard(list, rows || [], me));
+  }
+
+  /* ---------- Ligne de joueur réutilisable (amis, adversaires, recherche) ---------- */
+  function h2hText(h) {
+    return h && h.games ? t('on.h2h', { w: h.wins, l: h.losses }) + (h.draws ? ' · ' + t('on.h2hDraws', { n: h.draws }) : '') : '';
+  }
+  function playerRow(p, opts = {}) {
+    const row = el('div', 'pl-row');
+    const who = el('button', 'pl-who'); who.type = 'button';
+    const name = el('span', 'pl-name');
+    const top = el('strong', '', p.pseudo);
+    if (p.online) top.prepend(el('i', 'online-dot'));
+    name.append(top, el('small', '', [rankLabel(p), h2hText(p.h2h), opts.sub].filter(Boolean).join(' · ')));
+    who.append(emblem(p, 'sm'), name);
+    who.onclick = () => showPlayer(p);
+    row.appendChild(who);
+    const acts = el('div', 'pl-acts');
+    for (const a of opts.actions || []) {
+      const b = el('button', 'btn small ' + (a.cls || ''), a.label); b.type = 'button';
+      if (a.title) b.title = a.title;
+      b.onclick = async (e) => { e.stopPropagation(); b.disabled = true; await a.run(); b.disabled = false; };
+      acts.appendChild(b);
+    }
+    row.appendChild(acts);
+    return row;
+  }
+  const duelAction = (p) => ({ label: '⚔', cls: 'duel', title: t('on.duel'), run: () => sendDuel(p) });
+  function friendAction(p, after) {
+    if (p.friend === 'friend') return null;
+    if (p.friend === 'sent') return { label: '⏳', cls: 'ghost', title: t('on.reqSent'), run: async () => toast(t('on.reqSent')) };
+    if (p.friend === 'received') return { label: '✓', cls: 'ok', title: t('on.accept'), run: async () => { await friendDo(() => api.friendRespond(p.id, true), p); after && after(); } };
+    return { label: '＋', cls: 'ghost', title: t('on.addFriend'), run: async () => { await friendDo(() => api.friendRequest(p.id), p); after && after(); } };
+  }
+  async function friendDo(fn, p) {
+    const r = await safe(fn, null);
+    if (!r) return;
+    if (!r.ok) { toast(t('on.err.' + (r.error || 'gone'))); return; }
+    p.friend = r.friend;
+    toast(t(r.friend === 'friend' ? 'on.nowFriends' : r.friend === 'sent' ? 'on.reqSent' : 'on.friendRemoved', { name: p.pseudo }));
+    pollSocial();
+  }
+
+  /* ---------- Amis : recherche par pseudo, demandes, liste ---------- */
+  function renderFriends(pane) {
+    // Recherche
+    const sr = el('div', 'search-box');
+    const input = el('input', 'input'); input.type = 'search'; input.placeholder = t('on.searchPh'); input.maxLength = 16;
+    input.autocapitalize = 'none'; input.autocomplete = 'off'; input.spellcheck = false;
+    const results = el('div', 'pl-list');
+    let timer = 0, seq = 0;
+    input.oninput = () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) { results.innerHTML = ''; return; }
+      timer = setTimeout(async () => {
+        const my = ++seq;
+        results.innerHTML = ''; results.appendChild(el('p', 'muted small', t('on.loading')));
+        const list = await safe(() => api.search(q), []);
+        if (my !== seq) return;
+        results.innerHTML = '';
+        if (!list || !list.length) { results.appendChild(el('p', 'muted small', t('on.noResult', { q }))); return; }
+        for (const p of list) results.appendChild(playerRow(p, { actions: [friendAction(p, () => input.oninput()), duelAction(p)].filter(Boolean) }));
+      }, 350);
+    };
+    sr.append(el('span', 'label', t('on.findPlayer')), input, results);
+    pane.appendChild(sr);
+
+    const box = el('div'); box.appendChild(el('p', 'muted', t('on.loading')));
+    pane.appendChild(box);
+    const draw = async () => {
+      const f = await safe(() => api.friends(), null);
+      box.innerHTML = '';
+      if (!f) return;
+      if (f.received.length) {
+        box.appendChild(el('span', 'label', t('on.requestsIn', { n: f.received.length })));
+        for (const p of f.received) box.appendChild(playerRow(p, { actions: [
+          { label: t('on.accept'), cls: 'ok', run: async () => { await friendDo(() => api.friendRespond(p.id, true), p); draw(); } },
+          { label: '✕', cls: 'ghost', title: t('on.decline'), run: async () => { await safe(() => api.friendRespond(p.id, false)); pollSocial(); draw(); } }] }));
+      }
+      box.appendChild(el('span', 'label', t('on.myFriends', { n: f.friends.length })));
+      if (!f.friends.length) box.appendChild(el('p', 'muted small', t('on.noFriends')));
+      for (const p of f.friends) box.appendChild(playerRow(p, { sub: p.online ? t('on.onlineNow') : '', actions: [duelAction(p)] }));
+      if (f.sent.length) {
+        box.appendChild(el('span', 'label', t('on.requestsOut')));
+        for (const p of f.sent) box.appendChild(playerRow(p, { actions: [
+          { label: '✕', cls: 'ghost', title: t('on.cancelReq'), run: async () => { await safe(() => api.friendRemove(p.id)); draw(); } }] }));
+      }
+      // Qui peut me défier ?
+      const pr = el('div', 'range-row');
+      pr.appendChild(el('span', 'muted small', t('on.duelsFrom')));
+      const seg = el('div', 'seg');
+      for (const [k, label] of [['all', t('on.duelsAll')], ['friends', t('on.duelsFriends')]]) {
+        const b = el('button', ((onl.me && onl.me.duels_from) || 'all') === k ? 'on' : '', label); b.type = 'button';
+        b.onclick = async () => {
+          const r = await safe(() => api.setDuelsFrom(k), null);
+          if (!r || !r.ok) return;
+          if (onl.me) onl.me.duels_from = k;
+          seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+          Sound.tap();
+        };
+        seg.appendChild(b);
+      }
+      pr.appendChild(seg);
+      box.appendChild(pr);
+    };
+    draw();
+  }
+
+  /* ---------- Adversaires rencontrés ---------- */
+  async function renderOpponents(pane) {
+    pane.appendChild(el('p', 'muted', t('on.loading')));
+    const list = await safe(() => api.opponents(40), []);
+    pane.innerHTML = '';
+    if (!list || !list.length) { pane.appendChild(el('p', 'muted small', t('on.noOpponents'))); return; }
+    for (const p of list) {
+      const actions = [friendAction(p, () => { pane.innerHTML = ''; renderOpponents(pane); }), duelAction(p)].filter(Boolean);
+      pane.appendChild(playerRow(p, { sub: p.friend === 'friend' ? t('on.friendTag') : '', actions }));
+    }
+  }
+
+  /* ---------- Mes parties : bilan + historique ---------- */
+  function ago(iso) {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 3600) return t('on.agoMin', { n: Math.max(1, Math.round(s / 60)) });
+    if (s < 86400) return t('on.agoH', { n: Math.round(s / 3600) });
+    return t('on.agoD', { n: Math.round(s / 86400) });
+  }
+  async function renderGames(pane) {
+    pane.appendChild(el('p', 'muted', t('on.loading')));
+    const h = await safe(() => api.history(40), null);
+    pane.innerHTML = '';
+    if (!h) return;
+    const S = h.summary;
+    const grid = el('div', 'hist-sum');
+    const cell = (title, o) => {
+      const c = el('div', 'hs-cell');
+      const n = o.wins + o.losses + o.draws;
+      c.append(el('span', 'muted small', title), el('b', '', `${fmt(o.wins)} – ${fmt(o.losses)}` + (o.draws ? ` – ${fmt(o.draws)}` : '')),
+        el('small', '', n ? t('on.winRate', { pct: Math.round(o.wins / n * 100) }) : '—'));
+      return c;
+    };
+    grid.append(cell(t('on.rankedGames'), S.ranked), cell(t('on.friendlyGames'), S.friendly));
+    pane.appendChild(grid);
+    const facts = [];
+    if (S.by_five) facts.push(t('on.byFive', { n: S.by_five }));
+    if (S.by_timeout) facts.push(t('on.byTime', { n: S.by_timeout }));
+    if (S.fastest) facts.push(t('on.fastest', { n: S.fastest }));
+    if (facts.length) pane.appendChild(el('p', 'muted small', facts.join(' · ')));
+    pane.appendChild(el('span', 'label', t('on.lastGames')));
+    if (!h.games.length) { pane.appendChild(el('p', 'muted small', t('on.noGames'))); return; }
+    for (const g of h.games) {
+      const row = el('div', 'hist-row ' + g.result);
+      row.appendChild(el('span', 'hr-res', t('on.res.' + g.result)));
+      const mid = el('span', 'hr-mid');
+      const opp = g.opp ? g.opp.pseudo : t('on.deleted');
+      const why = g.reason === 'timeout' ? t('on.byTimeout') : g.reason === 'resign' ? t('on.byResign') : t('on.nMoves', { n: g.moves });
+      mid.append(el('strong', '', opp), el('small', '', `${g.ranked ? t('on.rankedTag') : t('on.friendlyTag')} · ${why} · ${ago(g.at)}`));
+      row.appendChild(mid);
+      if (g.ranked && g.delta != null) row.appendChild(el('span', 'hr-delta ' + (g.delta >= 0 ? 'up' : 'down'), (g.delta >= 0 ? '+' : '') + g.delta));
+      if (g.opp) { row.classList.add('tap'); row.onclick = () => showPlayer(g.opp); }
+      pane.appendChild(row);
+    }
+  }
+
+  /* ---------- Fiche d'un joueur : bilan, ami, défi ---------- */
+  async function showPlayer(p0) {
+    const info = await safe(() => api.playerInfo(p0.id), null);
+    const p = info && !info.error ? info : p0;
     const wrap = el('div', 'player-sheet');
-    wrap.append(emblem(p, 'big'), el('p', 'muted', `${rankLabel(p)} · ${fmt(p.r)} · ${t('on.gamesN', { n: fmt(p.games) })}`));
+    wrap.append(emblem(p, 'big'), el('p', 'muted', [rankLabel(p), p.r != null ? fmt(p.r) : '', t('on.gamesN', { n: fmt(p.games || 0) })].filter(Boolean).join(' · ')));
+    if (p.h2h && p.h2h.games) wrap.appendChild(el('p', 'h2h-line', t('on.h2hFull', { w: p.h2h.wins, l: p.h2h.losses, d: p.h2h.draws })));
+    if (info && !info.me && onl.me) {
+      const acts = el('div', 'sheet-acts');
+      const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.onclick = fn; acts.appendChild(b); };
+      if (info.can_duel) mk('⚔ ' + t('on.duel'), '', () => { $('#modal').hidden = true; sendDuel(p); });
+      if (p.friend === 'friend') mk(t('on.removeFriend'), 'ghost', () => { $('#modal').hidden = true; friendDo(() => api.friendRemove(p.id), p); });
+      else if (p.friend === 'sent') mk(t('on.reqSent'), 'ghost', () => {});
+      else if (p.friend === 'received') mk(t('on.accept'), '', () => { $('#modal').hidden = true; friendDo(() => api.friendRespond(p.id, true), p); });
+      else mk('＋ ' + t('on.addFriend'), 'ghost', () => { $('#modal').hidden = true; friendDo(() => api.friendRequest(p.id), p); });
+      wrap.appendChild(acts);
+      if (!info.can_duel) wrap.appendChild(el('p', 'muted small', t('on.err.friends_only')));
+    }
     const card = await safe(() => api.styleOf(p.id), null);
     if (card && card.ready) wrap.appendChild(styleCard(card));
     else wrap.appendChild(el('p', 'muted small', t('on.noStyle')));
     modal({ title: p.pseudo, text: '', preview: wrap, ok: t('btn.ok'), cancel: '' });
   }
+
+  /* ---------- Défis amicaux ---------- */
+  const REG_KEY = 'gomoku.online.registered';
+  onl.seen = new Set();
+  async function sendDuel(p) {
+    if (!onl.me) return;
+    const r = await safe(() => api.sendDuel(p.id), null);
+    if (!r) return;
+    if (!r.ok) { toast(t('on.err.' + (r.error || 'gone'), { name: p.pseudo })); return; }
+    if (r.status === 'accepted' && r.match_id) return enterMatch(r.match_id);   // il m'avait déjà défié
+    stopOnline();
+    $('#search').hidden = false;
+    $('#search h3').textContent = t('on.duelSentTitle');
+    $('#search-info').textContent = t('on.duelWaiting', { name: p.pseudo });
+    const end = Date.now() + (r.expires_ms || 90000);
+    $('#search-meta').textContent = '';
+    Sound.tap();
+    onl.duelWait = { id: r.duel_id, name: p.pseudo };
+    onl.search = setInterval(async () => {
+      $('#search-meta').textContent = t('on.duelExpires', { s: Math.max(0, Math.ceil((end - Date.now()) / 1000)) });
+      const sp = await safe(() => api.socialPoll(), null);
+      if (!onl.search || !sp) return;
+      const o = sp.duel_out;
+      if (!o || o.id !== r.duel_id) return;
+      if (o.status === 'accepted' && o.match_id) { clearInterval(onl.search); onl.search = null; onl.duelWait = null; return enterMatch(o.match_id); }
+      if (o.status !== 'pending') {
+        stopOnline(); onl.duelWait = null;
+        toast(t(o.status === 'declined' ? 'on.duelDeclined' : 'on.duelExpired', { name: p.pseudo }));
+      }
+    }, 1500);
+  }
+  function rematch() {
+    const st = cfg && cfg.online && cfg.online.state;
+    if (!st) return;
+    const opp = st.you === 1 ? st.white : st.black;
+    if (opp) sendDuel(opp);
+  }
+
+  // Petite veille : défis reçus et demandes d'amis (toutes les 6 s, hors partie)
+  function startSocial() {
+    if (onl.social || !api.configured()) return;
+    onl.social = setInterval(pollSocial, 6000);
+    pollSocial();
+  }
+  async function pollSocial() {
+    if (document.hidden || !onl.me && api.kind !== 'demo' && !localStorage.getItem(REG_KEY)) return;
+    if (cfg && cfg.online && game && !game.over) return;        // pas pendant une partie en ligne
+    let sp;
+    try { sp = await api.socialPoll(); } catch (e) { return; }
+    if (!sp) return;
+    onl.socialState = sp;
+    const n = sp.duels_in.length + (sp.friend_requests || 0);
+    const tabBtn = document.querySelector('#tabbar button[data-tab="tab-online"]');
+    if (tabBtn) tabBtn.classList.toggle('notif', n > 0);
+    renderAlerts();
+    const d = sp.duels_in.find((x) => !onl.seen.has(x.id));
+    const busy = !$('#modal').hidden || !$('#search').hidden || !$('#versus').hidden || (!$('#screen-game').hidden && game && !game.over);
+    if (d && !busy) { onl.seen.add(d.id); duelPopup(d); }
+  }
+  function duelPopup(d) {
+    Sound.capture(); buzz([30, 50, 30]);
+    const wrap = el('div', 'player-sheet');
+    wrap.append(emblem(d.from, 'big'), el('p', 'muted', `${rankLabel(d.from)} · ${t('on.friendlyInfo', { s: 90 })}`));
+    modal({ title: t('on.duelFrom', { name: d.from.pseudo }), text: '', preview: wrap, ok: t('on.accept'), cancel: t('on.decline'),
+      onOk: () => answerDuel(d, true), onCancel: () => answerDuel(d, false) });
+  }
+  async function answerDuel(d, yes) {
+    const r = await safe(() => api.respondDuel(d.id, yes), null);
+    if (r && r.ok && r.status === 'accepted') { stopAI(); return enterMatch(r.match_id); }
+    if (r && !r.ok) toast(t('on.err.' + (r.error || 'gone'), { name: d.from.pseudo }));
+    pollSocial();
+  }
+  function renderAlerts() {
+    const box = document.getElementById('on-alerts');
+    const sp = onl.socialState;
+    if (!box || !sp) return;
+    box.innerHTML = '';
+    for (const d of sp.duels_in) {
+      box.appendChild(playerRow(d.from, { sub: t('on.challengesYou'), actions: [
+        { label: t('on.accept'), cls: 'ok', run: () => answerDuel(d, true) },
+        { label: '✕', cls: 'ghost', title: t('on.decline'), run: () => answerDuel(d, false) }] }));
+    }
+    if (sp.friend_requests) {
+      const b = el('button', 'btn ghost small', t('on.requestsIn', { n: sp.friend_requests }));
+      b.onclick = () => { onl.section = 'friends'; renderOnline(); };
+      box.appendChild(b);
+    }
+  }
+  if (api.configured() && (api.kind === 'demo' || localStorage.getItem(REG_KEY))) setTimeout(startSocial, 1500);
 
   /* ---------- Fiche de style ---------- */
   function styleCard(card) {
@@ -6028,10 +7181,11 @@ self.onmessage = (e) => {
     stopOnline();
     $('#end').hidden = true;
     $('#search').hidden = false;
+    $('#search h3').textContent = t('on.searchTitle');
     $('#search-info').textContent = t('on.searching');
     $('#search-meta').textContent = '';
     Sound.tap();
-    const first = await safe(() => api.joinQueue(), null);
+    const first = await safe(() => api.joinQueue(settings.maxUp || 3), null);
     if (!first) { $('#search').hidden = true; return; }
     if (first.status === 'matched') return enterMatch(first.match_id);
     const t0 = Date.now();
@@ -6044,7 +7198,11 @@ self.onmessage = (e) => {
       }
     }, 2000);
   }
-  $('#search-cancel').onclick = async () => { stopOnline(); await safe(() => api.leaveQueue()); };
+  $('#search-cancel').onclick = async () => {
+    const duel = onl.duelWait; onl.duelWait = null;
+    stopOnline();
+    await safe(() => (duel ? api.cancelDuel() : api.leaveQueue()));
+  };
 
   async function enterMatch(id, resume) {
     $('#search').hidden = true;
@@ -6063,7 +7221,8 @@ self.onmessage = (e) => {
     };
     const row = $('#vs-row'); row.innerHTML = '';
     row.append(side(meP, st.you), el('span', 'vs-x', 'VS'), side(opp, 3 - st.you));
-    $('#vs-stakes').textContent = t('on.stakes', { win: '+' + stake.win, loss: stake.loss, pct: Math.round(stake.winChance * 100) });
+    $('#vs-stakes').textContent = st.ranked === false ? t('on.friendlyInfo', { s: st.move_s || 90 })
+      : t('on.stakes', { win: '+' + stake.win, loss: stake.loss, pct: Math.round(stake.winChance * 100) });
     const sl = $('#vs-style'); sl.innerHTML = '';
     vs.hidden = false;
     Sound.capture();
@@ -6085,11 +7244,11 @@ self.onmessage = (e) => {
     renderer.boardTheme = Themes.boards[settings.board];
     renderer.stoneTheme = Themes.stones[settings.stones];
     I18N.apply();
-    $('#title').textContent = t('on.ranked');
+    $('#title').textContent = t(st.ranked === false ? 'on.friendly' : 'on.ranked');
     $('#cap-1').hidden = $('#cap-2').hidden = true;
     const banner = $('#ch-banner');
     banner.hidden = false; banner.classList.remove('boss'); banner.classList.add('online');
-    banner.textContent = t('on.banner', { s: Rating.C.MOVE_S });
+    banner.textContent = st.ranked === false ? t('on.friendlyInfo', { s: st.move_s || 90 }) : t('on.banner', { s: Rating.C.MOVE_S });
     $('#btn-undo').disabled = true;
     $('#end').hidden = true;
     show('screen-game');
@@ -6138,7 +7297,8 @@ self.onmessage = (e) => {
 
   function drawClock() {
     if (!cfg || !cfg.online || game.over) { $('#clock').hidden = true; return; }
-    const total = (cfg.online.state.move_count ? Rating.C.MOVE_S : 45) * 1000;
+    const os = cfg.online.state, friendly = os.ranked === false;
+    const total = (os.move_count ? (os.move_s || Rating.C.MOVE_S) : (friendly ? 120 : 45)) * 1000;
     const left = Math.max(0, onl.deadlineAt - Date.now());
     $('#clock').hidden = false;
     $('#clock span').style.width = (left / total * 100) + '%';
@@ -6172,7 +7332,7 @@ self.onmessage = (e) => {
   }
 
   function onlineQuit(home) {
-    if (game.over) return home ? goHome() : startRanked();
+    if (game.over) return home ? goHome() : (cfg.online.state.ranked === false ? rematch() : startRanked());
     modal({ title: t('on.resignTitle'), text: t('on.resignText'), ok: t('quit.ok'), cancel: t('btn.cancel'),
       onOk: async () => {
         const r = await safe(() => api.resign(cfg.online.id), null);
@@ -6189,14 +7349,15 @@ self.onmessage = (e) => {
     const meColor = st.you, before = cfg.online.before;
     const result = st.winner === meColor ? 'win' : st.winner === 0 ? 'draw' : 'loss';
     const delta = Math.round((meColor === 1 ? st.black_delta : st.white_delta) || 0);
-    const opp = meColor === 1 ? st.white : st.black;
+    const opp = (meColor === 1 ? st.white : st.black) || { pseudo: t('on.deleted'), rd: 350 };
+    const friendly = st.ranked === false;
     const edge = meColor === 1 ? Rating.C.BLACK_EDGE : -Rating.C.BLACK_EDGE;
-    const expected = Rating.expected((meColor === 1 ? st.black_r : st.white_r) + edge, meColor === 1 ? st.white_r : st.black_r, opp.rd);
+    const expected = friendly ? 0.5 : Rating.expected((meColor === 1 ? st.black_r : st.white_r) + edge, meColor === 1 ? st.white_r : st.black_r, opp.rd);
     const me = await safe(() => api.me(), null);
     if (me) onl.me = me;
 
     const score = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
-    const rec = Progress.recordGame(profile, { mode: 'online', result, reward: Rating.rewards(score, expected),
+    const rec = Progress.recordGame(profile, { mode: friendly ? 'friendly' : 'online', result, reward: Rating.rewards(score, expected),
       day: new Date().toLocaleDateString('sv') });
     saveProfile();
     game.recorded = true;
@@ -6218,6 +7379,12 @@ self.onmessage = (e) => {
       showRewards(rec);
       $('#end-title').textContent = $('#end-title').textContent;
       const hl = $('#end-highlights');
+      if (friendly) {
+        hl.prepend(el('div', 'hl', t('on.friendlyEnd')));
+        $('#end-replay').textContent = t('on.rematch');
+        $('#end-next').hidden = true; $('#end-replay').hidden = !(st.you === 1 ? st.white : st.black);
+        return;
+      }
       const box = el('div', 'hl rating ' + (delta >= 0 ? 'up' : 'down'));
       const big = el('b', 'delta', (delta >= 0 ? '+' : '') + delta);
       box.append(big, el('span', '', me && me.rank_index != null
