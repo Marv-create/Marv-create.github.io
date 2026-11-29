@@ -584,25 +584,20 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .gear-more { display: block; color: var(--muted); font-size: 11.5px; }
 
 /* ---------- Avant la partie : « Choisis ton style » ---------- */
-.prep { z-index: 42; background: #0d0907; align-items: stretch; padding: 0; }
-.prep-wrap { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); }
-.prep-wrap .club-close { position: static; align-self: flex-start; }
-.prep-title { margin: -30px 0 4px; text-align: center; font: 700 24px/1.15 Georgia, serif; color: var(--accent); }
-.prep-carousel { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 18px 0 22px;
+.prep-carousel { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 14px 0 18px; margin: 0 -12px;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .prep-carousel::-webkit-scrollbar { display: none; }
-.prep-pad { flex: 0 0 calc((100% - 62%) / 2 - 14px); }
-.prep-card { flex: 0 0 62%; scroll-snap-align: center; border: 0; padding: 0; background: none; border-radius: 16px;
+.prep-pad { flex: 0 0 calc((100% - 56%) / 2 - 14px); }
+.prep-card { flex: 0 0 56%; scroll-snap-align: center; border: 0; padding: 0; background: none; border-radius: 16px;
   opacity: .42; transform: scale(.88); transition: transform .22s ease-out, opacity .22s ease-out; }
 .prep-card canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; box-shadow: 0 6px 14px rgba(0,0,0,.45); }
 .prep-card.center { opacity: 1; transform: scale(1.04); }
 .prep-card.center canvas { box-shadow: 0 18px 34px rgba(0,0,0,.65), 0 0 0 2px var(--accent); }
 .prep-name { margin: 0; text-align: center; font-weight: 700; font-size: 17px; min-height: 22px; }
-.prep-wrap .link-btn { align-self: center; }
-.prep-go { margin-top: auto; font-size: 19px; padding: 18px; }
 .prep-ghost { position: fixed; z-index: 70; border-radius: 16px; pointer-events: none; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .prep-card { transition: none; } }
+.tile.legend { box-shadow: 0 0 0 1px #f2c641, 0 0 18px rgba(242,198,65,.35); }
+.tile.legend .name { color: #f6d77a; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -628,6 +623,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <div class="group" id="row-level"><span class="label" data-i18n="label.difficulty"></span><div class="seg levels" id="seg-level"></div>
       <div id="level-name" class="level-name"></div></div>
     <div class="group" id="row-color"><span class="label" data-i18n="label.start"></span><div class="seg" id="seg-color"></div></div>
+    <div id="play-style"></div>
     <div class="group"><span class="label" data-i18n="label.rules"></span><div class="variants" id="variants"></div></div>
     <div class="group"><span class="label" data-i18n="label.size"></span><div class="seg" id="seg-size"></div></div>
     <button class="btn" id="btn-play" data-i18n="btn.play"></button>
@@ -795,21 +791,6 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
   <div class="club-wrap">
     <button class="club-close" id="club-close" type="button" aria-label="✕">✕</button>
     <div id="club-body"></div>
-  </div>
-</div>
-
-<!-- Avant la partie : « Choisis ton style » -->
-<div class="overlay prep" id="prep" hidden>
-  <div class="prep-wrap">
-    <button class="club-close" id="prep-close" type="button" aria-label="✕">✕</button>
-    <h2 class="prep-title" data-i18n="prep.title"></h2>
-    <div class="prep-carousel" id="prep-carousel"></div>
-    <p class="prep-name" id="prep-name"></p>
-    <span class="gear-label" data-i18n="gear.boards"></span>
-    <div class="gear-row" id="prep-boards"></div>
-    <p class="muted small" id="prep-note" hidden></p>
-    <button class="link-btn" id="prep-col" type="button" data-i18n="prep.collection"></button>
-    <button class="btn prep-go" id="prep-go" type="button" data-i18n="prep.go"></button>
   </div>
 </div>
 
@@ -1928,13 +1909,97 @@ const poly = (x, pts) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.line
 
 /* ---------- Les 20 motifs ---------- */
 function skull(x, P) {
-  const shape = () => { x.beginPath(); x.ellipse(0, -.15, .72, .66, 0, Math.PI * .92, Math.PI * 2.08); x.lineTo(.42, .55); x.lineTo(-.42, .55); x.closePath(); x.fill();
-    x.fillRect(-.36, .5, .72, .28); };
-  relief(x, P, shape);
-  x.fillStyle = P.deep; x.beginPath(); x.ellipse(-.27, -.02, .19, .22, 0, 0, TAU); x.ellipse(.27, -.02, .19, .22, 0, 0, TAU); x.fill();
-  poly(x, [[0, .18], [.09, .36], [-.09, .36]]); x.fill();
-  for (let i = -2; i <= 2; i++) x.fillRect(i * .13 - .02, .55, .04, .22);
-  glow(x, P, () => { x.beginPath(); x.ellipse(-.27, -.02, .09, .11, 0, 0, TAU); x.ellipse(.27, -.02, .09, .11, 0, 0, TAU); x.fill(); });
+  // Crâne réaliste : os ivoire modelé, orbites profondes, cavité nasale, deux rangées de dents, mandibule
+  const boneHi = P.dark ? '#f6efdc' : '#efe4c6', boneLo = P.dark ? '#8f846c' : '#7d6b4a';
+  const line = P.dark ? 'rgba(20,14,8,.75)' : 'rgba(60,40,20,.85)';
+  const cranePath = () => {
+    x.beginPath();
+    x.moveTo(0, -.92);
+    x.bezierCurveTo(.46, -.92, .74, -.62, .72, -.24);          // voûte → tempe
+    x.bezierCurveTo(.71, -.06, .62, .02, .64, .16);            // tempe → pommette
+    x.bezierCurveTo(.66, .28, .54, .36, .44, .4);              // arcade zygomatique
+    x.bezierCurveTo(.42, .46, .4, .5, .36, .52);               // maxillaire
+    x.lineTo(-.36, .52);
+    x.bezierCurveTo(-.4, .5, -.42, .46, -.44, .4);
+    x.bezierCurveTo(-.54, .36, -.66, .28, -.64, .16);
+    x.bezierCurveTo(-.62, .02, -.71, -.06, -.72, -.24);
+    x.bezierCurveTo(-.74, -.62, -.46, -.92, 0, -.92);
+    x.closePath();
+  };
+  const jawPath = () => {        // mandibule avec ses branches qui remontent vers les tempes
+    x.beginPath();
+    x.moveTo(-.5, .18);
+    x.bezierCurveTo(-.5, .42, -.46, .62, -.4, .72);
+    x.bezierCurveTo(-.3, .88, -.14, .93, 0, .93);
+    x.bezierCurveTo(.14, .93, .3, .88, .4, .72);
+    x.bezierCurveTo(.46, .62, .5, .42, .5, .18);
+    x.lineTo(.4, .2); x.bezierCurveTo(.38, .4, .34, .56, .3, .6);
+    x.lineTo(-.3, .6); x.bezierCurveTo(-.34, .56, -.38, .4, -.4, .2);
+    x.closePath();
+  };
+  const bone = (cy) => { const g = x.createRadialGradient(-.22, cy - .3, .05, 0, cy, 1.05); g.addColorStop(0, boneHi); g.addColorStop(.6, boneHi); g.addColorStop(1, boneLo); return g; };
+  // ombre portée
+  x.save(); x.translate(.05, .07); x.fillStyle = 'rgba(0,0,0,.45)'; cranePath(); x.fill(); jawPath(); x.fill(); x.restore();
+  // mandibule puis crâne
+  x.fillStyle = bone(.7); jawPath(); x.fill();
+  x.strokeStyle = line; x.lineWidth = P.lw * 1.4; x.stroke();
+  x.fillStyle = bone(-.3); cranePath(); x.fill(); x.stroke();
+  x.save(); cranePath(); x.clip();
+  // fosses temporales et creux des joues
+  for (const s of [-1, 1]) {
+    const t = x.createRadialGradient(s * .72, -.2, .02, s * .72, -.2, .36); t.addColorStop(0, 'rgba(60,45,25,.45)'); t.addColorStop(1, 'rgba(60,45,25,0)');
+    x.fillStyle = t; x.fillRect(-1, -1, 2, 2);
+    const c = x.createRadialGradient(s * .42, .3, .02, s * .42, .3, .22); c.addColorStop(0, 'rgba(60,45,25,.4)'); c.addColorStop(1, 'rgba(60,45,25,0)');
+    x.fillStyle = c; x.fillRect(-1, -1, 2, 2);
+  }
+  // reflet du front
+  const fh = x.createRadialGradient(-.18, -.6, .02, -.18, -.6, .45); fh.addColorStop(0, 'rgba(255,255,255,.5)'); fh.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = fh; x.fillRect(-1, -1, 2, 2);
+  // suture coronale
+  x.strokeStyle = 'rgba(70,55,35,.35)'; x.lineWidth = P.lw;
+  x.beginPath(); x.moveTo(-.5, -.66);
+  for (let k = 0; k <= 10; k++) x.lineTo(-.5 + k * .1, -.74 - Math.abs(Math.sin(k * 1.7)) * .05 - Math.sin(k / 10 * Math.PI) * .1);
+  x.stroke();
+  x.restore();
+  // arcades sourcilières (relief au-dessus des orbites)
+  x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = P.lw * 2;
+  for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * .27, -.06, .23, .21, 0, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
+  // orbites profondes
+  for (const s of [-1, 1]) {
+    x.save(); x.translate(s * .27, -.03); x.rotate(s * -.12);
+    x.beginPath();
+    x.moveTo(-.2, -.06); x.bezierCurveTo(-.2, -.2, .2, -.22, .21, -.06);
+    x.bezierCurveTo(.23, .1, .12, .19, 0, .19); x.bezierCurveTo(-.14, .19, -.21, .08, -.2, -.06); x.closePath();
+    const o = x.createRadialGradient(0, .03, .02, 0, 0, .24); o.addColorStop(0, '#000'); o.addColorStop(.75, '#120c08'); o.addColorStop(1, '#3a2c1c');
+    x.fillStyle = o; x.fill(); x.strokeStyle = line; x.lineWidth = P.lw * 1.2; x.stroke();
+    // lueur au fond de l'orbite (discrète)
+    x.save(); x.shadowColor = P.acc; x.shadowBlur = P.blur * .6; x.fillStyle = P.acc; x.globalAlpha = .55;
+    x.beginPath(); x.arc(0, .04, .035, 0, TAU); x.fill(); x.restore();
+    x.restore();
+  }
+  // cavité nasale (poire inversée, cloison au centre)
+  x.beginPath(); x.moveTo(0, .1);
+  x.bezierCurveTo(.06, .14, .11, .24, .09, .32); x.quadraticCurveTo(.05, .37, 0, .33);
+  x.quadraticCurveTo(-.05, .37, -.09, .32); x.bezierCurveTo(-.11, .24, -.06, .14, 0, .1); x.closePath();
+  x.fillStyle = '#140c06'; x.fill(); x.strokeStyle = line; x.stroke();
+  x.strokeStyle = 'rgba(160,140,110,.6)'; x.lineWidth = P.lw; x.beginPath(); x.moveTo(0, .2); x.lineTo(0, .33); x.stroke();
+  // dents : rangée du haut (sous le maxillaire) et du bas (sur la mandibule)
+  const teeth = (y0, y1, n, w, up) => {     // dents carrées aux coins arrondis
+    for (let k = 0; k < n; k++) {
+      const tx = -w + (k + .5) * (2 * w / n), tw = 2 * w / n * .84, curve = Math.pow(tx / w, 2) * .04;
+      const top = y0 - curve, bot = y1 - curve, rr = tw * .3;
+      const g = x.createLinearGradient(0, top, 0, bot); g.addColorStop(0, up ? '#d8ccaa' : '#fffaf0'); g.addColorStop(1, up ? '#fffaf0' : '#d8ccaa');
+      x.fillStyle = g; x.beginPath();
+      if (up) { x.moveTo(tx - tw / 2, bot); x.lineTo(tx - tw / 2, top + rr); x.quadraticCurveTo(tx - tw / 2, top, tx - tw / 2 + rr, top);
+        x.lineTo(tx + tw / 2 - rr, top); x.quadraticCurveTo(tx + tw / 2, top, tx + tw / 2, top + rr); x.lineTo(tx + tw / 2, bot); }
+      else { x.moveTo(tx - tw / 2, top); x.lineTo(tx - tw / 2, bot - rr); x.quadraticCurveTo(tx - tw / 2, bot, tx - tw / 2 + rr, bot);
+        x.lineTo(tx + tw / 2 - rr, bot); x.quadraticCurveTo(tx + tw / 2, bot, tx + tw / 2, bot - rr); x.lineTo(tx + tw / 2, top); }
+      x.closePath(); x.fill(); x.strokeStyle = line; x.lineWidth = P.lw; x.stroke();
+    }
+  };
+  x.fillStyle = '#140c06'; x.fillRect(-.3, .52, .6, .08);    // espace entre les mâchoires
+  teeth(.46, .56, 8, .3, false);
+  teeth(.58, .68, 8, .27, true);
 }
 function reaper(x, P) {
   relief(x, P, () => { x.beginPath(); x.moveTo(-.05, -.75); x.quadraticCurveTo(.38, -.68, .34, -.2); x.lineTo(.5, .8); x.lineTo(-.48, .8); x.lineTo(-.3, -.2);
@@ -2080,6 +2145,287 @@ function pact(x, P) {
 
 if (typeof module !== 'undefined') module.exports = Tenebres;
 </script>
+<script id="src-legendes">
+/* ==========================================================
+   PIERRES DE LÉGENDE — symboles en or (ou argent) gravés en relief.
+   Œil d'Horus, Pégase, Phénix (boutique) et Sceau impérial (Club).
+   Rendu procédural, statique. Chaque pierre a une version Noir
+   (matière sombre) et une version Blanc (matière claire), toujours
+   bien distinctes pour rester lisibles en partie.
+   ========================================================== */
+const Legendes = (() => {
+  const TAU = Math.PI * 2;
+
+  // Métaux : bandes de reflet (du haut-gauche vers le bas-droite) + trait de gravure
+  const METAL = {
+    or:      { g: ['#fff8cc', '#ffd75a', '#c8890f', '#fff0a0', '#a86a08', '#5e3a02'], line: '#4a2c02' },
+    argent:  { g: ['#ffffff', '#e4ebf3', '#9aa7b6', '#f6f9fc', '#7a8796', '#3e4752'], line: '#232a33' },
+    feu:     { g: ['#fffbd0', '#ffd24a', '#ff8a12', '#ffe27a', '#e0420c', '#7a1404'], line: '#4a0a02' },
+    vermeil: { g: ['#ffb49a', '#f0502e', '#b81e10', '#ff7a5a', '#8a0c06', '#4a0402'], line: '#3a0402' }
+  };
+
+  const STONES = {
+    horus: {   // lapis-lazuli (Noir) · albâtre (Blanc), œil en or
+      N: ['#2b4fa8', '#060d2e'], B: ['#fffaf0', '#e2d3b2'], tex: 'lapis', metal: ['or', 'or'], m: horus, ring: 'or'
+    },
+    pegase: {  // nuit étoilée (Noir) · porcelaine céleste (Blanc), Pégase en argent / or
+      N: ['#34405e', '#05070f'], B: ['#ffffff', '#d4e2f2'], tex: 'stars', metal: ['argent', 'or'], m: pegasus, ring: 'argent'
+    },
+    phenix: {  // obsidienne braise (Noir) · ivoire chaud (Blanc), Phénix de feu
+      N: ['#4a1a12', '#080202'], B: ['#fff8ec', '#ecd2ae'], tex: 'embers', metal: ['feu', 'feu'], m: phoenix, ring: 'or'
+    },
+    imperial: { // laque noire (Noir) · ivoire (Blanc), chrysanthème impérial
+      N: ['#3a1210', '#050101'], B: ['#fffdf6', '#e8dcc0'], tex: 'laque', metal: ['or', 'vermeil'], m: chrysanthemum, ring: null
+    }
+  };
+
+  function rand(seed) { let s = seed % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+  /* Relief d'un symbole en métal, à partir d'un masque :
+     ombre portée, corps en dégradé métallique, biseau clair en haut à gauche,
+     biseau sombre en bas à droite, fin trait de gravure. */
+  function emboss(x, cx, cy, r, unit, metalName, draw) {
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 3);
+    const S = Math.ceil(r * 2 * dpr) + 4, half = S / 2;
+    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+    const mask = mk(), m = mask.getContext('2d');
+    m.translate(half, half); m.scale(unit * dpr, unit * dpr); m.fillStyle = '#000';
+    draw(m);
+    const tint = (fill, dx = 0, dy = 0, cut = null) => {
+      const c = mk(), k = c.getContext('2d');
+      k.drawImage(mask, 0, 0);
+      if (cut) { k.globalCompositeOperation = 'destination-out'; k.drawImage(mask, cut[0], cut[1]); }
+      k.globalCompositeOperation = 'source-in'; k.fillStyle = fill; k.fillRect(0, 0, S, S);
+      return c;
+    };
+    const M = METAL[metalName];
+    const g = x.createLinearGradient(0, 0, S, S);   // dégradé dans l'espace du masque
+    const mg = mask.getContext('2d').createLinearGradient(0, 0, S, S);
+    M.g.forEach((col, i) => mg.addColorStop(i / (M.g.length - 1), col));
+    const d = Math.max(1, S * 0.012);
+    const body = tint(mg);
+    const shadow = tint('rgba(0,0,0,.6)');
+    const light = tint('rgba(255,255,255,.85)', 0, 0, [d, d]);
+    const darkE = tint('rgba(0,0,0,.55)', 0, 0, [-d, -d]);
+    const edge = tint(M.line, 0, 0, null);
+    const ox = cx - half / dpr, oy = cy - half / dpr, w = S / dpr;
+    x.save();
+    x.globalAlpha = 0.9; x.drawImage(shadow, ox + r * .035, oy + r * .05, w, w);
+    x.globalAlpha = 1;
+    // contour sombre très fin (le masque élargi d'un pixel)
+    for (const [ex, ey] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) x.drawImage(edge, ox + ex * .6, oy + ey * .6, w, w);
+    x.drawImage(body, ox, oy, w, w);
+    x.drawImage(light, ox, oy, w, w);
+    x.drawImage(darkE, ox, oy, w, w);
+    x.restore();
+    void g;
+  }
+
+  /* ---------- Matière de la pierre ---------- */
+  function stone(x, cx, cy, r, color, S, seed) {
+    const pal = color === 1 ? S.N : S.B, dark = color === 1;
+    x.save();
+    const sh = x.createRadialGradient(cx + r * .1, cy + r * .16, r * .5, cx + r * .1, cy + r * .16, r * 1.15);
+    sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = sh; x.beginPath(); x.arc(cx + r * .1, cy + r * .16, r * 1.15, 0, TAU); x.fill();
+    const g = x.createRadialGradient(cx - r * .35, cy - r * .4, r * .08, cx, cy, r);
+    g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
+    x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip();
+    texture(x, cx, cy, r, S.tex, dark, rand(seed * 31 + 7));
+    // anneau de métal précieux sur le bord
+    if (S.ring) {
+      const M = METAL[S.ring];
+      const rg = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      rg.addColorStop(0, M.g[0]); rg.addColorStop(.5, M.g[1]); rg.addColorStop(1, M.g[2]);
+      x.strokeStyle = rg; x.lineWidth = r * .07;
+      x.beginPath(); x.arc(cx, cy, r * .9, 0, TAU); x.stroke();
+      x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = r * .015;
+      x.beginPath(); x.arc(cx, cy, r * .86, 0, TAU); x.stroke();
+    }
+    // symbole en relief (espace unitaire : rayon 1 = 0,72 r)
+    if (typeof document !== 'undefined') emboss(x, cx, cy, r, r * .72, S.metal[dark ? 0 : 1], S.m);
+    // vernis et bord
+    const sp = x.createRadialGradient(cx - r * .42, cy - r * .48, 0, cx - r * .42, cy - r * .48, r * .6);
+    sp.addColorStop(0, 'rgba(255,255,255,.38)'); sp.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = sp; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    const rim = x.createRadialGradient(cx, cy, r * .72, cx, cy, r);
+    rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, dark ? 'rgba(0,0,0,.5)' : 'rgba(70,50,20,.28)');
+    x.fillStyle = rim; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    x.restore(); x.restore();
+  }
+
+  function texture(x, cx, cy, r, tex, dark, R) {
+    x.save();
+    if (tex === 'lapis') {            // paillettes de pyrite (Noir) ou veines d'albâtre (Blanc)
+      if (dark) {
+        for (let i = 0; i < 70; i++) {
+          x.fillStyle = `rgba(255,${200 + R() * 40 | 0},90,${0.25 + R() * 0.5})`;
+          const s = r * (0.008 + R() * 0.02); x.fillRect(cx - r + R() * 2 * r, cy - r + R() * 2 * r, s, s);
+        }
+        x.fillStyle = 'rgba(120,150,230,.12)';
+        for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(cx - r + R() * 2 * r, cy - r + R() * 2 * r, r * .4, r * .15, R() * 3, 0, TAU); x.fill(); }
+      } else {
+        x.strokeStyle = 'rgba(170,140,90,.16)'; x.lineWidth = r * .02;
+        for (let i = 0; i < 5; i++) { x.beginPath(); let px = cx - r, py = cy - r + R() * 2 * r; x.moveTo(px, py);
+          for (let k = 0; k < 6; k++) { px += r * .4; py += (R() - .5) * r * .35; x.lineTo(px, py); } x.stroke(); }
+      }
+    } else if (tex === 'stars') {
+      if (dark) {
+        for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${0.2 + R() * 0.6})`; const s = r * (0.01 + R() * 0.018);
+          x.beginPath(); x.arc(cx - r + R() * 2 * r, cy - r + R() * 2 * r, s, 0, TAU); x.fill(); }
+      } else {
+        x.fillStyle = 'rgba(140,170,210,.14)';
+        for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(cx - r + R() * 2 * r, cy - r + R() * 2 * r, r * .35, r * .14, R() * 3, 0, TAU); x.fill(); }
+      }
+    } else if (tex === 'embers') {
+      for (let i = 0; i < (dark ? 45 : 25); i++) {
+        x.fillStyle = dark ? `rgba(255,${90 + R() * 100 | 0},20,${0.2 + R() * 0.5})` : `rgba(220,120,40,${0.08 + R() * 0.15})`;
+        const s = r * (0.01 + R() * 0.02); x.beginPath(); x.arc(cx - r + R() * 2 * r, cy - r + R() * 2 * r, s, 0, TAU); x.fill();
+      }
+    } else if (tex === 'laque') {
+      x.strokeStyle = dark ? 'rgba(255,120,90,.07)' : 'rgba(160,120,60,.08)'; x.lineWidth = r * .03;
+      for (let i = 1; i < 6; i++) { x.beginPath(); x.arc(cx, cy, r * i / 6, 0, TAU); x.stroke(); }
+    }
+    x.restore();
+  }
+
+  /* ---------- Symboles (dessinés en noir dans le masque, espace unitaire) ---------- */
+  // Œil d'Horus (oudjat) : sourcil, œil en amande, pupille, larme verticale, spirale
+  function horus(x) {
+    x.beginPath(); x.moveTo(-.8, -.44); x.quadraticCurveTo(-.05, -.82, .74, -.52); x.lineTo(.74, -.37);
+    x.quadraticCurveTo(-.05, -.65, -.76, -.3); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(-.64, -.05); x.quadraticCurveTo(-.15, -.5, .36, -.17); x.lineTo(.88, -.17); x.lineTo(.88, -.04);
+    x.lineTo(.34, -.04); x.quadraticCurveTo(-.15, .26, -.64, -.05); x.closePath();
+    x.moveTo(-.47, -.07); x.quadraticCurveTo(-.15, .11, .22, -.08); x.quadraticCurveTo(-.15, -.32, -.47, -.07); x.closePath();
+    x.fill('evenodd');
+    x.beginPath(); x.arc(-.11, -.1, .14, 0, TAU); x.fill();
+    x.beginPath(); x.moveTo(-.28, .09); x.lineTo(-.14, .09); x.lineTo(-.2, .66); x.lineTo(-.35, .66); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(.06, .08);
+    x.bezierCurveTo(.2, .4, .34, .64, .57, .64); x.bezierCurveTo(.8, .64, .84, .38, .65, .34);
+    x.bezierCurveTo(.52, .32, .47, .47, .57, .52); x.lineTo(.6, .45); x.bezierCurveTo(.68, .46, .7, .54, .6, .57);
+    x.bezierCurveTo(.42, .58, .3, .4, .21, .08); x.closePath(); x.fill();
+  }
+
+  // Bord de plumes : suite de points [pointe, creux, pointe, creux…] reliés par de petites courbes
+  function feathers(x, pts) {
+    for (let i = 0; i < pts.length; i++) {
+      const [px, py] = pts[i], [qx, qy] = i ? pts[i - 1] : pts[i];
+      if (i % 2 === 0) x.quadraticCurveTo((qx + px) / 2 + (px - qx) * .15, (qy + py) / 2 - Math.abs(px - qx) * .1, px, py);
+      else x.lineTo(px, py);
+    }
+  }
+  // Aile droite levée (s = 1) ou son reflet (s = -1), dessinée explicitement
+  function phoenixWing(x, s) {
+    const P = (a, b) => [a * s, b];
+    x.beginPath(); x.moveTo(...P(.1, -.18));
+    x.bezierCurveTo(...P(.28, -.4), ...P(.5, -.72), ...P(.86, -.9));
+    feathers(x, [P(.95, -.66), P(.8, -.62), P(.98, -.42), P(.78, -.42), P(.9, -.2), P(.7, -.24), P(.76, -.02), P(.56, -.08), P(.56, .1), P(.4, -.02), P(.34, .12)]);
+    x.lineTo(...P(.12, -.02)); x.closePath(); x.fill();
+  }
+
+  // Flamme / plume effilée de (bx, by) à (tx, ty), largeur w, courbure bend
+  function flame(x, bx, by, tx, ty, w, bend) {
+    const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
+    const mx = bx + dx * .5 + nx * bend, my = by + dy * .5 + ny * bend;
+    x.beginPath(); x.moveTo(bx - nx * w * .5, by - ny * w * .5);
+    x.bezierCurveTo(mx - nx * w, my - ny * w, tx - nx * w * .2 - dx * .15, ty - ny * w * .2 - dy * .15, tx, ty);
+    x.bezierCurveTo(tx + nx * w * .5 - dx * .25, ty + ny * w * .5 - dy * .25, mx + nx * w * .6, my + ny * w * .6, bx + nx * w * .5, by + ny * w * .5);
+    x.closePath(); x.fill();
+  }
+
+  // Pégase : cheval ailé au galop vers la droite, deux grandes ailes levées
+  function pegasus(x) {
+    // aile arrière (plus petite, en retrait)
+    x.beginPath(); x.moveTo(-.1, -.08);
+    x.bezierCurveTo(-.12, -.3, -.2, -.56, -.42, -.74);
+    feathers(x, [[-.54, -.6], [-.46, -.56], [-.62, -.44], [-.52, -.4], [-.64, -.26], [-.48, -.22], [-.52, -.1]]);
+    x.lineTo(-.3, -.06); x.closePath(); x.fill();
+    // corps
+    x.beginPath();
+    x.moveTo(-.56, .14);
+    x.bezierCurveTo(-.58, -.04, -.4, -.1, -.16, -.08);
+    x.bezierCurveTo(.02, -.08, .14, -.12, .22, -.26);
+    x.bezierCurveTo(.28, -.4, .36, -.52, .48, -.56);
+    x.lineTo(.5, -.7); x.lineTo(.58, -.57);
+    x.bezierCurveTo(.68, -.52, .8, -.42, .86, -.33);
+    x.bezierCurveTo(.88, -.27, .82, -.23, .75, -.25);
+    x.bezierCurveTo(.66, -.27, .58, -.29, .53, -.24);
+    x.bezierCurveTo(.46, -.12, .42, -.02, .38, .06);
+    // jambes avant repliées (galop)
+    x.bezierCurveTo(.5, .06, .62, .1, .66, .2); x.lineTo(.72, .26); x.lineTo(.64, .3); x.lineTo(.58, .22);
+    x.bezierCurveTo(.5, .16, .42, .18, .36, .22);
+    x.bezierCurveTo(.42, .3, .46, .4, .42, .48); x.lineTo(.46, .54); x.lineTo(.37, .55); x.lineTo(.34, .46);
+    x.bezierCurveTo(.32, .38, .28, .32, .2, .26);
+    x.bezierCurveTo(.06, .3, -.12, .3, -.24, .24);
+    // jambes arrière tendues
+    x.bezierCurveTo(-.32, .34, -.5, .44, -.66, .5); x.lineTo(-.72, .44); x.lineTo(-.64, .4);
+    x.bezierCurveTo(-.5, .34, -.44, .3, -.42, .26);
+    x.bezierCurveTo(-.48, .36, -.56, .5, -.62, .6); x.lineTo(-.68, .56);
+    x.bezierCurveTo(-.62, .44, -.58, .3, -.56, .14);
+    x.closePath(); x.fill();
+    // crinière
+    x.beginPath(); x.moveTo(.2, -.24);
+    x.bezierCurveTo(.22, -.4, .3, -.52, .44, -.6); x.bezierCurveTo(.36, -.48, .34, -.4, .36, -.3);
+    x.bezierCurveTo(.3, -.36, .26, -.3, .26, -.2); x.closePath(); x.fill();
+    // queue en panache
+    x.beginPath(); x.moveTo(-.54, .04);
+    x.bezierCurveTo(-.76, -.04, -.92, .1, -.88, .34); x.bezierCurveTo(-.84, .2, -.74, .14, -.6, .16);
+    x.bezierCurveTo(-.7, .22, -.74, .32, -.7, .42); x.bezierCurveTo(-.64, .3, -.58, .22, -.52, .18);
+    x.closePath(); x.fill();
+    // grande aile avant, levée vers l'arrière
+    x.beginPath(); x.moveTo(.1, -.14);
+    x.bezierCurveTo(.16, -.46, .06, -.8, -.2, -.96);
+    feathers(x, [[-.34, -.82], [-.24, -.78], [-.46, -.66], [-.32, -.62], [-.54, -.48], [-.36, -.46], [-.54, -.3], [-.34, -.3], [-.44, -.14], [-.2, -.16], [-.22, -.04]]);
+    x.lineTo(0, -.06); x.closePath(); x.fill();
+  }
+
+  // Phénix : oiseau de feu de face, ailes dressées en flammes, tête de profil, queue en volutes
+  function phoenix(x) {
+    // ailes dressées
+    phoenixWing(x, 1); phoenixWing(x, -1);
+    // corps et poitrail
+    x.beginPath(); x.moveTo(0, -.4);
+    x.bezierCurveTo(.16, -.36, .2, -.12, .14, .08); x.bezierCurveTo(.1, .22, .04, .3, 0, .34);
+    x.bezierCurveTo(-.04, .3, -.1, .22, -.14, .08); x.bezierCurveTo(-.2, -.12, -.16, -.36, 0, -.4); x.fill();
+    // cou et tête tournée, bec crochu
+    x.beginPath(); x.moveTo(-.06, -.34);
+    x.bezierCurveTo(-.02, -.5, .04, -.58, .12, -.62); x.bezierCurveTo(.2, -.66, .28, -.62, .3, -.56);
+    x.lineTo(.42, -.54); x.bezierCurveTo(.36, -.5, .32, -.48, .26, -.48);
+    x.bezierCurveTo(.2, -.44, .14, -.36, .1, -.3); x.closePath(); x.fill();
+    // aigrette en flammes
+    x.beginPath(); x.moveTo(.1, -.62);
+    x.bezierCurveTo(.02, -.74, .06, -.82, .0, -.92); x.bezierCurveTo(.1, -.84, .14, -.78, .14, -.7);
+    x.bezierCurveTo(.16, -.8, .22, -.84, .2, -.94); x.bezierCurveTo(.3, -.82, .26, -.72, .2, -.64); x.closePath(); x.fill();
+    // queue : cinq plumes de feu qui s'ouvrent en éventail
+    flame(x, 0, .24, 0, .94, .2, 0);
+    flame(x, .04, .24, .38, .88, .18, -.1);
+    flame(x, -.04, .24, -.38, .88, .18, .1);
+    flame(x, .06, .22, .66, .66, .15, -.12);
+    flame(x, -.06, .22, -.66, .66, .15, .12);
+  }
+
+  // Sceau impérial : chrysanthème à 16 pétales
+  function chrysanthemum(x) {
+    for (let i = 0; i < 16; i++) {
+      x.save(); x.rotate(i / 16 * TAU);
+      x.beginPath(); x.moveTo(0, -.2);
+      x.bezierCurveTo(-.12, -.38, -.14, -.7, -.06, -.86); x.quadraticCurveTo(0, -.92, .06, -.86);
+      x.bezierCurveTo(.14, -.7, .12, -.38, 0, -.2); x.closePath(); x.fill();
+      x.restore();
+    }
+    x.beginPath(); x.arc(0, 0, .27, 0, TAU); x.fill();
+  }
+
+  function paint(ctx, cx, cy, r, color, id) {
+    const S = STONES[id];
+    if (S) stone(ctx, cx, cy, r, color, S, (id.length * 97) + color);
+  }
+  return { STONES, paint };
+})();
+
+if (typeof module !== 'undefined') module.exports = Legendes;
+</script>
 <script id="src-render">
 /* ==========================================================
    RENDU — thèmes, plateau, pierres, effets visuels.
@@ -2105,22 +2451,24 @@ const Themes = {
     pixel:      { kind: 'pixel',  sound: 'chip',
                   black: ['#3c3c64', '#1e1e3a', '#8a8ac0', '#0a0a16'], white: ['#ece8d4', '#b4ae92', '#ffffff', '#57533f'] },
     // Matériaux : version sombre pour Noir, version claire pour Blanc
-    fer:        { kind: 'metal', finish: 'brushed',  sound: 'metal', black: ['#5c626a', '#111316'], white: ['#d6dbe0', '#7a838c'] },
+    fer:        { kind: 'metal', finish: 'brushed',  sound: 'metal', black: ['#44505e', '#07090d'], white: ['#c3ccd6', '#6c7a8a'] },
     cuivre:     { kind: 'metal', finish: 'polished', sound: 'metal', black: ['#a0603e', '#2e1208'], white: ['#ffd8bc', '#cf7a4c'] },
-    airain:     { kind: 'metal', finish: 'hammered', sound: 'metal', black: ['#958238', '#2a2206'], white: ['#fff4c0', '#cdaa40'] },
     bronze:     { kind: 'metal', finish: 'hammered', sound: 'metal', black: ['#8e5c2c', '#241204'], white: ['#f8d8a4', '#b47c3c'] },
     argent:     { kind: 'metal', finish: 'polished', sound: 'metal', black: ['#868b95', '#1e2126'], white: ['#ffffff', '#bcc3cc'] },
     or:         { kind: 'metal', finish: 'polished', sound: 'metal', black: ['#a8761a', '#2e1c00'], white: ['#fff6c4', '#e6b030'] },
-    platine:    { kind: 'metal', finish: 'polished', sound: 'metal', black: ['#b4c0cc', '#2a3440'], white: ['#ffffff', '#dfe9f5'], cool: true },
     perle:      { kind: 'pearl',  sound: 'glass', black: ['#4a4a54', '#050507'], white: ['#fffbf4', '#e2d8ca'] },
     diamant:    { kind: 'gem',    sound: 'glass', black: ['#6a6a78', '#08080e'], white: ['#ffffff', '#cde4ff'], animated: true },
     // Mythiques (boss)
-    meteorite:  { kind: 'meteor', sound: 'metal', black: ['#646a72', '#121417'], white: ['#eef1f4', '#98a1ab'] },
+    meteorite:  { kind: 'meteor', sound: 'metal', black: ['#75604c', '#170f09'], white: ['#f2e6d4', '#ad9374'] },
     magma:      { kind: 'magma',  sound: 'wood',  black: ['#3e2c26', '#0a0504'], white: ['#ffe58e', '#ff8424'],
                   vein: ['#ff6a14', '#5a1606'], animated: true },
     orichalque: { kind: 'orichalcum', sound: 'metal', black: ['#c84a2c', '#3e0802'], white: ['#ffead0', '#f0a464'], animated: true },
     celeste:    { kind: 'cosmic', sound: 'glass', black: ['#3c2c84', '#04031a'], white: ['#ffffff', '#ffd6a6'], animated: true },
-    imperial:   { kind: 'glossy', sound: 'glass', black: ['#3fd08a', '#04422a'], white: ['#fffdf0', '#e6cc8a'] }
+    // Légendes : symboles en or gravés (src/legendes.js)
+    horus:      { kind: 'legend', sound: 'glass', black: ['#2b4fa8', '#060d2e'], white: ['#fffaf0', '#e2d3b2'] },
+    pegase:     { kind: 'legend', sound: 'glass', black: ['#34405e', '#05070f'], white: ['#ffffff', '#d4e2f2'] },
+    phenix:     { kind: 'legend', sound: 'glass', black: ['#4a1a12', '#080202'], white: ['#fff8ec', '#ecd2ae'] },
+    imperial:   { kind: 'legend', sound: 'wood',  black: ['#3a1210', '#050101'], white: ['#fffdf6', '#e8dcc0'] }
   }
 };
 
@@ -2297,6 +2645,7 @@ const DPR = () => Math.min((typeof window !== 'undefined' && window.devicePixelR
 // Partie fixe d'une pierre (mise en cache sous forme d'image).
 function paintStatic(ctx, cx, cy, r, color, st, seed) {
   if (st.kind === 'tenebres') return Tenebres.paint(ctx, cx, cy, r, color, st.n);
+  if (st.kind === 'legend' && typeof Legendes !== 'undefined') return Legendes.paint(ctx, cx, cy, r, color, st.id);
   if (st.kind === 'flag') {               // pierre drapeau (anneau noir ou blanc), ou pierre classique si aucun drapeau
     // Même drapeau des deux côtés : Blanc passe en « médaillon » (pierre blanche + petit drapeau) pour rester lisible
     const same = st.flags[1] && st.flags[1] === st.flags[2];
@@ -2967,16 +3316,18 @@ const Progress = (() => {
     'stones:fer':        { price: 150,  rarity: 'common' },
     'stones:ardoise':    { price: 250,  rarity: 'common' },
     'stones:cuivre':     { price: 350,  rarity: 'common' },
-    'stones:airain':     { price: 500,  rarity: 'uncommon' },
     'stones:bronze':     { price: 700,  rarity: 'uncommon' },
     'stones:jade':       { price: 800,  rarity: 'uncommon' },
     'stones:argent':     { price: 1000, rarity: 'rare' },
     'stones:pixel':      { price: 1100, rarity: 'rare' },
     'stones:or':         { price: 1400, rarity: 'rare', title: 'tacticien' },
     'stones:neon':       { price: 1700, rarity: 'epic' },
-    'stones:platine':    { price: 2000, rarity: 'epic', title: 'stratege' },
     'stones:perle':      { price: 2600, rarity: 'epic', title: 'expert' },
     'stones:diamant':    { price: 3500, rarity: 'legendary', title: 'maitre' },
+    // Légendes : symboles en or, à débloquer avec des pièces
+    'stones:pegase':     { price: 6000,  rarity: 'legendary' },
+    'stones:phenix':     { price: 6000,  rarity: 'legendary' },
+    'stones:horus':      { price: 10000, rarity: 'legendary' },
     'stones:imperial':   { club: true, rarity: 'legendary' },     // cadeau de bienvenue du Club (gardé à vie)
     // Collection « Ténèbres » : une pierre par mois d'abonnement, gardée à vie (inscrite par le serveur)
     'stones:ten01':     { vault: 1, rarity: 'legendary' },
@@ -3004,6 +3355,8 @@ const Progress = (() => {
     'stones:orichalque': { boss: 'b3', rarity: 'mythic' },
     'stones:celeste':    { boss: 'b4', rarity: 'mythic' }
   };
+  // Pierres retirées (trop proches d'une autre) : remboursées si le joueur les avait achetées
+  const RETIRED = { 'stones:airain': 500, 'stones:platine': 2000 };
   const CLUB_COINS = 1.5;   // pièces ×1,5 pour les membres du Club
   const CLUB_XP = 1.25;     // XP +25 % pour les membres du Club
   const clubActive = (s) => !!s.clubUntil && Date.parse(s.clubUntil) > Date.now();
@@ -3149,6 +3502,9 @@ const Progress = (() => {
     for (const k of fresh().owned) if (!s.owned.includes(k)) s.owned.push(k);
     s.winsByLevel = { ...fresh().winsByLevel, ...(raw.winsByLevel || {}) };
     if (!s.bossWins || Array.isArray(s.bossWins)) s.bossWins = {};
+    for (const [k, price] of Object.entries(RETIRED)) {
+      if (s.owned.includes(k)) { s.owned = s.owned.filter((x) => x !== k); s.coins += price; }
+    }
     if (!Array.isArray(s.passport)) s.passport = [];
     s.passport = s.passport.filter((x) => typeof x === 'string').slice(0, 400);
     // Pierres mythiques : toujours cohérentes avec les boss vaincus.
@@ -4567,7 +4923,7 @@ I18N.add('fr', {
   "club.perk.gold": "Nom doré ★",
   "club.perk.gold.d": "Ton pseudo en or avec une étoile, dans le classement et les listes de joueurs.",
   "club.perk.items": "Pierres gardées à vie",
-  "club.perk.items.d": "Cadeau de bienvenue (Laque et Jade impériaux), puis une pierre de la collection Ténèbres chaque mois. Tout reste à toi, même après l'abonnement.",
+  "club.perk.items.d": "Cadeau de bienvenue (plateau Laque impériale et pierres Sceau impérial), puis une pierre de la collection Ténèbres chaque mois. Tout reste à toi, même après l'abonnement.",
   "club.perk.coins": "Pièces ×1,5",
   "club.perk.coins.d": "50 % de pièces en plus à chaque partie, pour débloquer plus vite les cosmétiques.",
   "club.member": "Membre du Club jusqu'au {date}",
@@ -4595,7 +4951,7 @@ I18N.add('fr', {
   "club.restored": "Abonnement retrouvé !",
   "line.club": "Bonus Club du Maître",
   "board.imperial": "Laque impériale",
-  "stones.imperial": "Jade impérial",
+  "stones.imperial": "Sceau impérial",
   "flag.region.af": "Afrique",
   "flag.region.am": "Amériques",
   "flag.region.oc": "Océanie",
@@ -4762,7 +5118,12 @@ I18N.add('fr', {
   "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence.",
   "prep.title": "Choisis ton style",
   "prep.go": "C'est parti",
-  "prep.collection": "Voir la collection →"
+  "prep.collection": "Voir la collection →",
+  "stones.horus": "Œil d'Horus",
+  "stones.pegase": "Pégase",
+  "stones.phenix": "Phénix",
+  "pick.stone": "Choisis ta pierre",
+  "pick.board": "Choisis ton plateau"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -5136,7 +5497,7 @@ I18N.add('en', {
   "club.perk.gold": "Golden name ★",
   "club.perk.gold.d": "Your name in gold with a star, in the leaderboard and player lists.",
   "club.perk.items": "Stones kept forever",
-  "club.perk.items.d": "Welcome gift (Imperial lacquer and jade), then one Darkness stone every month. Everything stays yours, even after the subscription.",
+  "club.perk.items.d": "Welcome gift (Imperial lacquer board and Imperial seal stones), then one Darkness stone every month. Everything stays yours, even after the subscription.",
   "club.perk.coins": "Coins ×1.5",
   "club.perk.coins.d": "50% more coins every game, to unlock cosmetics faster.",
   "club.member": "Club member until {date}",
@@ -5164,7 +5525,7 @@ I18N.add('en', {
   "club.restored": "Subscription restored!",
   "line.club": "Master's Club bonus",
   "board.imperial": "Imperial lacquer",
-  "stones.imperial": "Imperial jade",
+  "stones.imperial": "Imperial seal",
   "flag.region.af": "Africa",
   "flag.region.am": "Americas",
   "flag.region.oc": "Oceania",
@@ -5331,7 +5692,12 @@ I18N.add('en', {
   "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first.",
   "prep.title": "Choose your style",
   "prep.go": "Let's go",
-  "prep.collection": "See the collection →"
+  "prep.collection": "See the collection →",
+  "stones.horus": "Eye of Horus",
+  "stones.pegase": "Pegasus",
+  "stones.phenix": "Phoenix",
+  "pick.stone": "Choose your stone",
+  "pick.board": "Choose your board"
 });
 </script>
 <script id="src-lang-es">
@@ -5703,7 +6069,7 @@ I18N.add('es', {
   "club.perk.gold": "Nombre dorado ★",
   "club.perk.gold.d": "Tu nombre en oro con una estrella, en la clasificación y las listas.",
   "club.perk.items": "Piedras para siempre",
-  "club.perk.items.d": "Regalo de bienvenida (Laca y Jade imperiales) y una piedra Tinieblas cada mes. Todo es tuyo para siempre, incluso tras la suscripción.",
+  "club.perk.items.d": "Regalo de bienvenida (tablero Laca imperial y piedras Sello imperial) y una piedra Tinieblas cada mes. Todo es tuyo para siempre, incluso tras la suscripción.",
   "club.perk.coins": "Monedas ×1,5",
   "club.perk.coins.d": "50 % más de monedas en cada partida para desbloquear antes.",
   "club.member": "Miembro del Club hasta el {date}",
@@ -5731,7 +6097,7 @@ I18N.add('es', {
   "club.restored": "¡Suscripción restaurada!",
   "line.club": "Bonus del Club",
   "board.imperial": "Laca imperial",
-  "stones.imperial": "Jade imperial",
+  "stones.imperial": "Sello imperial",
   "flag.region.af": "África",
   "flag.region.am": "Américas",
   "flag.region.oc": "Oceanía",
@@ -5898,7 +6264,12 @@ I18N.add('es', {
   "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras.",
   "prep.title": "Elige tu estilo",
   "prep.go": "¡Vamos!",
-  "prep.collection": "Ver la colección →"
+  "prep.collection": "Ver la colección →",
+  "stones.horus": "Ojo de Horus",
+  "stones.pegase": "Pegaso",
+  "stones.phenix": "Fénix",
+  "pick.stone": "Elige tu piedra",
+  "pick.board": "Elige tu tablero"
 });
 </script>
 <script id="src-lang-pt">
@@ -6270,7 +6641,7 @@ I18N.add('pt', {
   "club.perk.gold": "Nome dourado ★",
   "club.perk.gold.d": "Seu nome em dourado com estrela, no ranking e nas listas.",
   "club.perk.items": "Pedras para sempre",
-  "club.perk.items.d": "Presente de boas-vindas (Laca e Jade imperiais) e uma pedra Trevas por mês. Tudo fica com você, mesmo após a assinatura.",
+  "club.perk.items.d": "Presente de boas-vindas (tabuleiro Laca imperial e pedras Selo imperial) e uma pedra Trevas por mês. Tudo fica com você, mesmo após a assinatura.",
   "club.perk.coins": "Moedas ×1,5",
   "club.perk.coins.d": "50% mais moedas a cada partida para desbloquear mais rápido.",
   "club.member": "Membro do Clube até {date}",
@@ -6298,7 +6669,7 @@ I18N.add('pt', {
   "club.restored": "Assinatura restaurada!",
   "line.club": "Bônus do Clube",
   "board.imperial": "Laca imperial",
-  "stones.imperial": "Jade imperial",
+  "stones.imperial": "Selo imperial",
   "flag.region.af": "África",
   "flag.region.am": "Américas",
   "flag.region.oc": "Oceania",
@@ -6465,7 +6836,12 @@ I18N.add('pt', {
   "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente.",
   "prep.title": "Escolha seu estilo",
   "prep.go": "Vamos lá",
-  "prep.collection": "Ver a coleção →"
+  "prep.collection": "Ver a coleção →",
+  "stones.horus": "Olho de Hórus",
+  "stones.pegase": "Pégaso",
+  "stones.phenix": "Fênix",
+  "pick.stone": "Escolha sua pedra",
+  "pick.board": "Escolha seu tabuleiro"
 });
 </script>
 <script id="src-lang-de">
@@ -6837,7 +7213,7 @@ I18N.add('de', {
   "club.perk.gold": "Goldener Name ★",
   "club.perk.gold.d": "Dein Name in Gold mit Stern, in Rangliste und Spielerlisten.",
   "club.perk.items": "Steine für immer",
-  "club.perk.items.d": "Willkommensgeschenk (Kaiserlicher Lack und Jade), dann jeden Monat ein Finsternis-Stein. Alles bleibt deins, auch nach dem Abo.",
+  "club.perk.items.d": "Willkommensgeschenk (Brett Kaiserlicher Lack und Steine Kaiserliches Siegel), dann jeden Monat ein Finsternis-Stein. Alles bleibt deins, auch nach dem Abo.",
   "club.perk.coins": "Münzen ×1,5",
   "club.perk.coins.d": "50 % mehr Münzen pro Partie, um Kosmetik schneller freizuschalten.",
   "club.member": "Clubmitglied bis {date}",
@@ -6865,7 +7241,7 @@ I18N.add('de', {
   "club.restored": "Abo wiederhergestellt!",
   "line.club": "Meisterclub-Bonus",
   "board.imperial": "Kaiserlicher Lack",
-  "stones.imperial": "Kaiserliche Jade",
+  "stones.imperial": "Kaiserliches Siegel",
   "flag.region.af": "Afrika",
   "flag.region.am": "Amerika",
   "flag.region.oc": "Ozeanien",
@@ -7032,7 +7408,12 @@ I18N.add('de', {
   "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt.",
   "prep.title": "Wähle deinen Stil",
   "prep.go": "Los geht's",
-  "prep.collection": "Sammlung ansehen →"
+  "prep.collection": "Sammlung ansehen →",
+  "stones.horus": "Horusauge",
+  "stones.pegase": "Pegasus",
+  "stones.phenix": "Phönix",
+  "pick.stone": "Wähle deinen Stein",
+  "pick.board": "Wähle dein Brett"
 });
 </script>
 <script id="src-lang-ja">
@@ -7404,7 +7785,7 @@ I18N.add('ja', {
   "club.perk.gold": "金色の名前 ★",
   "club.perk.gold.d": "ランキングやプレイヤー一覧で、名前が金色＋星に。",
   "club.perk.items": "永久に残る石",
-  "club.perk.items.d": "入会特典（皇室の漆と翡翠）と、毎月1つの闇の石。購読終了後もすべてあなたのものです。",
+  "club.perk.items.d": "入会特典（皇室の漆の盤と御紋の石）と、毎月1つの闇の石。購読終了後もすべてあなたのものです。",
   "club.perk.coins": "コイン×1.5",
   "club.perk.coins.d": "毎局コイン50%増し。見た目アイテムを早く解放できます。",
   "club.member": "{date}まで会員",
@@ -7432,7 +7813,7 @@ I18N.add('ja', {
   "club.restored": "購読を復元しました！",
   "line.club": "マスタークラブ特典",
   "board.imperial": "皇室の漆",
-  "stones.imperial": "皇室の翡翠",
+  "stones.imperial": "皇室の御紋",
   "flag.region.af": "アフリカ",
   "flag.region.am": "アメリカ大陸",
   "flag.region.oc": "オセアニア",
@@ -7599,7 +7980,12 @@ I18N.add('ja', {
   "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。",
   "prep.title": "スタイルを選ぼう",
   "prep.go": "スタート",
-  "prep.collection": "コレクションを見る →"
+  "prep.collection": "コレクションを見る →",
+  "stones.horus": "ホルスの目",
+  "stones.pegase": "ペガサス",
+  "stones.phenix": "フェニックス",
+  "pick.stone": "石を選ぼう",
+  "pick.board": "盤を選ぼう"
 });
 </script>
 <script id="src-lang-zh">
@@ -7971,7 +8357,7 @@ I18N.add('zh', {
   "club.perk.gold": "金色昵称 ★",
   "club.perk.gold.d": "在排行榜和玩家列表中显示金色昵称和星标。",
   "club.perk.items": "永久保留的棋子",
-  "club.perk.items.d": "入会礼物（皇家漆器与翡翠），之后每月一枚暗影棋子。订阅结束后也全部保留。",
+  "club.perk.items.d": "入会礼物（皇家漆器棋盘与皇家印章棋子），之后每月一枚暗影棋子。订阅结束后也全部保留。",
   "club.perk.coins": "金币×1.5",
   "club.perk.coins.d": "每局多得50%金币，更快解锁外观。",
   "club.member": "会员有效期至{date}",
@@ -7999,7 +8385,7 @@ I18N.add('zh', {
   "club.restored": "订阅已恢复！",
   "line.club": "大师俱乐部加成",
   "board.imperial": "皇家漆器",
-  "stones.imperial": "皇家翡翠",
+  "stones.imperial": "皇家印章",
   "flag.region.af": "非洲",
   "flag.region.am": "美洲",
   "flag.region.oc": "大洋洲",
@@ -8166,7 +8552,12 @@ I18N.add('zh', {
   "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。",
   "prep.title": "选择你的风格",
   "prep.go": "开始",
-  "prep.collection": "查看收藏 →"
+  "prep.collection": "查看收藏 →",
+  "stones.horus": "荷鲁斯之眼",
+  "stones.pegase": "飞马",
+  "stones.phenix": "凤凰",
+  "pick.stone": "选择你的棋子",
+  "pick.board": "选择你的棋盘"
 });
 </script>
 <script id="src-lang-ko">
@@ -8538,7 +8929,7 @@ I18N.add('ko', {
   "club.perk.gold": "황금 이름 ★",
   "club.perk.gold.d": "순위표와 플레이어 목록에서 이름이 금색과 별로 표시됩니다.",
   "club.perk.items": "영구 보관되는 돌",
-  "club.perk.items.d": "가입 선물(황실 칠기와 옥) 그리고 매달 어둠의 돌 1개. 구독이 끝나도 모두 당신의 것입니다.",
+  "club.perk.items.d": "가입 선물(황실 칠기 바둑판과 황실 문장 돌) 그리고 매달 어둠의 돌 1개. 구독이 끝나도 모두 당신의 것입니다.",
   "club.perk.coins": "코인 ×1.5",
   "club.perk.coins.d": "매 대국 코인 50% 추가로 꾸미기 아이템을 더 빨리 해제하세요.",
   "club.member": "{date}까지 회원",
@@ -8566,7 +8957,7 @@ I18N.add('ko', {
   "club.restored": "구독이 복원되었습니다!",
   "line.club": "마스터 클럽 보너스",
   "board.imperial": "황실 칠기",
-  "stones.imperial": "황실 옥",
+  "stones.imperial": "황실 문장",
   "flag.region.af": "아프리카",
   "flag.region.am": "아메리카",
   "flag.region.oc": "오세아니아",
@@ -8733,7 +9124,12 @@ I18N.add('ko', {
   "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다.",
   "prep.title": "스타일을 고르세요",
   "prep.go": "시작!",
-  "prep.collection": "컬렉션 보기 →"
+  "prep.collection": "컬렉션 보기 →",
+  "stones.horus": "호루스의 눈",
+  "stones.pegase": "페가수스",
+  "stones.phenix": "불사조",
+  "pick.stone": "돌을 고르세요",
+  "pick.board": "바둑판을 고르세요"
 });
 </script>
 <script id="src-lang-vi">
@@ -9105,7 +9501,7 @@ I18N.add('vi', {
   "club.perk.gold": "Tên vàng ★",
   "club.perk.gold.d": "Tên màu vàng kèm ngôi sao trên bảng xếp hạng và danh sách người chơi.",
   "club.perk.items": "Quân giữ trọn đời",
-  "club.perk.items.d": "Quà chào mừng (Sơn mài và Ngọc hoàng gia), rồi mỗi tháng một quân Bóng Tối. Tất cả là của bạn, kể cả sau khi hết gói.",
+  "club.perk.items.d": "Quà chào mừng (bàn Sơn mài hoàng gia và quân Ấn hoàng gia), rồi mỗi tháng một quân Bóng Tối. Tất cả là của bạn, kể cả sau khi hết gói.",
   "club.perk.coins": "Xu ×1,5",
   "club.perk.coins.d": "Thêm 50% xu mỗi ván để mở khóa vật phẩm nhanh hơn.",
   "club.member": "Thành viên đến {date}",
@@ -9133,7 +9529,7 @@ I18N.add('vi', {
   "club.restored": "Đã khôi phục gói đăng ký!",
   "line.club": "Thưởng Câu lạc bộ",
   "board.imperial": "Sơn mài hoàng gia",
-  "stones.imperial": "Ngọc hoàng gia",
+  "stones.imperial": "Ấn hoàng gia",
   "flag.region.af": "Châu Phi",
   "flag.region.am": "Châu Mỹ",
   "flag.region.oc": "Châu Đại Dương",
@@ -9300,7 +9696,12 @@ I18N.add('vi', {
   "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước.",
   "prep.title": "Chọn phong cách của bạn",
   "prep.go": "Bắt đầu",
-  "prep.collection": "Xem bộ sưu tập →"
+  "prep.collection": "Xem bộ sưu tập →",
+  "stones.horus": "Mắt Horus",
+  "stones.pegase": "Pegasus",
+  "stones.phenix": "Phượng hoàng",
+  "pick.stone": "Chọn quân cờ",
+  "pick.board": "Chọn bàn cờ"
 });
 </script>
 <script id="src-main">
@@ -9544,6 +9945,7 @@ self.onmessage = (e) => {
     }
   }
 
+  let playChooser = null;
   function renderPlay() {
     renderResume();
     renderToday();
@@ -9554,6 +9956,8 @@ self.onmessage = (e) => {
       Progress.levelUnlocked(profile, n) ? null : t('level.locked', { n: n - 1, name: lvlName(n - 1) })]));
     $('#level-name').textContent = t('level.label', { n: settings.level, name: lvlName(settings.level) });
     segmented($('#seg-color'), 'humanColor', [[1, t('start.me')], [2, t('start.ai')], ['random', t('start.random')]]);
+    playChooser = styleChooser();
+    $('#play-style').replaceChildren(playChooser.node);
     segmented($('#seg-size'), 'size', [[15, '15 × 15'], [19, '19 × 19']]);
     const list = $('#variants'); list.innerHTML = '';
     for (const v of Object.values(Gomoku.VARIANTS)) {
@@ -9568,7 +9972,7 @@ self.onmessage = (e) => {
     // « Au hasard » : tirage à pile ou face à chaque partie (contre l'IA)
     let hc = settings.humanColor === 'random' ? (Math.random() < 0.5 ? 1 : 2) : Number(settings.humanColor) || 1;
     if (settings.mode === 'ai' && settings.humanColor === 'random') toast(t(hc === 1 ? 'start.drawMe' : 'start.drawAi'));
-    prepThen(() => newGame({ mode: settings.mode, level: Number(settings.level), humanColor: hc,
+    launchFrom(playChooser, () => newGame({ mode: settings.mode, level: Number(settings.level), humanColor: hc,
       variant: settings.variant, size: Number(settings.size), challenge: null, boss: null }));
   };
 
@@ -9587,7 +9991,6 @@ self.onmessage = (e) => {
     }
     return list;
   }
-  const needPrep = () => styleOptions().length >= 2 || ownedBoards().length >= 2;
   const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   function drawPair(cv, boardTheme, stoneTheme) {
@@ -9600,103 +10003,98 @@ self.onmessage = (e) => {
     paintStone(x, cell * 3, cell * 2, cell * 0.62, 2, stoneTheme, 1, 8);   // celle de l'adversaire
   }
 
-  let prepState = null;
-  function prepThen(launch, opts = {}) {
-    if (!needPrep()) return launch();
-    const styles = styleOptions();
+  /* Bloc « Choisis ta pierre » (carrousel de paires) + « Choisis ton plateau » (rangée).
+     Le choix est enregistré tout de suite. Renvoie le bloc et une fonction pour
+     l'animation de lancement depuis la paire au centre. */
+  function styleChooser() {
+    const styles = styleOptions(), boards = ownedBoards();
     const cur = settings.stones === 'drapeaux' ? 'drapeaux' : settings.stones;
-    prepState = { launch, styles, board: settings.board, idx: Math.max(0, styles.findIndex((x) => x.id === cur)) };
-    const car = $('#prep-carousel'); car.innerHTML = '';
+    const st = { idx: Math.max(0, styles.findIndex((x) => x.id === cur)) };
+    const box = el('div', 'style-chooser');
+    // Pierres
+    const g1 = el('div', 'group');
+    g1.appendChild(el('span', 'label', t('pick.stone')));
+    const car = el('div', 'prep-carousel');
     car.appendChild(el('div', 'prep-pad'));
-    styles.forEach((st, i) => {
-      const card = el('button', 'prep-card'); card.type = 'button';
-      const cv = el('canvas'); card.appendChild(cv);
-      card.onclick = () => centerCard(i, true);
-      car.appendChild(card);
+    const cards = styles.map((s, i) => {
+      const c = el('button', 'prep-card'); c.type = 'button'; c.appendChild(el('canvas'));
+      c.onclick = () => center(i, true);
+      car.appendChild(c); return c;
     });
     car.appendChild(el('div', 'prep-pad'));
+    const name = el('p', 'prep-name');
+    g1.append(car, name, el('small', 'gear-more', t('gear.more')));
     // Plateaux
-    const br = $('#prep-boards'); br.innerHTML = '';
-    for (const k of ownedBoards()) {
-      const b = el('button', 'gear-item' + (k === prepState.board ? ' on' : '')); b.type = 'button';
-      const cv = el('canvas'); b.append(cv, el('span', '', t('board.' + k)));
+    const g2 = el('div', 'group');
+    g2.appendChild(el('span', 'label', t('pick.board')));
+    const row = el('div', 'gear-row');
+    const tiles = boards.map((k) => {
+      const b = el('button', 'gear-item' + (k === settings.board ? ' on' : '')); b.type = 'button';
+      b.append(el('canvas'), el('span', '', t('board.' + k)));
       b.onclick = () => {
-        Sound.tap(); prepState.board = k;
-        br.querySelectorAll('.gear-item').forEach((x) => x.classList.toggle('on', x === b));
-        drawPrepCards();
+        Sound.tap(); buzz(8); settings.board = k; save();
+        tiles.forEach((x) => x.classList.toggle('on', x === b));
+        drawAll();
       };
-      br.appendChild(b);
-      b.dataset.k = k;
+      row.appendChild(b); return b;
+    });
+    g2.appendChild(row);
+    box.append(g1, g2);
+
+    const theme = () => styles[st.idx].theme();
+    function drawAll() {
+      cards.forEach((c, i) => drawPair(c.querySelector('canvas'), Themes.boards[settings.board], styles[i].theme()));
+      tiles.forEach((b, i) => drawPreview(b.querySelector('canvas'), Themes.boards[boards[i]], theme()));
     }
-    drawPrepBoards();
-    $('#prep-note').hidden = !opts.online;
-    $('#prep-note').textContent = opts.online ? t('on.colorsFair') : '';
-    I18N.apply();
-    $('#prep').hidden = false;
+    function mark(i, haptic) {
+      const changed = i !== st.idx;
+      st.idx = i;
+      cards.forEach((c, k) => c.classList.toggle('center', k === i));
+      name.textContent = styles[i].name;
+      if (!changed) return;
+      const s = styles[i];
+      if (s.id === 'drapeaux') { settings.stones = 'drapeaux'; settings.flag = s.flag; } else settings.stones = s.id;
+      save();
+      tiles.forEach((b, k) => drawPreview(b.querySelector('canvas'), Themes.boards[boards[k]], theme()));
+      if (haptic) { buzz(8); Sound.tap(); }
+    }
+    function center(i, smooth) {
+      const c = cards[i]; if (!c) return;
+      car.scrollTo({ left: c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
+      mark(i, false);
+    }
+    car.addEventListener('scroll', () => {
+      const mid = car.scrollLeft + car.clientWidth / 2;
+      let best = 0, dist = 1e9;
+      cards.forEach((c, k) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < dist) { dist = d; best = k; } });
+      if (best !== st.idx) mark(best, true);
+    }, { passive: true });
     requestAnimationFrame(() => {
-      drawPrepCards();
-      centerCard(prepState.idx, false);
-      const on = br.querySelector('.on'); if (on) br.scrollLeft = Math.max(0, on.offsetLeft - br.offsetLeft - 12);
+      drawAll();
+      cards.forEach((c, k) => c.classList.toggle('center', k === st.idx));
+      name.textContent = styles[st.idx] ? styles[st.idx].name : '';
+      const c = cards[st.idx]; if (c) car.scrollLeft = c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2;
+      const on = row.querySelector('.on'); if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 12);
     });
+    const ghostCanvas = () => cards[st.idx] && cards[st.idx].querySelector('canvas');
+    return { node: box, ghostCanvas, sound: () => theme().sound };
   }
-  // Les vignettes de plateau montrent la paire de pierres choisie
-  function drawPrepBoards() {
-    if (!prepState) return;
-    const st = prepState.styles[prepState.idx].theme();
-    $('#prep-boards').querySelectorAll('.gear-item').forEach((b) => requestAnimationFrame(() => drawPreview(b.querySelector('canvas'), Themes.boards[b.dataset.k], st)));
-  }
-  function drawPrepCards() {
-    const cards = $('#prep-carousel').querySelectorAll('.prep-card');
-    cards.forEach((c, i) => drawPair(c.querySelector('canvas'), Themes.boards[prepState.board], prepState.styles[i].theme()));
-  }
-  function centerCard(i, smooth) {
-    const car = $('#prep-carousel'), card = car.querySelectorAll('.prep-card')[i];
-    if (!card) return;
-    car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
-    markCenter(i, false);
-  }
-  // La carte au centre est mise en valeur ; petit « clic » de vibration à chaque changement
-  function markCenter(i, haptic) {
-    if (!prepState) return;
-    const changed = i !== prepState.idx;
-    prepState.idx = i;
-    $('#prep-carousel').querySelectorAll('.prep-card').forEach((c, k) => c.classList.toggle('center', k === i));
-    $('#prep-name').textContent = prepState.styles[i].name;
-    if (changed) drawPrepBoards();
-    if (changed && haptic) { buzz(8); Sound.tap(); }
-  }
-  $('#prep-carousel').addEventListener('scroll', () => {
-    if (!prepState) return;
-    const car = $('#prep-carousel'), mid = car.scrollLeft + car.clientWidth / 2;
-    let best = 0, dist = 1e9;
-    car.querySelectorAll('.prep-card').forEach((c, k) => {
-      const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
-      if (d < dist) { dist = d; best = k; }
-    });
-    if (best !== prepState.idx) markCenter(best, true);
-  }, { passive: true });
-  $('#prep-close').onclick = () => { Sound.tap(); $('#prep').hidden = true; prepState = null; };
-  $('#prep-col').onclick = () => { $('#prep').hidden = true; prepState = null; showTab('tab-shop'); };
-  $('#prep-go').onclick = () => {
-    if (!prepState) return;
-    const st = prepState.styles[prepState.idx], launch = prepState.launch;
-    const card = $('#prep-carousel').querySelectorAll('.prep-card')[prepState.idx];
-    settings.board = prepState.board;
-    if (st.id === 'drapeaux') { settings.stones = 'drapeaux'; settings.flag = st.flag; } else settings.stones = st.id;
-    save();
-    Sound.stone(st.theme().sound || 'wood'); buzz(12);
-    // Transition : la paire choisie glisse vers le vrai plateau (moins d'une demi-seconde)
+
+  // Lancement : la paire choisie glisse vers le vrai plateau (moins d'une demi-seconde)
+  function launchFrom(chooser, launch) {
     let ghost = null;
-    const cv = card && card.querySelector('canvas');
+    const cv = chooser && chooser.ghostCanvas();
     if (cv && !reduceMotion()) {
       const r = cv.getBoundingClientRect();
-      ghost = el('img', 'prep-ghost'); ghost.src = cv.toDataURL();
-      Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-      document.body.appendChild(ghost);
+      if (r.width && r.bottom > 0 && r.top < innerHeight) {
+        ghost = el('img', 'prep-ghost'); ghost.src = cv.toDataURL();
+        Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        document.body.appendChild(ghost);
+      }
     }
-    $('#prep').hidden = true; prepState = null;
     launch();
-    if (ghost) requestAnimationFrame(() => {
+    if (!ghost) return;
+    requestAnimationFrame(() => {
       const target = $('#screen-game').hidden ? null : $('#board').getBoundingClientRect();
       const g = ghost.getBoundingClientRect();
       const anim = target
@@ -9706,7 +10104,7 @@ self.onmessage = (e) => {
       catch (e) { ghost.remove(); }
       setTimeout(() => ghost.remove(), 800);
     });
-  };
+  }
 
   /* ---------- Partie interrompue : « Continuer » ---------- */
   const RKEY = 'gomoku.resume.v1';
@@ -9950,8 +10348,10 @@ self.onmessage = (e) => {
       const label = t(`${type}.${k}`);
       b.append(cv, el('span', 'name', label), el('span', 'rarity', rarityName(st.rarity)), tag);
       b.onclick = () => shopClick(type, k, label, st, pair);
+      // Pierres : la paire en grand, pour bien voir la matière et les symboles
+      if (type === 'stones' && Themes.stones[k].kind === 'legend') b.classList.add('legend');
       node.appendChild(b);
-      requestAnimationFrame(() => drawPreview(cv, ...pair(k)));
+      requestAnimationFrame(() => (type === 'stones' ? drawPair(cv, ...pair(k)) : drawPreview(cv, ...pair(k))));
     }
   }
 
@@ -9967,7 +10367,7 @@ self.onmessage = (e) => {
     if (st.state === 'club') { showClub(); return; }
     if (st.state === 'expensive') { toast(t('toast.missing', { n: fmt(st.missing) })); return; }
     const cv = el('canvas', 'modal-canvas');
-    requestAnimationFrame(() => drawPreview(cv, ...pair(k)));
+    requestAnimationFrame(() => (type === 'stones' ? drawPair(cv, ...pair(k)) : drawPreview(cv, ...pair(k))));
     modal({
       title: label, text: t('buy.text', { price: fmt(st.price), rest: fmt(profile.coins - st.price) }),
       ok: t('buy.ok'), cancel: t('btn.cancel'), preview: cv,
@@ -10920,8 +11320,11 @@ self.onmessage = (e) => {
     add(me.streak ? `🔥 ${me.streak}` : '—', t('on.streak'));
     body.appendChild(stats);
 
+    const onChooser = styleChooser();
+    body.appendChild(onChooser.node);
+    body.appendChild(el('p', 'muted small', t('on.colorsFair')));
     const play = el('button', 'btn big-play', me.active_match ? t('on.resume') : t('on.playRanked'));
-    play.onclick = () => (me.active_match ? enterMatch(me.active_match, true) : prepThen(startRanked, { online: true }));
+    play.onclick = () => (me.active_match ? enterMatch(me.active_match, true) : launchFrom(onChooser, startRanked));
     body.appendChild(play);
     // Jusqu'où accepter des adversaires plus forts (1 à 3 grades)
     const range = el('div', 'range-row');
