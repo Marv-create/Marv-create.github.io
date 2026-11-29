@@ -572,6 +572,16 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .hl.gift { background: rgba(224,166,74,.18); flex-wrap: wrap; }
 .hl.gift .btn { margin-left: auto; }
 .link-btn { border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; text-decoration: underline; padding: 6px; }
+
+/* ---------- Choix rapide plateau / pierres ---------- */
+.gear-label { display: block; color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+.gear-row { position: relative; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.gear-item { flex: none; width: 82px; display: grid; justify-items: center; gap: 4px; padding: 6px 4px; border: 2px solid transparent;
+  border-radius: 12px; background: var(--panel2); color: var(--ink); font: inherit; scroll-snap-align: start; }
+.gear-item canvas { width: 58px; height: 58px; border-radius: 6px; }
+.gear-item span { font-size: 11px; line-height: 1.2; text-align: center; }
+.gear-item.on { border-color: var(--accent); }
+.gear-more { display: block; color: var(--muted); font-size: 11.5px; }
 </style>
 </head>
 <body>
@@ -596,7 +606,8 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <div class="group"><span class="label" data-i18n="label.mode"></span><div class="seg" id="seg-mode"></div></div>
     <div class="group" id="row-level"><span class="label" data-i18n="label.difficulty"></span><div class="seg levels" id="seg-level"></div>
       <div id="level-name" class="level-name"></div></div>
-    <div class="group" id="row-color"><span class="label" data-i18n="label.color"></span><div class="seg" id="seg-color"></div></div>
+    <div class="group" id="row-color"><span class="label" data-i18n="label.start"></span><div class="seg" id="seg-color"></div></div>
+    <div class="group" id="row-gear"><span class="label" data-i18n="label.gear"></span><div id="gear"></div></div>
     <div class="group"><span class="label" data-i18n="label.rules"></span><div class="variants" id="variants"></div></div>
     <div class="group"><span class="label" data-i18n="label.size"></span><div class="seg" id="seg-size"></div></div>
     <button class="btn" id="btn-play" data-i18n="btn.play"></button>
@@ -4700,7 +4711,20 @@ I18N.add('fr', {
   "protect.later": "Plus tard",
   "protect.badge": "Compte à protéger",
   "protect.short": "Sans mot de passe, ton compte en ligne est perdu si tu changes de téléphone.",
-  "profile.showcase": "Vitrine"
+  "profile.showcase": "Vitrine",
+  "label.start": "Qui commence ?",
+  "start.me": "Moi (Noirs)",
+  "start.ai": "L'IA",
+  "start.random": "Au hasard",
+  "start.drawMe": "Tirage au sort : tu commences (Noirs).",
+  "start.drawAi": "Tirage au sort : l'IA commence, tu joues les Blancs.",
+  "label.gear": "Plateau et pierres",
+  "gear.boards": "Plateau",
+  "gear.stones": "Pierres",
+  "gear.plain": "Classiques (noir et blanc)",
+  "gear.flag": "Mon drapeau",
+  "gear.more": "D'autres plateaux et pierres se débloquent dans l'onglet Collection.",
+  "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence."
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -5253,7 +5277,20 @@ I18N.add('en', {
   "protect.later": "Later",
   "protect.badge": "Account to protect",
   "protect.short": "Without a password, your online account is lost if you change phones.",
-  "profile.showcase": "Showcase"
+  "profile.showcase": "Showcase",
+  "label.start": "Who goes first?",
+  "start.me": "Me (Black)",
+  "start.ai": "The AI",
+  "start.random": "Random",
+  "start.drawMe": "Coin toss: you go first (Black).",
+  "start.drawAi": "Coin toss: the AI goes first, you play White.",
+  "label.gear": "Board and stones",
+  "gear.boards": "Board",
+  "gear.stones": "Stones",
+  "gear.plain": "Classic (black & white)",
+  "gear.flag": "My flag",
+  "gear.more": "More boards and stones unlock in the Collection tab.",
+  "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first."
 });
 </script>
 <script id="src-lang-es">
@@ -5804,7 +5841,20 @@ I18N.add('es', {
   "protect.later": "Más tarde",
   "protect.badge": "Cuenta por proteger",
   "protect.short": "Sin contraseña, perderás tu cuenta en línea si cambias de teléfono.",
-  "profile.showcase": "Vitrina"
+  "profile.showcase": "Vitrina",
+  "label.start": "¿Quién empieza?",
+  "start.me": "Yo (negras)",
+  "start.ai": "La IA",
+  "start.random": "Al azar",
+  "start.drawMe": "Sorteo: empiezas tú (negras).",
+  "start.drawAi": "Sorteo: empieza la IA, juegas con blancas.",
+  "label.gear": "Tablero y piedras",
+  "gear.boards": "Tablero",
+  "gear.stones": "Piedras",
+  "gear.plain": "Clásicas (negro y blanco)",
+  "gear.flag": "Mi bandera",
+  "gear.more": "Más tableros y piedras se desbloquean en la pestaña Colección.",
+  "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras."
 });
 </script>
 <script id="src-lang-pt">
@@ -6355,7 +6405,20 @@ I18N.add('pt', {
   "protect.later": "Mais tarde",
   "protect.badge": "Conta a proteger",
   "protect.short": "Sem senha, sua conta online se perde se trocar de telefone.",
-  "profile.showcase": "Vitrine"
+  "profile.showcase": "Vitrine",
+  "label.start": "Quem começa?",
+  "start.me": "Eu (pretas)",
+  "start.ai": "A IA",
+  "start.random": "Aleatório",
+  "start.drawMe": "Sorteio: você começa (pretas).",
+  "start.drawAi": "Sorteio: a IA começa, você joga com as brancas.",
+  "label.gear": "Tabuleiro e pedras",
+  "gear.boards": "Tabuleiro",
+  "gear.stones": "Pedras",
+  "gear.plain": "Clássicas (preto e branco)",
+  "gear.flag": "Minha bandeira",
+  "gear.more": "Mais tabuleiros e pedras são desbloqueados na aba Coleção.",
+  "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente."
 });
 </script>
 <script id="src-lang-de">
@@ -6906,7 +6969,20 @@ I18N.add('de', {
   "protect.later": "Später",
   "protect.badge": "Konto schützen",
   "protect.short": "Ohne Passwort ist dein Online-Konto bei einem Handywechsel verloren.",
-  "profile.showcase": "Vitrine"
+  "profile.showcase": "Vitrine",
+  "label.start": "Wer beginnt?",
+  "start.me": "Ich (Schwarz)",
+  "start.ai": "Die KI",
+  "start.random": "Zufällig",
+  "start.drawMe": "Losentscheid: du beginnst (Schwarz).",
+  "start.drawAi": "Losentscheid: Die KI beginnt, du spielst Weiß.",
+  "label.gear": "Brett und Steine",
+  "gear.boards": "Brett",
+  "gear.stones": "Steine",
+  "gear.plain": "Klassisch (schwarz-weiß)",
+  "gear.flag": "Meine Flagge",
+  "gear.more": "Weitere Bretter und Steine schaltest du im Tab Sammlung frei.",
+  "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt."
 });
 </script>
 <script id="src-lang-ja">
@@ -7457,7 +7533,20 @@ I18N.add('ja', {
   "protect.later": "あとで",
   "protect.badge": "保護が必要なアカウント",
   "protect.short": "パスワードがないと、機種変更時にオンラインアカウントが失われます。",
-  "profile.showcase": "ショーケース"
+  "profile.showcase": "ショーケース",
+  "label.start": "先手は？",
+  "start.me": "自分（黒）",
+  "start.ai": "AI",
+  "start.random": "ランダム",
+  "start.drawMe": "抽選：あなたが先手（黒）です。",
+  "start.drawAi": "抽選：AIが先手、あなたは白です。",
+  "label.gear": "盤と石",
+  "gear.boards": "盤",
+  "gear.stones": "石",
+  "gear.plain": "クラシック（白黒）",
+  "gear.flag": "自分の国旗",
+  "gear.more": "他の盤と石はコレクションで解放できます。",
+  "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。"
 });
 </script>
 <script id="src-lang-zh">
@@ -8008,7 +8097,20 @@ I18N.add('zh', {
   "protect.later": "以后再说",
   "protect.badge": "账号待保护",
   "protect.short": "没有密码，换手机后在线账号将丢失。",
-  "profile.showcase": "展示柜"
+  "profile.showcase": "展示柜",
+  "label.start": "谁先下？",
+  "start.me": "我（黑棋）",
+  "start.ai": "AI",
+  "start.random": "随机",
+  "start.drawMe": "随机结果：你先下（黑棋）。",
+  "start.drawAi": "随机结果：AI先下，你执白棋。",
+  "label.gear": "棋盘和棋子",
+  "gear.boards": "棋盘",
+  "gear.stones": "棋子",
+  "gear.plain": "经典（黑白）",
+  "gear.flag": "我的国旗",
+  "gear.more": "更多棋盘和棋子可在“收藏”中解锁。",
+  "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。"
 });
 </script>
 <script id="src-lang-ko">
@@ -8559,7 +8661,20 @@ I18N.add('ko', {
   "protect.later": "나중에",
   "protect.badge": "보호가 필요한 계정",
   "protect.short": "비밀번호가 없으면 휴대폰을 바꿀 때 온라인 계정을 잃어요.",
-  "profile.showcase": "진열장"
+  "profile.showcase": "진열장",
+  "label.start": "누가 먼저 둘까요?",
+  "start.me": "나 (흑)",
+  "start.ai": "AI",
+  "start.random": "무작위",
+  "start.drawMe": "추첨 결과: 내가 먼저 (흑).",
+  "start.drawAi": "추첨 결과: AI가 먼저, 나는 백.",
+  "label.gear": "바둑판과 돌",
+  "gear.boards": "바둑판",
+  "gear.stones": "돌",
+  "gear.plain": "클래식 (흑백)",
+  "gear.flag": "내 국기",
+  "gear.more": "다른 바둑판과 돌은 컬렉션 탭에서 열 수 있어요.",
+  "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다."
 });
 </script>
 <script id="src-lang-vi">
@@ -9110,7 +9225,20 @@ I18N.add('vi', {
   "protect.later": "Để sau",
   "protect.badge": "Tài khoản cần bảo vệ",
   "protect.short": "Không có mật khẩu, tài khoản trực tuyến sẽ mất khi đổi điện thoại.",
-  "profile.showcase": "Tủ trưng bày"
+  "profile.showcase": "Tủ trưng bày",
+  "label.start": "Ai đi trước?",
+  "start.me": "Tôi (Đen)",
+  "start.ai": "AI",
+  "start.random": "Ngẫu nhiên",
+  "start.drawMe": "Bốc thăm: bạn đi trước (Đen).",
+  "start.drawAi": "Bốc thăm: AI đi trước, bạn cầm quân Trắng.",
+  "label.gear": "Bàn cờ và quân cờ",
+  "gear.boards": "Bàn cờ",
+  "gear.stones": "Quân cờ",
+  "gear.plain": "Cổ điển (đen trắng)",
+  "gear.flag": "Cờ của tôi",
+  "gear.more": "Thêm bàn cờ và quân cờ trong thẻ Bộ sưu tập.",
+  "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước."
 });
 </script>
 <script id="src-main">
@@ -9363,7 +9491,8 @@ self.onmessage = (e) => {
       Progress.levelUnlocked(profile, n) ? String(n) : '🔒',
       Progress.levelUnlocked(profile, n) ? null : t('level.locked', { n: n - 1, name: lvlName(n - 1) })]));
     $('#level-name').textContent = t('level.label', { n: settings.level, name: lvlName(settings.level) });
-    segmented($('#seg-color'), 'humanColor', [[1, t('color.blackFirst')], [2, t('color.white')]]);
+    segmented($('#seg-color'), 'humanColor', [[1, t('start.me')], [2, t('start.ai')], ['random', t('start.random')]]);
+    $('#gear').replaceChildren(gearPicker(renderPlay));
     segmented($('#seg-size'), 'size', [[15, '15 × 15'], [19, '19 × 19']]);
     const list = $('#variants'); list.innerHTML = '';
     for (const v of Object.values(Gomoku.VARIANTS)) {
@@ -9375,9 +9504,46 @@ self.onmessage = (e) => {
     }
   }
   $('#btn-play').onclick = () => {
-    newGame({ mode: settings.mode, level: Number(settings.level), humanColor: Number(settings.humanColor),
+    // « Au hasard » : tirage à pile ou face à chaque partie (contre l'IA)
+    let hc = settings.humanColor === 'random' ? (Math.random() < 0.5 ? 1 : 2) : Number(settings.humanColor) || 1;
+    if (settings.mode === 'ai' && settings.humanColor === 'random') toast(t(hc === 1 ? 'start.drawMe' : 'start.drawAi'));
+    newGame({ mode: settings.mode, level: Number(settings.level), humanColor: hc,
       variant: settings.variant, size: Number(settings.size), challenge: null, boss: null });
   };
+
+  /* ---------- Choix rapide du plateau et des pierres (avant la partie) ---------- */
+  function gearPicker(after) {
+    const wrap = el('div', 'gear');
+    const row = (label, items) => {
+      wrap.appendChild(el('small', 'gear-label', label));
+      const r = el('div', 'gear-row');
+      for (const it of items) {
+        const b = el('button', 'gear-item' + (it.on ? ' on' : '')); b.type = 'button';
+        const cv = el('canvas');
+        b.append(cv, el('span', '', it.name));
+        b.onclick = () => { Sound.tap(); it.pick(); save(); after && after(); toast(t('toast.equipped', { name: it.name })); };
+        r.appendChild(b);
+        requestAnimationFrame(() => it.draw(cv));
+      }
+      wrap.appendChild(r);
+      // garde l'objet choisi visible dans la rangée
+      requestAnimationFrame(() => { const on = r.querySelector('.on'); if (on) r.scrollLeft = Math.max(0, on.offsetLeft - r.offsetLeft - 12); });
+    };
+    const boards = shopKeys('board', Themes.boards).filter((k) => owns('board', k));
+    row(t('gear.boards'), boards.map((k) => ({ name: t('board.' + k), on: settings.board === k,
+      pick: () => { settings.board = k; }, draw: (cv) => drawPreview(cv, Themes.boards[k], stoneThemeFor(null)) })));
+    const stones = shopKeys('stones', Themes.stones).filter((k) => owns('stones', k));
+    const items = stones.map((k) => ({ name: k === 'classique' ? t('gear.plain') : t('stones.' + k), on: settings.stones === k,
+      pick: () => { settings.stones = k; }, draw: (cv) => drawPreview(cv, Themes.boards[settings.board], Themes.stones[k]) }));
+    if (ownedFlags().length) {
+      const f = settings.flag || ownedFlags()[0];
+      items.splice(1, 0, { name: t('gear.flag'), on: settings.stones === 'drapeaux',
+        pick: () => { settings.flag = f; settings.stones = 'drapeaux'; }, draw: (cv) => flagStonePreview(cv, f) });
+    }
+    row(t('gear.stones'), items);
+    wrap.appendChild(el('small', 'gear-more', t('gear.more')));
+    return wrap;
+  }
 
   /* ---------- Partie interrompue : « Continuer » ---------- */
   const RKEY = 'gomoku.resume.v1';
@@ -10591,6 +10757,12 @@ self.onmessage = (e) => {
     add(me.streak ? `🔥 ${me.streak}` : '—', t('on.streak'));
     body.appendChild(stats);
 
+    const gear = el('div', 'group'), gbox = el('div');
+    const fillGear = () => gbox.replaceChildren(gearPicker(fillGear));
+    fillGear();
+    gear.append(el('span', 'label', t('label.gear')), gbox);
+    gear.appendChild(el('p', 'muted small', t('on.colorsFair')));
+    body.appendChild(gear);
     const play = el('button', 'btn big-play', me.active_match ? t('on.resume') : t('on.playRanked'));
     play.onclick = () => (me.active_match ? enterMatch(me.active_match, true) : startRanked());
     body.appendChild(play);
