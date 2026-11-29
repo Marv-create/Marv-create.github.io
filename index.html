@@ -465,6 +465,113 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .vault-tile.now { border-color: rgba(242,198,65,.55); }
 .vault-tile.now .tag { color: #f2c641; }
 .vault-tile.on { border-color: var(--accent); }
+
+/* ---------- Refonte : Continuer, Aujourd'hui ---------- */
+.resume-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 12px; }
+.resume-btn small { font-size: 12.5px; font-weight: 600; letter-spacing: 0; opacity: .8; }
+.today { background: var(--panel); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+.today > .label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 8px; }
+.today-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.today-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px; border: 0; border-radius: 10px;
+  background: var(--panel2); color: var(--ink); font: inherit; text-align: center; min-width: 0; }
+.today-card strong { font-size: 12.5px; }
+.today-card small { font-size: 11px; color: var(--muted); line-height: 1.25; }
+.today-card.done small { color: #7fd08a; font-weight: 600; }
+.today-ico { height: 28px; display: grid; place-items: center; font-size: 20px; color: var(--accent); }
+.today-flag { width: 28px; height: 28px; }
+
+/* ---------- Collection ---------- */
+.col-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 12px; }
+.col-chip { background: var(--panel); border-radius: 10px; padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12.5px; }
+.col-chip b { font-variant-numeric: tabular-nums; }
+.col-track { grid-column: 1 / -1; height: 5px; border-radius: 9px; background: var(--panel2); overflow: hidden; }
+.col-track i { display: block; height: 100%; background: var(--accent); border-radius: 9px; }
+.daily-flag:empty { display: none; }
+.daily-flag { display: flex; align-items: center; gap: 10px; background: rgba(224,166,74,.12); border: 1px solid rgba(224,166,74,.45);
+  border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
+.daily-flag canvas { width: 40px; height: 40px; flex: none; }
+.daily-flag div { flex: 1; display: grid; gap: 2px; }
+.daily-flag small { color: var(--muted); font-size: 12px; }
+.flag-tile.deal { box-shadow: 0 0 0 2px var(--accent) inset; }
+.flag-tile .tag.deal { color: var(--accent); font-weight: 700; }
+.pass-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.pass-stamp { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: var(--panel2); }
+.pass-stamp canvas { width: 34px; height: 34px; }
+.pass-stamp small { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.15; }
+
+/* ---------- Première ouverture ---------- */
+.intro { background: rgba(14,9,5,.96); z-index: 40; }
+.intro-wrap { width: 100%; max-width: 360px; display: grid; justify-items: center; gap: 12px; text-align: center; position: relative; }
+.intro-title { margin: 22px 0 0; font: 700 26px/1.15 Georgia, serif; color: var(--accent); }
+.intro-wrap p { margin: 0; min-height: 20px; }
+#intro-board { border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.6); touch-action: manipulation; }
+.intro-skip { position: absolute; top: 0; right: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; padding: 6px; }
+
+/* ---------- Écran du Club ---------- */
+.club-screen { z-index: 45; background: #0d0907; align-items: stretch; padding: 0; }
+.club-wrap { width: 100%; max-width: 560px; margin: 0 auto; overflow-y: auto; position: relative;
+  padding: max(16px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); display: grid; gap: 10px; align-content: start; }
+.club-close { position: sticky; top: 0; justify-self: start; width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: var(--panel2); color: var(--ink); font-size: 18px; z-index: 2; }
+.club-wrap > .club-crown { margin-top: -30px; }
+.club-title { margin: 0; text-align: center; font: 700 24px/1.1 Georgia, serif; color: #f2c641; }
+.club-wrap .label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-top: 6px; }
+.club-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.club-name, .club-style { background: var(--panel); border-radius: 12px; padding: 12px; display: grid; gap: 4px; align-content: center; }
+.club-name strong { font-size: 17px; word-break: break-word; }
+.club-name small, .club-style-name { color: var(--muted); font-size: 12px; }
+.club-style { --c: #c9922c; border: 1px solid var(--c); justify-items: start; }
+.club-style .sc-kanji { font-size: 22px; color: var(--c); }
+.blur-line { display: block; height: 8px; width: 100%; border-radius: 8px; background: rgba(255,255,255,.16); filter: blur(2px); }
+.blur-line.short { width: 60%; }
+.club-keep { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.club-keep-item { display: grid; justify-items: center; gap: 4px; background: var(--panel); border-radius: 12px; padding: 8px; }
+.club-keep-item canvas { width: 72px; height: 72px; border-radius: 6px; }
+.club-keep-item small { font-size: 11px; text-align: center; color: var(--muted); }
+.club-wrap > p { margin: 0; }
+.club-icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.club-icon { display: grid; justify-items: center; gap: 3px; background: var(--panel); border-radius: 12px; padding: 10px 4px; text-align: center; }
+.club-icon b { font-size: 20px; color: #f2c641; }
+.club-icon small { font-size: 11px; line-height: 1.2; }
+.club-plans { display: grid; gap: 8px; margin-top: 4px; }
+.club-plan { position: relative; display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 2px 10px; text-align: left;
+  border: 2px solid var(--panel2); border-radius: 14px; padding: 14px; background: var(--panel); color: var(--ink); font: inherit; }
+.club-plan strong { font-size: 16px; }
+.club-plan small { grid-column: 2; color: var(--muted); font-size: 13px; }
+.club-plan.on { border-color: #f2c641; }
+.club-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); }
+.club-plan.on .club-radio { border-color: #f2c641; box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 10px #f2c641; }
+.club-plan .club-best { top: -10px; }
+.club-go { background: linear-gradient(180deg, #f6d36b, #c9922c); color: #2a1a05; margin-top: 4px; }
+.club-terms { font-size: 14px; line-height: 1.4; color: var(--ink); text-align: center; }
+
+/* ---------- Carte d'information en bas d'écran ---------- */
+.nudge { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; max-width: 536px; margin: 0 auto;
+  background: var(--panel2); border: 1px solid rgba(242,198,65,.5); border-radius: 14px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  animation: fade .25s ease-out; }
+.nudge p { margin: 0 0 10px; font-size: 14px; }
+.nudge-acts { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ---------- Profil : vitrine, compte à protéger ---------- */
+.showcase { background: var(--panel); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+.showcase-title { display: flex; align-items: center; gap: 10px; }
+.showcase-title strong { font: 700 22px/1.1 Georgia, serif; color: var(--c); }
+.showcase .label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 10px 0 6px; }
+.showcase-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.showcase-item { display: grid; justify-items: center; gap: 3px; padding: 6px; border-radius: 10px; background: var(--panel2); border-bottom: 3px solid var(--rc); }
+.showcase-item canvas { width: 64px; height: 64px; border-radius: 6px; }
+.showcase-item small { font-size: 11px; text-align: center; }
+.acc-protect { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; margin-bottom: 12px;
+  background: rgba(228,106,90,.12); border: 1px solid rgba(228,106,90,.5); border-radius: var(--radius); padding: 10px 12px; }
+.protect-badge { font-weight: 700; color: var(--danger); }
+.acc-protect small { grid-column: 1; color: var(--muted); font-size: 12px; }
+.acc-protect .btn { grid-row: 1 / 3; grid-column: 2; }
+
+/* ---------- Fin de partie ---------- */
+.lines li.club-line { color: #f2c641; }
+.hl.gift { background: rgba(224,166,74,.18); flex-wrap: wrap; }
+.hl.gift .btn { margin-left: auto; }
+.link-btn { border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; text-decoration: underline; padding: 6px; }
 </style>
 </head>
 <body>
@@ -484,6 +591,8 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
   <!-- Jouer -->
   <div class="tab" id="tab-play">
     <div class="logo"><h1>五目 GOMOKU</h1></div>
+    <button class="btn resume-btn" id="btn-resume" type="button" hidden></button>
+    <div class="today" id="today"></div>
     <div class="group"><span class="label" data-i18n="label.mode"></span><div class="seg" id="seg-mode"></div></div>
     <div class="group" id="row-level"><span class="label" data-i18n="label.difficulty"></span><div class="seg levels" id="seg-level"></div>
       <div id="level-name" class="level-name"></div></div>
@@ -510,18 +619,23 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <div class="ch-list" id="ch-list"></div>
   </div>
 
-  <!-- Boutique -->
+  <!-- Collection (boutique + progression) -->
   <div class="tab" id="tab-shop" hidden>
-    <h2 class="tab-title" data-i18n="shop.heading"></h2>
+    <h2 class="tab-title" data-i18n="col.heading"></h2>
     <p class="muted" data-i18n="shop.intro"></p>
+    <div class="col-summary" id="col-summary"></div>
+    <div class="daily-flag" id="daily-flag"></div>
     <div class="group"><span class="label" data-i18n="label.boards"></span><div class="tiles" id="shop-boards"></div></div>
     <div class="group"><span class="label" data-i18n="label.stones"></span><div class="tiles" id="shop-stones"></div></div>
     <div class="group"><span class="label" data-i18n="label.flags"></span><div id="shop-flags"></div></div>
+    <div class="group" id="col-passport"></div>
   </div>
 
   <!-- Profil -->
   <div class="tab" id="tab-profile" hidden>
     <h2 class="tab-title" data-i18n="profile.heading"></h2>
+    <div class="showcase" id="showcase"></div>
+    <div class="acc-protect" id="acc-protect" hidden></div>
     <button class="btn club-btn" id="btn-club" type="button"></button>
     <div class="group" id="club-vault"></div>
     <div class="group">
@@ -548,7 +662,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <button data-tab="tab-play" class="on"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="16" cy="16" r="4" fill="none" stroke-width="2"/></svg><span data-i18n="tab.play"></span></button>
     <button data-tab="tab-online"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke-width="1.6"/></svg><span data-i18n="tab.online"></span></button>
     <button data-tab="tab-challenges"><svg viewBox="0 0 24 24"><path d="M3 20 10 7l4 6 2-3 5 10Z"/></svg><span data-i18n="tab.challenges"></span></button>
-    <button data-tab="tab-shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6Z"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke-width="2"/></svg><span data-i18n="tab.shop"></span></button>
+    <button data-tab="tab-shop"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><circle cx="17" cy="17" r="4"/></svg><span data-i18n="tab.collection"></span></button>
     <button data-tab="tab-profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/></svg><span data-i18n="tab.profile"></span></button>
   </nav>
 </section>
@@ -632,6 +746,31 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <p class="promo-rank" id="promo-rank"></p>
     <p class="muted small" data-i18n="on.tapClose"></p>
   </div>
+</div>
+
+<!-- Première ouverture : aligne 5 pierres -->
+<div class="overlay intro" id="intro" hidden>
+  <div class="intro-wrap">
+    <button class="intro-skip" id="intro-skip" type="button" data-i18n="intro.skip"></button>
+    <h2 class="intro-title" data-i18n="intro.title"></h2>
+    <p class="muted" id="intro-sub" data-i18n="intro.sub"></p>
+    <canvas id="intro-board"></canvas>
+    <button class="btn" id="intro-go" type="button" data-i18n="intro.go" hidden></button>
+  </div>
+</div>
+
+<!-- Club du Maître (plein écran, fermeture visible tout de suite) -->
+<div class="overlay club-screen" id="club" hidden>
+  <div class="club-wrap">
+    <button class="club-close" id="club-close" type="button" aria-label="✕">✕</button>
+    <div id="club-body"></div>
+  </div>
+</div>
+
+<!-- Carte d'information discrète (en bas, jamais bloquante) -->
+<div class="nudge" id="nudge" hidden>
+  <p id="nudge-text"></p>
+  <div class="nudge-acts"><button class="btn small" id="nudge-ok" type="button"></button><button class="btn ghost small" id="nudge-later" type="button"></button></div>
 </div>
 
 <div class="toasts" id="toasts"></div>
@@ -2483,13 +2622,14 @@ class Renderer {
       ctx.stroke();
     }
 
-    // Ondes de pose
+    // Halo de pose (150 ms) : la pierre elle-même reste fixe
     this.ripples = this.ripples.filter((r) => {
-      const t = (now - r.t0) / 420;
+      const t = (now - r.t0) / 150;
       if (t >= 1) return false;
-      ctx.strokeStyle = `rgba(255,236,190,${0.55 * (1 - t)})`;
-      ctx.lineWidth = Math.max(1, cell * 0.06 * (1 - t));
-      ctx.beginPath(); ctx.arc(p(r.x), p(r.y), R * (1 + t * 0.9), 0, Math.PI * 2); ctx.stroke();
+      const g = ctx.createRadialGradient(p(r.x), p(r.y), R * 0.6, p(r.x), p(r.y), R * 1.5);
+      g.addColorStop(0, `rgba(255,236,190,${0.5 * (1 - t)})`); g.addColorStop(1, 'rgba(255,236,190,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p(r.x), p(r.y), R * 1.5, 0, Math.PI * 2); ctx.fill();
       animating = true; return true;
     });
 
@@ -2504,15 +2644,18 @@ class Renderer {
       const c = game.get(x, y);
       if (!c) continue;
       const idx = y * n + x;
-      let s = 1, a = 1;
-      const t0 = this.anims.get(idx);
-      if (t0 !== undefined) {
-        const t = Math.min(1, (now - t0) / 260);
-        s = 1.3 - 0.3 * easeOutBack(t); a = Math.min(1, t * 2.5);
-        if (t < 1) animating = true; else this.anims.delete(idx);
+      this.anims.delete(idx);
+      // Ligne gagnante : chaque pierre s'éclaire à son tour (80 ms d'écart), sans bouger
+      if (winSet.has(idx)) {
+        const k = Math.max(0, Math.min(1, (now - this.winStart - winSet.get(idx) * 80) / 200));
+        if (k > 0) {
+          const g = ctx.createRadialGradient(p(x), p(y), R * 0.7, p(x), p(y), R * 1.6);
+          g.addColorStop(0, `rgba(255,205,60,${0.75 * k})`); g.addColorStop(1, 'rgba(255,205,60,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p(x), p(y), R * 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+        if (k < 1) animating = true;
       }
-      if (winSet.has(idx)) s *= 1 + 0.07 * Math.max(0, Math.sin((now - this.winStart) / 140 - winSet.get(idx) * 0.7));
-      paintStone(ctx, p(x), p(y), R * s, c, st, a, x * 31 + y * 17, now);
+      paintStone(ctx, p(x), p(y), R, c, st, 1, x * 31 + y * 17, now);
     }
     if (st.animated && !$hidden()) animating = true;
 
@@ -2538,7 +2681,7 @@ class Renderer {
 
     // Trait doré de la victoire
     if (game.winLine) {
-      const grow = Math.min(1, (now - this.winStart) / 450);
+      const grow = Math.max(0, Math.min(1, (now - this.winStart - 480) / 450));
       const pulse = 0.55 + 0.45 * Math.sin((now - this.winStart) / 160);
       const a0 = game.winLine[0], a1 = game.winLine[game.winLine.length - 1];
       const ex = p(a0[0]) + (p(a1[0]) - p(a0[0])) * grow, ey = p(a0[1]) + (p(a1[1]) - p(a0[1])) * grow;
@@ -2902,6 +3045,43 @@ const Progress = (() => {
     return true;
   }
 
+  /* ---------- Rendez-vous du jour (facultatifs, jamais de pénalité) ---------- */
+  const DAILY_TASK_COINS = 30;
+  const WELCOME_BACK_COINS = 100, WELCOME_BACK_DAYS = 7;
+  const DAILY_FLAG_DISCOUNT = 0.5;
+  const DAILY_TASKS = [
+    { id: 'fast',   test: (r) => r.level >= 2 && r.moves <= 25 },
+    { id: 'white',  test: (r) => r.level >= 2 && r.humanColor === 2 },
+    { id: 'lvl3',   test: (r) => r.level >= 3 },
+    { id: 'noundo', test: (r) => r.level >= 3 && !r.undoUsed },
+    { id: 'rules',  test: (r) => r.level >= 2 && r.variant !== 'freestyle' }
+  ];
+  const hashDay = (day) => { let h = 2166136261; for (const ch of String(day)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+  const dayKey = (d = new Date()) => d.toLocaleDateString('sv');
+  const dailyTask = (day) => DAILY_TASKS[hashDay('task' + day) % DAILY_TASKS.length];
+  const dailyTaskMet = (task, r) => aiWin(r) && !r.bossId && task.test(r);
+  // Drapeau du jour : choisi parmi ceux que le joueur ne possède pas encore (même tirage toute la journée)
+  function dailyFlag(day, ids, owned = []) {
+    const free = ids.filter((id) => !owned.includes('flag:' + id));
+    const pool = free.length ? free : ids;
+    return pool.length ? pool[hashDay('flag' + day) % pool.length] : null;
+  }
+  const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+  // À l'ouverture : note le jour, et offre un petit cadeau après une absence d'au moins 7 jours
+  function welcomeBack(s, day) {
+    if (!s.firstDay) s.firstDay = day;
+    const gap = s.lastSeenDay ? daysBetween(s.lastSeenDay, day) : 0;
+    s.lastSeenDay = day;
+    if (gap >= WELCOME_BACK_DAYS && s.games + s.localGames > 0) { s.coins += WELCOME_BACK_COINS; return WELCOME_BACK_COINS; }
+    return 0;
+  }
+  // Passeport : un tampon par pays affronté en ligne
+  function stamp(s, flagId) {
+    if (!flagId || typeof flagId !== 'string' || s.passport.includes(flagId)) return false;
+    s.passport.push(flagId);
+    return true;
+  }
+
   /* ---------- État du joueur ---------- */
   function fresh() {
     return {
@@ -2910,7 +3090,8 @@ const Progress = (() => {
       winsByLevel: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
       streak: 0, bestStreak: 0, lastWinDay: '',
       owned: ['board:kaya', 'stones:classique'],
-      achievements: {}, challengesDone: 0, bossWins: {}, lastOnlineWinDay: '', clubUntil: ''
+      achievements: {}, challengesDone: 0, bossWins: {}, lastOnlineWinDay: '', clubUntil: '',
+      passport: [], dailyTaskDay: '', lastSeenDay: '', firstDay: ''
     };
   }
 
@@ -2922,6 +3103,8 @@ const Progress = (() => {
     for (const k of fresh().owned) if (!s.owned.includes(k)) s.owned.push(k);
     s.winsByLevel = { ...fresh().winsByLevel, ...(raw.winsByLevel || {}) };
     if (!s.bossWins || Array.isArray(s.bossWins)) s.bossWins = {};
+    if (!Array.isArray(s.passport)) s.passport = [];
+    s.passport = s.passport.filter((x) => typeof x === 'string').slice(0, 400);
     // Pierres mythiques : toujours cohérentes avec les boss vaincus.
     for (const b of BOSSES) if (s.bossWins[b.id] > 0 && !s.owned.includes('stones:' + b.stone)) s.owned.push('stones:' + b.stone);
     return s;
@@ -3081,6 +3264,17 @@ const Progress = (() => {
       }
     }
 
+    // Défi du jour
+    let dailyDone = null;
+    if (r.mode === 'ai' && r.day && s.dailyTaskDay !== r.day) {
+      const task = dailyTask(r.day);
+      if (dailyTaskMet(task, r)) {
+        s.dailyTaskDay = r.day; dailyDone = task;
+        coins += DAILY_TASK_COINS;
+        lines.push({ k: 'line.dailyTask', p: { task: task.id }, coins: DAILY_TASK_COINS });
+      }
+    }
+
     if (clubActive(s) && (coins > 0 || xp > 0)) {
       const extra = Math.round(coins * (CLUB_COINS - 1)), extraXp = Math.round(xp * (CLUB_XP - 1));
       coins += extra; xp += extraXp; lines.push({ k: 'line.club', coins: extra, xp: extraXp });
@@ -3101,7 +3295,7 @@ const Progress = (() => {
       xp, coins: s.coins - before.coins, lines, challenge, achievements,
       levelBefore: before.level, levelAfter: after,
       newTitle: tIdx > before.titleIdx ? TITLES[tIdx] : null,
-      boss: bossResult,
+      boss: bossResult, dailyDone,
       unlockedLevel: !r.bossId && r.mode === 'ai' && r.result === 'win' && r.level < 8 && r.level >= OPEN_LEVELS &&
         s.winsByLevel[r.level] === 1 ? r.level + 1 : null
     };
@@ -3122,7 +3316,8 @@ const Progress = (() => {
     TITLES, SHOP, ACHIEVEMENTS, CHALLENGES, OPEN_LEVELS, RARITIES, RARITY_COLORS,
     BOSSES, bossById, bossConfig, bossUnlocked,
     fresh, sanitize, levelInfo, clubActive, clubMonth, title, titleIndex, nextTitleProgress, maxBeaten,
-    levelUnlocked, itemState, buy, recordGame, challengeConfig
+    levelUnlocked, itemState, buy, recordGame, challengeConfig,
+    DAILY_TASKS, DAILY_TASK_COINS, WELCOME_BACK_COINS, DAILY_FLAG_DISCOUNT, dayKey, dailyTask, dailyFlag, welcomeBack, stamp, daysBetween
   };
 })();
 
@@ -3504,6 +3699,7 @@ const Online = (() => {
     friendRemove: (id) => rpc('friend_remove', { p_id: id }),
     friends: () => rpc('friends'),
     setDuelsFrom: (who) => rpc('set_duels_from', { p_who: who }),
+    setFlag: (flag) => rpc('set_flag', { p_flag: flag || null }),
     sendDuel: (id) => rpc('send_duel', { p_id: id }),
     respondDuel: (duelId, accept) => rpc('respond_duel', { p_duel: duelId, p_accept: !!accept }),
     cancelDuel: () => rpc('cancel_duel'),
@@ -3546,6 +3742,8 @@ const OnlineDemo = (() => {
     wins: p.wins, losses: p.losses != null ? p.losses : p.games - p.wins, premium: !!p.premium,
     online: p.id === 'me' || +p.id.slice(3) % 3 !== 0 });
   const player = (id) => (id === 'me' ? st.me : st.bots.find((b) => b.id === id));
+  const DEMO_FLAGS = ['JP', 'BR', 'SN', 'FR', 'CN', 'MA', 'CA', 'IN', 'MX', 'KR', 'GP', 'VN'];
+  const flagOf = (id) => (id === 'me' ? (st.me && st.me.flag) || null : DEMO_FLAGS[+String(id).slice(3) % DEMO_FLAGS.length]);
 
   function info() {
     const m = st.me;
@@ -3561,7 +3759,7 @@ const OnlineDemo = (() => {
     return { id: m.id, board: m.board, size: 15, variant: 'freestyle', turn: m.turn, move_count: m.moves.length,
       status: m.status, winner: m.winner, end_reason: m.end_reason, deadline_ms: m.deadline - Date.now(),
       last_move: lm ? [lm[0], lm[1], m.moves.length % 2 ? 1 : 2] : null,
-      black: pub(player(m.black)), white: pub(player(m.white)),
+      black: { ...pub(player(m.black)), flag: flagOf(m.black) }, white: { ...pub(player(m.white)), flag: flagOf(m.white) },
       black_r: m.black_r, white_r: m.white_r, black_delta: m.black_delta, white_delta: m.white_delta,
       ranked: m.ranked !== false, move_s: m.move_s || R.C.MOVE_S,
       you: m.black === 'me' ? 1 : 2, demo: true };
@@ -3695,6 +3893,7 @@ const OnlineDemo = (() => {
       return { friends: fr, received: of('received'), sent: of('sent') };
     },
     async setDuelsFrom(who) { S().duelsFrom = who; save(); return { ok: true, duels_from: who }; },
+    async setFlag(flag) { if (st.me) { st.me.flag = flag || null; save(); } return { ok: true, flag: flag || null }; },
     async sendDuel(id) {
       await wait(150);
       if (activeId()) return { ok: false, error: 'in_game' };
@@ -3835,8 +4034,8 @@ const OnlineDemo = (() => {
     uid: () => 'me',
     async register(pseudo, password) {
       await wait(200);
-      if (!st.me && (!password || password.length < 8)) return { ok: false, error: 'pass_short' };
-      if (!st.me) st.pass = password;
+      if (!st.me && password && password.length < 8) return { ok: false, error: 'pass_short' };
+      if (!st.me && password) st.pass = password;
       if (!st.me) st.me = { id: 'me', pseudo, r: 1500, rd: 350, games: 0, wins: 0, losses: 0, draws: 0, rank_index: null,
         peak_index: null, streak: 0, best_streak: 0, color_balance: 0, premium: false };
       else st.me.pseudo = pseudo;
@@ -4415,7 +4614,93 @@ I18N.add('fr', {
   "vault.newStone": "Nouvelle pierre dans ton Coffre : {name}",
   "vault.welcome": "Cadeau de bienvenue ajouté à ton Coffre",
   "club.perk.xp": "XP +25 %",
-  "club.perk.xp.d": "Monte de niveau et gagne tes titres plus vite, tant que l'abonnement est actif."
+  "club.perk.xp.d": "Monte de niveau et gagne tes titres plus vite, tant que l'abonnement est actif.",
+  "intro.skip": "Passer",
+  "intro.title": "Aligne 5 pierres. C'est tout.",
+  "intro.sub": "Touche la case dorée pour poser la 5e pierre.",
+  "intro.done": "Bravo ! Cinq d'affilée : tu as gagné.",
+  "intro.go": "Jouer ma première partie",
+  "tab.collection": "Collection",
+  "col.heading": "Collection",
+  "col.boards": "Plateaux",
+  "col.stones": "Pierres",
+  "col.flags": "Drapeaux",
+  "col.vault": "Coffre Ténèbres",
+  "col.passport": "Passeport",
+  "col.dailyPrice": "Aujourd'hui : {price} pièces au lieu de {old}.",
+  "col.see": "Voir",
+  "pass.title": "Passeport : {n} / {total} pays rencontrés",
+  "pass.help": "Un tampon pour chaque pays affronté en ligne (le drapeau choisi par ton adversaire). Rien à acheter.",
+  "pass.new": "Nouveau tampon : {name} ({n}/{total})",
+  "today.title": "Aujourd'hui",
+  "today.done": "Fait",
+  "today.task": "Défi du jour",
+  "today.firstWin": "Bonus du jour",
+  "today.firstWinSub": "1re victoire contre l'IA : pièces ×2",
+  "today.flag": "Drapeau du jour",
+  "today.flagSub": "{name} · {price} au lieu de {old}",
+  "daily.task.fast": "Gagne en 25 coups ou moins",
+  "daily.task.white": "Gagne avec les Blancs",
+  "daily.task.lvl3": "Bats l'IA niveau 3 ou plus",
+  "daily.task.noundo": "Gagne sans annuler (niveau 3+)",
+  "daily.task.rules": "Gagne avec une autre règle que Libre",
+  "line.dailyTask": "Défi du jour : {name}",
+  "hl.daily": "Défi du jour réussi : {name}",
+  "resume.title": "Partie en cours",
+  "resume.text": "Tu as une partie contre l'IA en cours. En commencer une nouvelle compte comme un abandon (une défaite).",
+  "resume.continue": "Continuer",
+  "resume.new": "Nouvelle partie",
+  "resume.info": "Contre {who} · {n} coups",
+  "resume.saved": "Partie gardée : touche « Continuer » pour la reprendre.",
+  "gift.flag": "Choisis ton drapeau, c'est offert !",
+  "gift.choose": "Choisir",
+  "btn.viewLine": "Voir la ligne",
+  "cs.yourName": "Voici ton nom dans le Club",
+  "cs.styleCard": "Ta fiche de style",
+  "cs.keep": "Ce que tu gardes à vie",
+  "cs.keepMore": "+ une pierre Ténèbres chaque mois d'abonnement, à toi même si tu arrêtes.",
+  "cs.while": "Tant que tu es membre",
+  "cs.p.style": "Fiche de style",
+  "cs.p.gold": "Nom doré",
+  "cs.p.coins": "Pièces ×1,5",
+  "cs.p.xp": "XP +25 %",
+  "cs.yearly": "Annuel — {price} / mois",
+  "cs.yearlySub": "{price} facturés par an",
+  "cs.monthly": "Mensuel — {price} / mois",
+  "cs.perYear": "par an",
+  "cs.perMonth": "par mois",
+  "cs.trialGo": "Commencer mes {n} jours gratuits",
+  "cs.join": "Rejoindre le Club",
+  "cs.termsTrial": "Gratuit pendant {n} jours, puis {price} {per}. Renouvellement automatique, résiliable à tout moment dans Google Play. Un rappel s'affiche dans le jeu avant la fin de l'essai.",
+  "cs.terms": "{price} {per}. Renouvellement automatique, résiliable à tout moment dans Google Play (Paiements et abonnements → Abonnements).",
+  "nudge.later": "Plus tard",
+  "nudge.join": "Rejoindre le Club",
+  "nudge.vault": "{name}, la pierre de ce mois. Les membres du Club la gardent à vie.",
+  "nudge.gift": "{name} : cadeau de bienvenue du Club, gardé à vie.",
+  "nudge.bigWin": "Tu as battu {name} ! Montre à tes adversaires qui tu es avec ta fiche de style.",
+  "nudge.seeCard": "Voir ma fiche",
+  "nudge.promo": "{rank} ! Ce grade mérite d'être affiché en or.",
+  "nudge.seeClub": "Voir le Club",
+  "nudge.styleLink": "Toi aussi, montre ton style",
+  "vault.pastInfo": "Cette pierre appartenait à un mois passé : elle ne peut plus être obtenue.",
+  "vault.futureInfo": "Cette pierre arrivera au mois {m} de la collection.",
+  "trial.title": "Fin de l'essai bientôt",
+  "trial.text": "Ton essai se termine dans {n} jour(s). Sans action de ta part, l'abonnement démarre : {price} {per}. Tu peux l'annuler à tout moment dans Google Play ; ce que tu as reçu reste à toi.",
+  "trial.manage": "Gérer dans Google Play",
+  "trial.keep": "Continuer avec le Club",
+  "back.title": "Bon retour !",
+  "back.text": "Voici {n} pièces pour reprendre.",
+  "back.ok": "Merci",
+  "on.findOpp": "Trouver un adversaire",
+  "on.introSimple": "Affronte des joueurs du monde entier. Un pseudo suffit pour commencer.",
+  "on.choosePseudo": "Choisis ton pseudo",
+  "protect.title": "Protège ta progression",
+  "protect.text": "Ton grade, tes amis et ta collection sont liés à ce téléphone. Ajoute un mot de passe pour les retrouver partout.",
+  "protect.ok": "Ajouter un mot de passe",
+  "protect.later": "Plus tard",
+  "protect.badge": "Compte à protéger",
+  "protect.short": "Sans mot de passe, ton compte en ligne est perdu si tu changes de téléphone.",
+  "profile.showcase": "Vitrine"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -4882,7 +5167,93 @@ I18N.add('en', {
   "vault.newStone": "New stone in your Vault: {name}",
   "vault.welcome": "Welcome gift added to your Vault",
   "club.perk.xp": "XP +25%",
-  "club.perk.xp.d": "Level up and earn titles faster while subscribed."
+  "club.perk.xp.d": "Level up and earn titles faster while subscribed.",
+  "intro.skip": "Skip",
+  "intro.title": "Line up 5 stones. That's it.",
+  "intro.sub": "Tap the golden spot to place the 5th stone.",
+  "intro.done": "Well done! Five in a row: you win.",
+  "intro.go": "Play my first game",
+  "tab.collection": "Collection",
+  "col.heading": "Collection",
+  "col.boards": "Boards",
+  "col.stones": "Stones",
+  "col.flags": "Flags",
+  "col.vault": "Darkness vault",
+  "col.passport": "Passport",
+  "col.dailyPrice": "Today: {price} coins instead of {old}.",
+  "col.see": "See",
+  "pass.title": "Passport: {n} / {total} countries met",
+  "pass.help": "One stamp for each country you face online (the flag your opponent uses). Nothing to buy.",
+  "pass.new": "New stamp: {name} ({n}/{total})",
+  "today.title": "Today",
+  "today.done": "Done",
+  "today.task": "Daily challenge",
+  "today.firstWin": "Daily bonus",
+  "today.firstWinSub": "1st win vs AI: coins ×2",
+  "today.flag": "Flag of the day",
+  "today.flagSub": "{name} · {price} instead of {old}",
+  "daily.task.fast": "Win in 25 moves or fewer",
+  "daily.task.white": "Win with White",
+  "daily.task.lvl3": "Beat the AI at level 3 or higher",
+  "daily.task.noundo": "Win without undo (level 3+)",
+  "daily.task.rules": "Win with a rule other than Freestyle",
+  "line.dailyTask": "Daily challenge: {name}",
+  "hl.daily": "Daily challenge done: {name}",
+  "resume.title": "Game in progress",
+  "resume.text": "You have a game against the AI in progress. Starting a new one counts as a resignation (a loss).",
+  "resume.continue": "Continue",
+  "resume.new": "New game",
+  "resume.info": "Against {who} · {n} moves",
+  "resume.saved": "Game saved: tap “Continue” to resume it.",
+  "gift.flag": "Pick your flag, it's on us!",
+  "gift.choose": "Choose",
+  "btn.viewLine": "See the line",
+  "cs.yourName": "Your name in the Club",
+  "cs.styleCard": "Your style card",
+  "cs.keep": "What you keep forever",
+  "cs.keepMore": "+ one Darkness stone each month you're subscribed, yours even if you cancel.",
+  "cs.while": "While you're a member",
+  "cs.p.style": "Style card",
+  "cs.p.gold": "Golden name",
+  "cs.p.coins": "Coins ×1.5",
+  "cs.p.xp": "XP +25%",
+  "cs.yearly": "Yearly — {price} / month",
+  "cs.yearlySub": "{price} billed yearly",
+  "cs.monthly": "Monthly — {price} / month",
+  "cs.perYear": "per year",
+  "cs.perMonth": "per month",
+  "cs.trialGo": "Start my {n} free days",
+  "cs.join": "Join the Club",
+  "cs.termsTrial": "Free for {n} days, then {price} {per}. Renews automatically; cancel anytime in Google Play. An in-game reminder appears before the trial ends.",
+  "cs.terms": "{price} {per}. Renews automatically; cancel anytime in Google Play (Payments & subscriptions → Subscriptions).",
+  "nudge.later": "Later",
+  "nudge.join": "Join the Club",
+  "nudge.vault": "{name}, this month's stone. Club members keep it forever.",
+  "nudge.gift": "{name}: the Club welcome gift, kept forever.",
+  "nudge.bigWin": "You beat {name}! Show your opponents who you are with your style card.",
+  "nudge.seeCard": "See my card",
+  "nudge.promo": "{rank}! This rank deserves to shine in gold.",
+  "nudge.seeClub": "See the Club",
+  "nudge.styleLink": "Show your style too",
+  "vault.pastInfo": "This stone belonged to a past month and can no longer be obtained.",
+  "vault.futureInfo": "This stone arrives in month {m} of the collection.",
+  "trial.title": "Trial ending soon",
+  "trial.text": "Your trial ends in {n} day(s). If you do nothing, the subscription starts: {price} {per}. You can cancel anytime in Google Play; what you received stays yours.",
+  "trial.manage": "Manage in Google Play",
+  "trial.keep": "Continue with the Club",
+  "back.title": "Welcome back!",
+  "back.text": "Here are {n} coins to get back into it.",
+  "back.ok": "Thanks",
+  "on.findOpp": "Find an opponent",
+  "on.introSimple": "Play people from all over the world. A username is all you need to start.",
+  "on.choosePseudo": "Choose your username",
+  "protect.title": "Protect your progress",
+  "protect.text": "Your rank, friends and collection are tied to this phone. Add a password to get them back anywhere.",
+  "protect.ok": "Add a password",
+  "protect.later": "Later",
+  "protect.badge": "Account to protect",
+  "protect.short": "Without a password, your online account is lost if you change phones.",
+  "profile.showcase": "Showcase"
 });
 </script>
 <script id="src-lang-es">
@@ -5347,7 +5718,93 @@ I18N.add('es', {
   "vault.newStone": "Nueva piedra en tu Cofre: {name}",
   "vault.welcome": "Regalo de bienvenida añadido a tu Cofre",
   "club.perk.xp": "XP +25 %",
-  "club.perk.xp.d": "Sube de nivel y gana títulos más rápido mientras estés suscrito."
+  "club.perk.xp.d": "Sube de nivel y gana títulos más rápido mientras estés suscrito.",
+  "intro.skip": "Saltar",
+  "intro.title": "Alinea 5 piedras. Eso es todo.",
+  "intro.sub": "Toca la casilla dorada para poner la 5.ª piedra.",
+  "intro.done": "¡Bien! Cinco seguidas: has ganado.",
+  "intro.go": "Jugar mi primera partida",
+  "tab.collection": "Colección",
+  "col.heading": "Colección",
+  "col.boards": "Tableros",
+  "col.stones": "Piedras",
+  "col.flags": "Banderas",
+  "col.vault": "Cofre Tinieblas",
+  "col.passport": "Pasaporte",
+  "col.dailyPrice": "Hoy: {price} monedas en lugar de {old}.",
+  "col.see": "Ver",
+  "pass.title": "Pasaporte: {n} / {total} países",
+  "pass.help": "Un sello por cada país al que te enfrentes en línea (la bandera de tu rival). Nada que comprar.",
+  "pass.new": "Nuevo sello: {name} ({n}/{total})",
+  "today.title": "Hoy",
+  "today.done": "Hecho",
+  "today.task": "Reto del día",
+  "today.firstWin": "Bono del día",
+  "today.firstWinSub": "1.ª victoria contra la IA: monedas ×2",
+  "today.flag": "Bandera del día",
+  "today.flagSub": "{name} · {price} en vez de {old}",
+  "daily.task.fast": "Gana en 25 jugadas o menos",
+  "daily.task.white": "Gana con las blancas",
+  "daily.task.lvl3": "Vence a la IA de nivel 3 o más",
+  "daily.task.noundo": "Gana sin deshacer (nivel 3+)",
+  "daily.task.rules": "Gana con una regla distinta de Libre",
+  "line.dailyTask": "Reto del día: {name}",
+  "hl.daily": "Reto del día superado: {name}",
+  "resume.title": "Partida en curso",
+  "resume.text": "Tienes una partida contra la IA en curso. Empezar otra cuenta como abandono (una derrota).",
+  "resume.continue": "Continuar",
+  "resume.new": "Nueva partida",
+  "resume.info": "Contra {who} · {n} jugadas",
+  "resume.saved": "Partida guardada: toca «Continuar» para retomarla.",
+  "gift.flag": "¡Elige tu bandera, es un regalo!",
+  "gift.choose": "Elegir",
+  "btn.viewLine": "Ver la línea",
+  "cs.yourName": "Tu nombre en el Club",
+  "cs.styleCard": "Tu ficha de estilo",
+  "cs.keep": "Lo que conservas para siempre",
+  "cs.keepMore": "+ una piedra Tinieblas cada mes de suscripción, tuya aunque canceles.",
+  "cs.while": "Mientras seas miembro",
+  "cs.p.style": "Ficha de estilo",
+  "cs.p.gold": "Nombre dorado",
+  "cs.p.coins": "Monedas ×1,5",
+  "cs.p.xp": "XP +25 %",
+  "cs.yearly": "Anual — {price} / mes",
+  "cs.yearlySub": "{price} facturados al año",
+  "cs.monthly": "Mensual — {price} / mes",
+  "cs.perYear": "al año",
+  "cs.perMonth": "al mes",
+  "cs.trialGo": "Empezar mis {n} días gratis",
+  "cs.join": "Unirme al Club",
+  "cs.termsTrial": "Gratis durante {n} días, luego {price} {per}. Renovación automática; cancela cuando quieras en Google Play. Verás un aviso en el juego antes de que termine la prueba.",
+  "cs.terms": "{price} {per}. Renovación automática; cancela cuando quieras en Google Play (Pagos y suscripciones → Suscripciones).",
+  "nudge.later": "Más tarde",
+  "nudge.join": "Unirme al Club",
+  "nudge.vault": "{name}, la piedra de este mes. Los miembros del Club la conservan para siempre.",
+  "nudge.gift": "{name}: regalo de bienvenida del Club, para siempre.",
+  "nudge.bigWin": "¡Has vencido a {name}! Muestra a tus rivales quién eres con tu ficha de estilo.",
+  "nudge.seeCard": "Ver mi ficha",
+  "nudge.promo": "¡{rank}! Este rango merece brillar en oro.",
+  "nudge.seeClub": "Ver el Club",
+  "nudge.styleLink": "Muestra tu estilo tú también",
+  "vault.pastInfo": "Esta piedra era de un mes pasado: ya no se puede obtener.",
+  "vault.futureInfo": "Esta piedra llegará en el mes {m} de la colección.",
+  "trial.title": "La prueba termina pronto",
+  "trial.text": "Tu prueba termina en {n} día(s). Si no haces nada, empieza la suscripción: {price} {per}. Puedes cancelarla cuando quieras en Google Play; lo recibido sigue siendo tuyo.",
+  "trial.manage": "Gestionar en Google Play",
+  "trial.keep": "Seguir con el Club",
+  "back.title": "¡Bienvenido de nuevo!",
+  "back.text": "Aquí tienes {n} monedas para retomar.",
+  "back.ok": "Gracias",
+  "on.findOpp": "Buscar rival",
+  "on.introSimple": "Juega contra personas de todo el mundo. Solo necesitas un apodo.",
+  "on.choosePseudo": "Elige tu apodo",
+  "protect.title": "Protege tu progreso",
+  "protect.text": "Tu rango, tus amigos y tu colección están ligados a este teléfono. Añade una contraseña para recuperarlos en cualquier lugar.",
+  "protect.ok": "Añadir contraseña",
+  "protect.later": "Más tarde",
+  "protect.badge": "Cuenta por proteger",
+  "protect.short": "Sin contraseña, perderás tu cuenta en línea si cambias de teléfono.",
+  "profile.showcase": "Vitrina"
 });
 </script>
 <script id="src-lang-pt">
@@ -5812,7 +6269,93 @@ I18N.add('pt', {
   "vault.newStone": "Nova pedra no seu Cofre: {name}",
   "vault.welcome": "Presente de boas-vindas adicionado ao Cofre",
   "club.perk.xp": "XP +25%",
-  "club.perk.xp.d": "Suba de nível e ganhe títulos mais rápido enquanto assinar."
+  "club.perk.xp.d": "Suba de nível e ganhe títulos mais rápido enquanto assinar.",
+  "intro.skip": "Pular",
+  "intro.title": "Alinhe 5 pedras. Só isso.",
+  "intro.sub": "Toque o ponto dourado para colocar a 5ª pedra.",
+  "intro.done": "Muito bem! Cinco seguidas: você venceu.",
+  "intro.go": "Jogar minha primeira partida",
+  "tab.collection": "Coleção",
+  "col.heading": "Coleção",
+  "col.boards": "Tabuleiros",
+  "col.stones": "Pedras",
+  "col.flags": "Bandeiras",
+  "col.vault": "Cofre Trevas",
+  "col.passport": "Passaporte",
+  "col.dailyPrice": "Hoje: {price} moedas em vez de {old}.",
+  "col.see": "Ver",
+  "pass.title": "Passaporte: {n} / {total} países",
+  "pass.help": "Um carimbo para cada país que você enfrentar online (a bandeira do adversário). Nada para comprar.",
+  "pass.new": "Novo carimbo: {name} ({n}/{total})",
+  "today.title": "Hoje",
+  "today.done": "Feito",
+  "today.task": "Desafio do dia",
+  "today.firstWin": "Bônus do dia",
+  "today.firstWinSub": "1ª vitória contra a IA: moedas ×2",
+  "today.flag": "Bandeira do dia",
+  "today.flagSub": "{name} · {price} em vez de {old}",
+  "daily.task.fast": "Vença em 25 jogadas ou menos",
+  "daily.task.white": "Vença com as brancas",
+  "daily.task.lvl3": "Vença a IA de nível 3 ou mais",
+  "daily.task.noundo": "Vença sem desfazer (nível 3+)",
+  "daily.task.rules": "Vença com uma regra diferente de Livre",
+  "line.dailyTask": "Desafio do dia: {name}",
+  "hl.daily": "Desafio do dia concluído: {name}",
+  "resume.title": "Partida em andamento",
+  "resume.text": "Você tem uma partida contra a IA em andamento. Começar outra conta como desistência (uma derrota).",
+  "resume.continue": "Continuar",
+  "resume.new": "Nova partida",
+  "resume.info": "Contra {who} · {n} jogadas",
+  "resume.saved": "Partida salva: toque em “Continuar” para retomar.",
+  "gift.flag": "Escolha sua bandeira, é um presente!",
+  "gift.choose": "Escolher",
+  "btn.viewLine": "Ver a linha",
+  "cs.yourName": "Seu nome no Clube",
+  "cs.styleCard": "Sua ficha de estilo",
+  "cs.keep": "O que fica com você para sempre",
+  "cs.keepMore": "+ uma pedra Trevas por mês de assinatura, sua mesmo se cancelar.",
+  "cs.while": "Enquanto for membro",
+  "cs.p.style": "Ficha de estilo",
+  "cs.p.gold": "Nome dourado",
+  "cs.p.coins": "Moedas ×1,5",
+  "cs.p.xp": "XP +25%",
+  "cs.yearly": "Anual — {price} / mês",
+  "cs.yearlySub": "{price} cobrados por ano",
+  "cs.monthly": "Mensal — {price} / mês",
+  "cs.perYear": "por ano",
+  "cs.perMonth": "por mês",
+  "cs.trialGo": "Começar meus {n} dias grátis",
+  "cs.join": "Entrar no Clube",
+  "cs.termsTrial": "Grátis por {n} dias, depois {price} {per}. Renovação automática; cancele quando quiser no Google Play. Um lembrete aparece no jogo antes do fim do teste.",
+  "cs.terms": "{price} {per}. Renovação automática; cancele quando quiser no Google Play (Pagamentos e assinaturas → Assinaturas).",
+  "nudge.later": "Mais tarde",
+  "nudge.join": "Entrar no Clube",
+  "nudge.vault": "{name}, a pedra deste mês. Os membros do Clube ficam com ela para sempre.",
+  "nudge.gift": "{name}: presente de boas-vindas do Clube, para sempre.",
+  "nudge.bigWin": "Você venceu {name}! Mostre aos adversários quem você é com sua ficha de estilo.",
+  "nudge.seeCard": "Ver minha ficha",
+  "nudge.promo": "{rank}! Este grau merece brilhar em ouro.",
+  "nudge.seeClub": "Ver o Clube",
+  "nudge.styleLink": "Mostre o seu estilo também",
+  "vault.pastInfo": "Esta pedra era de um mês passado: não pode mais ser obtida.",
+  "vault.futureInfo": "Esta pedra chega no mês {m} da coleção.",
+  "trial.title": "O teste termina em breve",
+  "trial.text": "Seu teste termina em {n} dia(s). Se não fizer nada, a assinatura começa: {price} {per}. Você pode cancelar quando quiser no Google Play; o que recebeu continua seu.",
+  "trial.manage": "Gerenciar no Google Play",
+  "trial.keep": "Continuar com o Clube",
+  "back.title": "Bem-vindo de volta!",
+  "back.text": "Aqui estão {n} moedas para recomeçar.",
+  "back.ok": "Obrigado",
+  "on.findOpp": "Encontrar adversário",
+  "on.introSimple": "Jogue contra pessoas do mundo todo. Basta um apelido para começar.",
+  "on.choosePseudo": "Escolha seu apelido",
+  "protect.title": "Proteja seu progresso",
+  "protect.text": "Seu grau, amigos e coleção estão ligados a este telefone. Adicione uma senha para recuperá-los em qualquer lugar.",
+  "protect.ok": "Adicionar senha",
+  "protect.later": "Mais tarde",
+  "protect.badge": "Conta a proteger",
+  "protect.short": "Sem senha, sua conta online se perde se trocar de telefone.",
+  "profile.showcase": "Vitrine"
 });
 </script>
 <script id="src-lang-de">
@@ -6277,7 +6820,93 @@ I18N.add('de', {
   "vault.newStone": "Neuer Stein in deiner Truhe: {name}",
   "vault.welcome": "Willkommensgeschenk in deiner Truhe",
   "club.perk.xp": "XP +25 %",
-  "club.perk.xp.d": "Steige schneller auf und verdiene Titel, solange das Abo läuft."
+  "club.perk.xp.d": "Steige schneller auf und verdiene Titel, solange das Abo läuft.",
+  "intro.skip": "Überspringen",
+  "intro.title": "Bilde eine Reihe aus 5 Steinen. Das ist alles.",
+  "intro.sub": "Tippe auf das goldene Feld, um den 5. Stein zu setzen.",
+  "intro.done": "Super! Fünf in einer Reihe: gewonnen.",
+  "intro.go": "Mein erstes Spiel",
+  "tab.collection": "Sammlung",
+  "col.heading": "Sammlung",
+  "col.boards": "Bretter",
+  "col.stones": "Steine",
+  "col.flags": "Flaggen",
+  "col.vault": "Finsternis-Truhe",
+  "col.passport": "Reisepass",
+  "col.dailyPrice": "Heute: {price} Münzen statt {old}.",
+  "col.see": "Ansehen",
+  "pass.title": "Reisepass: {n} / {total} Länder",
+  "pass.help": "Ein Stempel für jedes Land, gegen das du online spielst (die Flagge deines Gegners). Nichts zu kaufen.",
+  "pass.new": "Neuer Stempel: {name} ({n}/{total})",
+  "today.title": "Heute",
+  "today.done": "Erledigt",
+  "today.task": "Tagesaufgabe",
+  "today.firstWin": "Tagesbonus",
+  "today.firstWinSub": "1. Sieg gegen die KI: Münzen ×2",
+  "today.flag": "Flagge des Tages",
+  "today.flagSub": "{name} · {price} statt {old}",
+  "daily.task.fast": "Gewinne in höchstens 25 Zügen",
+  "daily.task.white": "Gewinne mit Weiß",
+  "daily.task.lvl3": "Besiege die KI ab Stufe 3",
+  "daily.task.noundo": "Gewinne ohne Zurücknehmen (Stufe 3+)",
+  "daily.task.rules": "Gewinne mit einer anderen Regel als Freistil",
+  "line.dailyTask": "Tagesaufgabe: {name}",
+  "hl.daily": "Tagesaufgabe geschafft: {name}",
+  "resume.title": "Laufendes Spiel",
+  "resume.text": "Du hast ein laufendes Spiel gegen die KI. Ein neues zu starten zählt als Aufgabe (Niederlage).",
+  "resume.continue": "Fortsetzen",
+  "resume.new": "Neues Spiel",
+  "resume.info": "Gegen {who} · {n} Züge",
+  "resume.saved": "Spiel gespeichert: tippe auf „Fortsetzen“.",
+  "gift.flag": "Wähle deine Flagge – geschenkt!",
+  "gift.choose": "Wählen",
+  "btn.viewLine": "Reihe ansehen",
+  "cs.yourName": "Dein Name im Club",
+  "cs.styleCard": "Deine Stilkarte",
+  "cs.keep": "Was du für immer behältst",
+  "cs.keepMore": "+ jeden Abo-Monat ein Finsternis-Stein, deiner auch nach der Kündigung.",
+  "cs.while": "Solange du Mitglied bist",
+  "cs.p.style": "Stilkarte",
+  "cs.p.gold": "Goldener Name",
+  "cs.p.coins": "Münzen ×1,5",
+  "cs.p.xp": "XP +25 %",
+  "cs.yearly": "Jährlich — {price} / Monat",
+  "cs.yearlySub": "{price} jährlich abgerechnet",
+  "cs.monthly": "Monatlich — {price} / Monat",
+  "cs.perYear": "pro Jahr",
+  "cs.perMonth": "pro Monat",
+  "cs.trialGo": "Meine {n} Gratistage starten",
+  "cs.join": "Dem Club beitreten",
+  "cs.termsTrial": "{n} Tage kostenlos, danach {price} {per}. Verlängert sich automatisch, jederzeit in Google Play kündbar. Vor Ende des Tests erscheint eine Erinnerung im Spiel.",
+  "cs.terms": "{price} {per}. Verlängert sich automatisch, jederzeit in Google Play kündbar (Zahlungen und Abos → Abos).",
+  "nudge.later": "Später",
+  "nudge.join": "Dem Club beitreten",
+  "nudge.vault": "{name}, der Stein dieses Monats. Club-Mitglieder behalten ihn für immer.",
+  "nudge.gift": "{name}: Willkommensgeschenk des Clubs, für immer.",
+  "nudge.bigWin": "Du hast {name} besiegt! Zeig deinen Gegnern mit deiner Stilkarte, wer du bist.",
+  "nudge.seeCard": "Meine Karte ansehen",
+  "nudge.promo": "{rank}! Dieser Rang verdient goldenen Glanz.",
+  "nudge.seeClub": "Club ansehen",
+  "nudge.styleLink": "Zeig auch du deinen Stil",
+  "vault.pastInfo": "Dieser Stein gehörte zu einem vergangenen Monat und ist nicht mehr erhältlich.",
+  "vault.futureInfo": "Dieser Stein kommt im Monat {m} der Sammlung.",
+  "trial.title": "Test endet bald",
+  "trial.text": "Dein Test endet in {n} Tag(en). Wenn du nichts tust, beginnt das Abo: {price} {per}. Du kannst jederzeit in Google Play kündigen; Erhaltenes bleibt deins.",
+  "trial.manage": "In Google Play verwalten",
+  "trial.keep": "Mit dem Club weitermachen",
+  "back.title": "Willkommen zurück!",
+  "back.text": "Hier sind {n} Münzen für den Wiedereinstieg.",
+  "back.ok": "Danke",
+  "on.findOpp": "Gegner finden",
+  "on.introSimple": "Spiele gegen Menschen aus aller Welt. Ein Nutzername genügt.",
+  "on.choosePseudo": "Wähle deinen Namen",
+  "protect.title": "Schütze deinen Fortschritt",
+  "protect.text": "Dein Rang, deine Freunde und deine Sammlung hängen an diesem Handy. Füge ein Passwort hinzu, um sie überall wiederzufinden.",
+  "protect.ok": "Passwort hinzufügen",
+  "protect.later": "Später",
+  "protect.badge": "Konto schützen",
+  "protect.short": "Ohne Passwort ist dein Online-Konto bei einem Handywechsel verloren.",
+  "profile.showcase": "Vitrine"
 });
 </script>
 <script id="src-lang-ja">
@@ -6742,7 +7371,93 @@ I18N.add('ja', {
   "vault.newStone": "宝箱に新しい石：{name}",
   "vault.welcome": "入会特典を宝箱に追加しました",
   "club.perk.xp": "XP +25%",
-  "club.perk.xp.d": "購読中はレベルと称号の獲得が早くなります。"
+  "club.perk.xp.d": "購読中はレベルと称号の獲得が早くなります。",
+  "intro.skip": "スキップ",
+  "intro.title": "石を5つ並べる。それだけ。",
+  "intro.sub": "金色の点をタップして5つ目の石を置こう。",
+  "intro.done": "お見事！5つ並んで勝ちです。",
+  "intro.go": "最初の対局を始める",
+  "tab.collection": "コレクション",
+  "col.heading": "コレクション",
+  "col.boards": "盤",
+  "col.stones": "石",
+  "col.flags": "国旗",
+  "col.vault": "闇の宝箱",
+  "col.passport": "パスポート",
+  "col.dailyPrice": "本日：{old}コインのところ{price}コイン。",
+  "col.see": "見る",
+  "pass.title": "パスポート：{n} / {total}か国",
+  "pass.help": "オンラインで対戦した国（相手の国旗）ごとにスタンプ1つ。購入は不要です。",
+  "pass.new": "新しいスタンプ：{name}（{n}/{total}）",
+  "today.title": "今日",
+  "today.done": "達成",
+  "today.task": "今日の課題",
+  "today.firstWin": "今日のボーナス",
+  "today.firstWinSub": "AIに初勝利：コイン×2",
+  "today.flag": "今日の国旗",
+  "today.flagSub": "{name}・{old}→{price}",
+  "daily.task.fast": "25手以内で勝つ",
+  "daily.task.white": "白で勝つ",
+  "daily.task.lvl3": "レベル3以上のAIに勝つ",
+  "daily.task.noundo": "待ったなしで勝つ（レベル3以上）",
+  "daily.task.rules": "フリースタイル以外のルールで勝つ",
+  "line.dailyTask": "今日の課題：{name}",
+  "hl.daily": "今日の課題達成：{name}",
+  "resume.title": "対局中",
+  "resume.text": "AIとの対局が途中です。新しく始めると投了（負け）になります。",
+  "resume.continue": "続ける",
+  "resume.new": "新しい対局",
+  "resume.info": "{who} 戦・{n}手",
+  "resume.saved": "対局を保存しました。「続ける」で再開できます。",
+  "gift.flag": "好きな国旗を1つ選ぼう、プレゼントです！",
+  "gift.choose": "選ぶ",
+  "btn.viewLine": "並びを見る",
+  "cs.yourName": "クラブでのあなたの名前",
+  "cs.styleCard": "あなたのスタイルカード",
+  "cs.keep": "ずっと残るもの",
+  "cs.keepMore": "＋購読した月ごとに闇の石1つ。解約してもあなたのもの。",
+  "cs.while": "メンバーの間",
+  "cs.p.style": "スタイルカード",
+  "cs.p.gold": "金色の名前",
+  "cs.p.coins": "コイン×1.5",
+  "cs.p.xp": "XP+25%",
+  "cs.yearly": "年間 — 月あたり{price}",
+  "cs.yearlySub": "年1回{price}のお支払い",
+  "cs.monthly": "月額 — {price}",
+  "cs.perYear": "／年",
+  "cs.perMonth": "／月",
+  "cs.trialGo": "{n}日間の無料体験を始める",
+  "cs.join": "クラブに入会",
+  "cs.termsTrial": "{n}日間無料、その後{price}{per}。自動更新、Google Playでいつでも解約できます。無料期間の終了前にゲーム内でお知らせします。",
+  "cs.terms": "{price}{per}。自動更新、Google Play（お支払いと定期購入 → 定期購入）でいつでも解約できます。",
+  "nudge.later": "あとで",
+  "nudge.join": "クラブに入会",
+  "nudge.vault": "{name}は今月の石。クラブメンバーはずっと持ち続けられます。",
+  "nudge.gift": "{name}：クラブの入会特典、ずっとあなたのもの。",
+  "nudge.bigWin": "{name}に勝利！スタイルカードで対戦相手にあなたの実力を見せよう。",
+  "nudge.seeCard": "カードを見る",
+  "nudge.promo": "{rank}！この段級位は金色で輝かせる価値あり。",
+  "nudge.seeClub": "クラブを見る",
+  "nudge.styleLink": "あなたもスタイルを見せよう",
+  "vault.pastInfo": "この石は過去の月のもので、もう入手できません。",
+  "vault.futureInfo": "この石はコレクションの{m}か月目に登場します。",
+  "trial.title": "無料期間がまもなく終了",
+  "trial.text": "無料期間はあと{n}日で終了します。何もしなければ定期購入が始まります：{price}{per}。Google Playでいつでも解約でき、受け取ったものはあなたのものです。",
+  "trial.manage": "Google Playで管理",
+  "trial.keep": "クラブを続ける",
+  "back.title": "おかえりなさい！",
+  "back.text": "再開のお祝いに{n}コインをどうぞ。",
+  "back.ok": "ありがとう",
+  "on.findOpp": "対戦相手を探す",
+  "on.introSimple": "世界中のプレイヤーと対戦。始めるにはニックネームだけでOK。",
+  "on.choosePseudo": "ニックネームを決めよう",
+  "protect.title": "進行状況を守ろう",
+  "protect.text": "段級位・友達・コレクションはこの端末に紐づいています。パスワードを追加すれば、どこでも取り戻せます。",
+  "protect.ok": "パスワードを追加",
+  "protect.later": "あとで",
+  "protect.badge": "保護が必要なアカウント",
+  "protect.short": "パスワードがないと、機種変更時にオンラインアカウントが失われます。",
+  "profile.showcase": "ショーケース"
 });
 </script>
 <script id="src-lang-zh">
@@ -7207,7 +7922,93 @@ I18N.add('zh', {
   "vault.newStone": "宝库新增棋子：{name}",
   "vault.welcome": "入会礼物已存入宝库",
   "club.perk.xp": "XP +25%",
-  "club.perk.xp.d": "订阅期间升级和获得称号更快。"
+  "club.perk.xp.d": "订阅期间升级和获得称号更快。",
+  "intro.skip": "跳过",
+  "intro.title": "连成5子，就这么简单。",
+  "intro.sub": "点击金色位置，放下第5颗棋子。",
+  "intro.done": "太棒了！五子连珠，你赢了。",
+  "intro.go": "开始第一局",
+  "tab.collection": "收藏",
+  "col.heading": "收藏",
+  "col.boards": "棋盘",
+  "col.stones": "棋子",
+  "col.flags": "国旗",
+  "col.vault": "暗影宝库",
+  "col.passport": "护照",
+  "col.dailyPrice": "今日：{price}金币（原价{old}）。",
+  "col.see": "查看",
+  "pass.title": "护照：已遇到 {n} / {total} 个国家",
+  "pass.help": "在线对战遇到的每个国家（对手使用的国旗）获得一枚印章。无需购买。",
+  "pass.new": "新印章：{name}（{n}/{total}）",
+  "today.title": "今日",
+  "today.done": "已完成",
+  "today.task": "每日挑战",
+  "today.firstWin": "每日奖励",
+  "today.firstWinSub": "首胜AI：金币×2",
+  "today.flag": "今日国旗",
+  "today.flagSub": "{name} · {price}（原价{old}）",
+  "daily.task.fast": "25手以内获胜",
+  "daily.task.white": "执白获胜",
+  "daily.task.lvl3": "战胜3级或以上AI",
+  "daily.task.noundo": "不悔棋获胜（3级以上）",
+  "daily.task.rules": "用自由规则以外的规则获胜",
+  "line.dailyTask": "每日挑战：{name}",
+  "hl.daily": "每日挑战完成：{name}",
+  "resume.title": "对局进行中",
+  "resume.text": "你有一局与AI的对局未完成。开始新对局将视为认输（失败）。",
+  "resume.continue": "继续",
+  "resume.new": "新对局",
+  "resume.info": "对手 {who} · {n}手",
+  "resume.saved": "对局已保存：点击“继续”即可恢复。",
+  "gift.flag": "选择你的国旗，免费赠送！",
+  "gift.choose": "选择",
+  "btn.viewLine": "查看连线",
+  "cs.yourName": "你在俱乐部中的名字",
+  "cs.styleCard": "你的风格卡",
+  "cs.keep": "永久保留",
+  "cs.keepMore": "+ 每订阅一个月得一枚暗影棋子，取消后仍归你。",
+  "cs.while": "会员期间",
+  "cs.p.style": "风格卡",
+  "cs.p.gold": "金色昵称",
+  "cs.p.coins": "金币×1.5",
+  "cs.p.xp": "XP+25%",
+  "cs.yearly": "年度 — 每月{price}",
+  "cs.yearlySub": "每年收费{price}",
+  "cs.monthly": "月度 — 每月{price}",
+  "cs.perYear": "每年",
+  "cs.perMonth": "每月",
+  "cs.trialGo": "开始{n}天免费试用",
+  "cs.join": "加入俱乐部",
+  "cs.termsTrial": "免费{n}天，之后{per}{price}。自动续订，可随时在 Google Play 取消。试用结束前游戏内会提醒你。",
+  "cs.terms": "{per}{price}。自动续订，可随时在 Google Play（付款和订阅 → 订阅）中取消。",
+  "nudge.later": "以后再说",
+  "nudge.join": "加入俱乐部",
+  "nudge.vault": "{name}，本月棋子。俱乐部会员可永久保留。",
+  "nudge.gift": "{name}：俱乐部入会礼物，永久保留。",
+  "nudge.bigWin": "你击败了{name}！用风格卡向对手展示你的实力。",
+  "nudge.seeCard": "查看我的风格卡",
+  "nudge.promo": "{rank}！这个段位值得用金色展示。",
+  "nudge.seeClub": "了解俱乐部",
+  "nudge.styleLink": "你也来展示风格吧",
+  "vault.pastInfo": "此棋子属于已过去的月份，无法再获得。",
+  "vault.futureInfo": "此棋子将在系列第{m}个月推出。",
+  "trial.title": "试用即将结束",
+  "trial.text": "你的试用将在{n}天后结束。若不操作，订阅将开始：{per}{price}。可随时在 Google Play 取消，已获得的物品仍归你。",
+  "trial.manage": "在 Google Play 中管理",
+  "trial.keep": "继续使用俱乐部",
+  "back.title": "欢迎回来！",
+  "back.text": "送你{n}金币，重新开始吧。",
+  "back.ok": "谢谢",
+  "on.findOpp": "寻找对手",
+  "on.introSimple": "与全球玩家对战。只需一个昵称即可开始。",
+  "on.choosePseudo": "选择你的昵称",
+  "protect.title": "保护你的进度",
+  "protect.text": "你的段位、好友和收藏都绑定在这部手机上。添加密码，随时随地都能找回。",
+  "protect.ok": "添加密码",
+  "protect.later": "以后再说",
+  "protect.badge": "账号待保护",
+  "protect.short": "没有密码，换手机后在线账号将丢失。",
+  "profile.showcase": "展示柜"
 });
 </script>
 <script id="src-lang-ko">
@@ -7672,7 +8473,93 @@ I18N.add('ko', {
   "vault.newStone": "보관함에 새 돌: {name}",
   "vault.welcome": "가입 선물이 보관함에 추가되었습니다",
   "club.perk.xp": "XP +25%",
-  "club.perk.xp.d": "구독하는 동안 더 빨리 레벨업하고 칭호를 얻으세요."
+  "club.perk.xp.d": "구독하는 동안 더 빨리 레벨업하고 칭호를 얻으세요.",
+  "intro.skip": "건너뛰기",
+  "intro.title": "돌 5개를 한 줄로. 그게 전부예요.",
+  "intro.sub": "금색 칸을 눌러 5번째 돌을 놓으세요.",
+  "intro.done": "잘했어요! 다섯 개가 이어져서 승리!",
+  "intro.go": "첫 게임 시작",
+  "tab.collection": "컬렉션",
+  "col.heading": "컬렉션",
+  "col.boards": "바둑판",
+  "col.stones": "돌",
+  "col.flags": "국기",
+  "col.vault": "어둠 보관함",
+  "col.passport": "여권",
+  "col.dailyPrice": "오늘: {old} 대신 {price} 코인.",
+  "col.see": "보기",
+  "pass.title": "여권: {n} / {total}개국",
+  "pass.help": "온라인에서 만난 나라(상대의 국기)마다 도장 1개. 구매할 것은 없어요.",
+  "pass.new": "새 도장: {name} ({n}/{total})",
+  "today.title": "오늘",
+  "today.done": "완료",
+  "today.task": "오늘의 도전",
+  "today.firstWin": "오늘의 보너스",
+  "today.firstWinSub": "AI 상대 첫 승: 코인 ×2",
+  "today.flag": "오늘의 국기",
+  "today.flagSub": "{name} · {old} → {price}",
+  "daily.task.fast": "25수 이내로 승리",
+  "daily.task.white": "백으로 승리",
+  "daily.task.lvl3": "레벨 3 이상 AI에게 승리",
+  "daily.task.noundo": "무르기 없이 승리 (레벨 3+)",
+  "daily.task.rules": "자유 규칙이 아닌 규칙으로 승리",
+  "line.dailyTask": "오늘의 도전: {name}",
+  "hl.daily": "오늘의 도전 성공: {name}",
+  "resume.title": "진행 중인 게임",
+  "resume.text": "AI와 진행 중인 게임이 있어요. 새 게임을 시작하면 기권(패배)으로 처리됩니다.",
+  "resume.continue": "계속하기",
+  "resume.new": "새 게임",
+  "resume.info": "{who} 상대 · {n}수",
+  "resume.saved": "게임이 저장됐어요. ‘계속하기’를 눌러 이어 하세요.",
+  "gift.flag": "국기를 골라 보세요, 선물이에요!",
+  "gift.choose": "고르기",
+  "btn.viewLine": "줄 보기",
+  "cs.yourName": "클럽에서의 내 이름",
+  "cs.styleCard": "나의 스타일 카드",
+  "cs.keep": "영원히 남는 것",
+  "cs.keepMore": "+ 구독한 달마다 어둠의 돌 1개, 해지해도 내 것.",
+  "cs.while": "멤버인 동안",
+  "cs.p.style": "스타일 카드",
+  "cs.p.gold": "황금 이름",
+  "cs.p.coins": "코인 ×1.5",
+  "cs.p.xp": "XP +25%",
+  "cs.yearly": "연간 — 월 {price}",
+  "cs.yearlySub": "연 {price} 결제",
+  "cs.monthly": "월간 — 월 {price}",
+  "cs.perYear": "/년",
+  "cs.perMonth": "/월",
+  "cs.trialGo": "{n}일 무료 체험 시작",
+  "cs.join": "클럽 가입",
+  "cs.termsTrial": "{n}일 무료, 이후 {price}{per}. 자동 갱신되며 Google Play에서 언제든 해지할 수 있어요. 체험 종료 전 게임에서 알려 드려요.",
+  "cs.terms": "{price}{per}. 자동 갱신되며 Google Play(결제 및 정기 결제 → 정기 결제)에서 언제든 해지할 수 있어요.",
+  "nudge.later": "나중에",
+  "nudge.join": "클럽 가입",
+  "nudge.vault": "{name}, 이번 달의 돌. 클럽 멤버는 영원히 가질 수 있어요.",
+  "nudge.gift": "{name}: 클럽 가입 선물, 영원히 내 것.",
+  "nudge.bigWin": "{name}을(를) 이겼어요! 스타일 카드로 상대에게 실력을 보여 주세요.",
+  "nudge.seeCard": "내 카드 보기",
+  "nudge.promo": "{rank}! 이 등급은 황금빛으로 빛날 만해요.",
+  "nudge.seeClub": "클럽 보기",
+  "nudge.styleLink": "나도 스타일 보여 주기",
+  "vault.pastInfo": "지난달의 돌이라 더는 얻을 수 없어요.",
+  "vault.futureInfo": "이 돌은 컬렉션 {m}개월 차에 나와요.",
+  "trial.title": "체험이 곧 끝나요",
+  "trial.text": "체험이 {n}일 후 끝나요. 아무것도 하지 않으면 구독이 시작돼요: {price}{per}. Google Play에서 언제든 해지할 수 있고, 받은 것은 계속 내 것이에요.",
+  "trial.manage": "Google Play에서 관리",
+  "trial.keep": "클럽 계속하기",
+  "back.title": "다시 오신 걸 환영해요!",
+  "back.text": "다시 시작할 수 있게 {n} 코인을 드려요.",
+  "back.ok": "고마워요",
+  "on.findOpp": "상대 찾기",
+  "on.introSimple": "전 세계 플레이어와 대결하세요. 닉네임만 있으면 시작할 수 있어요.",
+  "on.choosePseudo": "닉네임을 정하세요",
+  "protect.title": "진행 상황을 지키세요",
+  "protect.text": "등급, 친구, 컬렉션이 이 휴대폰에 묶여 있어요. 비밀번호를 추가하면 어디서든 되찾을 수 있어요.",
+  "protect.ok": "비밀번호 추가",
+  "protect.later": "나중에",
+  "protect.badge": "보호가 필요한 계정",
+  "protect.short": "비밀번호가 없으면 휴대폰을 바꿀 때 온라인 계정을 잃어요.",
+  "profile.showcase": "진열장"
 });
 </script>
 <script id="src-lang-vi">
@@ -8137,7 +9024,93 @@ I18N.add('vi', {
   "vault.newStone": "Quân mới trong Rương: {name}",
   "vault.welcome": "Đã thêm quà chào mừng vào Rương",
   "club.perk.xp": "XP +25%",
-  "club.perk.xp.d": "Lên cấp và nhận danh hiệu nhanh hơn khi đang đăng ký."
+  "club.perk.xp.d": "Lên cấp và nhận danh hiệu nhanh hơn khi đang đăng ký.",
+  "intro.skip": "Bỏ qua",
+  "intro.title": "Xếp 5 quân thẳng hàng. Chỉ vậy thôi.",
+  "intro.sub": "Chạm vào ô vàng để đặt quân thứ 5.",
+  "intro.done": "Tuyệt! Năm quân liền nhau: bạn thắng.",
+  "intro.go": "Chơi ván đầu tiên",
+  "tab.collection": "Bộ sưu tập",
+  "col.heading": "Bộ sưu tập",
+  "col.boards": "Bàn cờ",
+  "col.stones": "Quân cờ",
+  "col.flags": "Cờ",
+  "col.vault": "Rương Bóng Tối",
+  "col.passport": "Hộ chiếu",
+  "col.dailyPrice": "Hôm nay: {price} xu thay vì {old}.",
+  "col.see": "Xem",
+  "pass.title": "Hộ chiếu: {n} / {total} quốc gia",
+  "pass.help": "Mỗi quốc gia gặp khi chơi trực tuyến (cờ của đối thủ) được một con dấu. Không cần mua.",
+  "pass.new": "Dấu mới: {name} ({n}/{total})",
+  "today.title": "Hôm nay",
+  "today.done": "Xong",
+  "today.task": "Thử thách ngày",
+  "today.firstWin": "Thưởng ngày",
+  "today.firstWinSub": "Thắng AI lần đầu: xu ×2",
+  "today.flag": "Cờ của ngày",
+  "today.flagSub": "{name} · {price} thay vì {old}",
+  "daily.task.fast": "Thắng trong 25 nước trở xuống",
+  "daily.task.white": "Thắng khi cầm quân Trắng",
+  "daily.task.lvl3": "Thắng AI cấp 3 trở lên",
+  "daily.task.noundo": "Thắng không đi lại (cấp 3+)",
+  "daily.task.rules": "Thắng với luật khác luật Tự do",
+  "line.dailyTask": "Thử thách ngày: {name}",
+  "hl.daily": "Hoàn thành thử thách ngày: {name}",
+  "resume.title": "Ván đang chơi",
+  "resume.text": "Bạn đang có một ván với AI. Bắt đầu ván mới sẽ tính là bỏ cuộc (thua).",
+  "resume.continue": "Tiếp tục",
+  "resume.new": "Ván mới",
+  "resume.info": "Với {who} · {n} nước",
+  "resume.saved": "Đã lưu ván: chạm “Tiếp tục” để chơi tiếp.",
+  "gift.flag": "Chọn cờ của bạn, quà tặng đấy!",
+  "gift.choose": "Chọn",
+  "btn.viewLine": "Xem hàng",
+  "cs.yourName": "Tên của bạn trong Câu lạc bộ",
+  "cs.styleCard": "Thẻ phong cách của bạn",
+  "cs.keep": "Những gì bạn giữ mãi mãi",
+  "cs.keepMore": "+ mỗi tháng đăng ký một quân Bóng Tối, vẫn là của bạn khi hủy.",
+  "cs.while": "Khi còn là thành viên",
+  "cs.p.style": "Thẻ phong cách",
+  "cs.p.gold": "Tên vàng",
+  "cs.p.coins": "Xu ×1,5",
+  "cs.p.xp": "XP +25%",
+  "cs.yearly": "Theo năm — {price} / tháng",
+  "cs.yearlySub": "Thanh toán {price} mỗi năm",
+  "cs.monthly": "Theo tháng — {price} / tháng",
+  "cs.perYear": "mỗi năm",
+  "cs.perMonth": "mỗi tháng",
+  "cs.trialGo": "Bắt đầu {n} ngày miễn phí",
+  "cs.join": "Tham gia Câu lạc bộ",
+  "cs.termsTrial": "Miễn phí {n} ngày, sau đó {price} {per}. Tự động gia hạn, hủy bất cứ lúc nào trong Google Play. Trò chơi sẽ nhắc bạn trước khi hết thời gian dùng thử.",
+  "cs.terms": "{price} {per}. Tự động gia hạn, hủy bất cứ lúc nào trong Google Play (Thanh toán và gói đăng ký → Gói đăng ký).",
+  "nudge.later": "Để sau",
+  "nudge.join": "Tham gia Câu lạc bộ",
+  "nudge.vault": "{name}, quân của tháng này. Thành viên Câu lạc bộ giữ mãi mãi.",
+  "nudge.gift": "{name}: quà chào mừng của Câu lạc bộ, giữ mãi mãi.",
+  "nudge.bigWin": "Bạn đã thắng {name}! Cho đối thủ thấy bạn là ai bằng thẻ phong cách.",
+  "nudge.seeCard": "Xem thẻ của tôi",
+  "nudge.promo": "{rank}! Cấp này xứng đáng được tô vàng.",
+  "nudge.seeClub": "Xem Câu lạc bộ",
+  "nudge.styleLink": "Bạn cũng hãy khoe phong cách",
+  "vault.pastInfo": "Quân này thuộc tháng đã qua, không thể nhận nữa.",
+  "vault.futureInfo": "Quân này sẽ có vào tháng {m} của bộ sưu tập.",
+  "trial.title": "Sắp hết thời gian dùng thử",
+  "trial.text": "Thời gian dùng thử kết thúc sau {n} ngày. Nếu bạn không làm gì, gói đăng ký sẽ bắt đầu: {price} {per}. Bạn có thể hủy bất cứ lúc nào trong Google Play; những gì đã nhận vẫn là của bạn.",
+  "trial.manage": "Quản lý trong Google Play",
+  "trial.keep": "Tiếp tục với Câu lạc bộ",
+  "back.title": "Chào mừng trở lại!",
+  "back.text": "Tặng bạn {n} xu để chơi lại.",
+  "back.ok": "Cảm ơn",
+  "on.findOpp": "Tìm đối thủ",
+  "on.introSimple": "Đấu với người chơi khắp thế giới. Chỉ cần một biệt danh để bắt đầu.",
+  "on.choosePseudo": "Chọn biệt danh",
+  "protect.title": "Bảo vệ tiến trình của bạn",
+  "protect.text": "Cấp bậc, bạn bè và bộ sưu tập đang gắn với điện thoại này. Thêm mật khẩu để lấy lại ở bất cứ đâu.",
+  "protect.ok": "Thêm mật khẩu",
+  "protect.later": "Để sau",
+  "protect.badge": "Tài khoản cần bảo vệ",
+  "protect.short": "Không có mật khẩu, tài khoản trực tuyến sẽ mất khi đổi điện thoại.",
+  "profile.showcase": "Tủ trưng bày"
 });
 </script>
 <script id="src-main">
@@ -8163,7 +9136,17 @@ I18N.add('vi', {
 
   const settings = { ...defaults, ...(load(KEY) || {}) };
   let profile = Progress.sanitize(load(PKEY));
-  const save = () => store(KEY, settings);
+  const save = () => { store(KEY, settings); syncFlag(); };
+  let sentFlag;   // dernier drapeau envoyé au serveur
+  function syncFlag() {
+    try {
+      if (typeof api === 'undefined' || !api.configured() || !api.hasSession() || !localStorage.getItem(REG_KEY)) return;
+    } catch (e) { return; }
+    const f = settings.stones === 'drapeaux' && settings.flag ? settings.flag : null;
+    if (f === sentFlag) return;
+    sentFlag = f;
+    api.setFlag(f).catch(() => { sentFlag = undefined; });
+  }
   const saveProfile = () => { store(PKEY, profile); scheduleCloudSave(); };
 
   const owns = (type, k) => profile.owned.includes(type + ':' + k)
@@ -8177,6 +9160,12 @@ I18N.add('vi', {
     if (!Progress.levelUnlocked(profile, settings.level)) settings.level = 1;
   }
   fixEquipped();
+  /* ---------- Jour courant, première ouverture, retour après une absence ---------- */
+  const today = () => Progress.dayKey();
+  const backGift = Progress.welcomeBack(profile, today());
+  if (!settings.firstSeen) settings.firstSeen = profile.firstDay || today();
+  if (settings.onboarded === undefined) settings.onboarded = profile.games + profile.localGames > 0;
+  store(KEY, settings); store(PKEY, profile);
   // Pierres à afficher : drapeaux (le mien pour ma couleur, celui de l'adversaire pour l'autre) ou thème classique
   function stoneThemeFor(c, myColor) {
     if (settings.stones !== 'drapeaux') return Themes.stones[settings.stones] || Themes.stones.classique;
@@ -8271,6 +9260,7 @@ self.onmessage = (e) => {
     if (p.ch) q.name = t(`ch.${p.ch}.n`);
     if (p.ach) q.name = t(`ach.${p.ach}.n`);
     if (p.boss) q.name = bossName(p.boss);
+    if (p.task) q.name = t('daily.task.' + p.task);
     return q;
   };
   const bossName = (id) => t(`boss.${id}.n`);
@@ -8365,6 +9355,8 @@ self.onmessage = (e) => {
   }
 
   function renderPlay() {
+    renderResume();
+    renderToday();
     segmented($('#seg-mode'), 'mode', [['ai', t('mode.ai')], ['local', t('mode.local')]]);
     $('#row-color').hidden = $('#row-level').hidden = settings.mode !== 'ai';
     segmented($('#seg-level'), 'level', [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n,
@@ -8383,9 +9375,88 @@ self.onmessage = (e) => {
     }
   }
   $('#btn-play').onclick = () => {
-    startGame({ mode: settings.mode, level: Number(settings.level), humanColor: Number(settings.humanColor),
+    newGame({ mode: settings.mode, level: Number(settings.level), humanColor: Number(settings.humanColor),
       variant: settings.variant, size: Number(settings.size), challenge: null, boss: null });
   };
+
+  /* ---------- Partie interrompue : « Continuer » ---------- */
+  const RKEY = 'gomoku.resume.v1';
+  const loadResume = () => { const r = load(RKEY); return r && r.cfg && Array.isArray(r.moves) && r.moves.length ? r : null; };
+  const clearResume = () => { try { localStorage.removeItem(RKEY); } catch (e) {} };
+  // Les Gardiens chronométrés ne se reprennent pas (le temps par coup doit rester juste)
+  const resumable = () => game && cfg && !cfg.online && !game.over && !game.recorded && game.history.length > 0 && !(cfg.boss && cfg.boss.timer);
+  function saveResume() {
+    if (!resumable()) return;
+    store(RKEY, { cfg: { mode: cfg.mode, level: cfg.level, humanColor: cfg.humanColor, variant: cfg.variant, size: cfg.size,
+      challenge: cfg.challenge ? cfg.challenge.id : null, boss: cfg.boss ? cfg.boss.id : null },
+      moves: game.history.map((m) => [m.x, m.y]), undoUsed, at: Date.now() });
+  }
+  const resumeCfg = (r) => ({ ...r.cfg, challenge: r.cfg.challenge ? Progress.CHALLENGES.find((c) => c.id === r.cfg.challenge) || null : null,
+    boss: r.cfg.boss ? Progress.bossById(r.cfg.boss) || null : null });
+  // Une partie contre l'IA laissée en cours compte comme abandon si on en commence une autre
+  const resumeCounts = (r) => r && r.cfg.mode === 'ai' && r.moves.some((m, i) => (i % 2 === 0 ? 1 : 2) === r.cfg.humanColor);
+  function forfeitSaved(r) {
+    const c = resumeCfg(r);
+    Progress.recordGame(profile, { mode: 'ai', level: c.level, variant: c.variant, size: c.size, humanColor: c.humanColor,
+      result: 'loss', moves: r.moves.length, undoUsed: !!r.undoUsed, endReason: 'forfeit', day: '', bossId: c.boss ? c.boss.id : null });
+    saveProfile();
+  }
+  function newGame(c) {
+    const r = loadResume();
+    if (!r) return startGame(c);
+    if (!resumeCounts(r)) { clearResume(); return startGame(c); }
+    modal({ title: t('resume.title'), text: t('resume.text'), ok: t('resume.continue'), cancel: t('resume.new'),
+      onOk: () => resumeGame(r), onCancel: () => { forfeitSaved(r); clearResume(); startGame(c); } });
+  }
+  function resumeGame(r) {
+    clearResume();
+    startGame(resumeCfg(r), r);
+  }
+  function renderResume() {
+    const b = $('#btn-resume'), r = loadResume();
+    b.hidden = !r;
+    if (!r) return;
+    const c = resumeCfg(r);
+    const who = c.boss ? bossName(c.boss.id) : c.mode === 'ai' ? lvlName(c.level) : t('mode.local');
+    b.replaceChildren(el('span', '', '▶ ' + t('resume.continue')), el('small', '', t('resume.info', { who, n: r.moves.length })));
+    b.onclick = () => { Sound.tap(); resumeGame(r); };
+  }
+
+  /* ---------- Aujourd'hui : rendez-vous facultatifs ---------- */
+  // Tiré une fois par jour parmi les drapeaux non possédés, puis gardé jusqu'à minuit
+  function dailyFlagId() {
+    const d = today();
+    if (!settings.dailyFlag || settings.dailyFlag.day !== d) {
+      settings.dailyFlag = { day: d, id: Progress.dailyFlag(d, Flags.LIST.map((f) => f.id), profile.owned) };
+      store(KEY, settings);
+    }
+    return settings.dailyFlag.id;
+  }
+  const flagPrice = (id) => (id === dailyFlagId() ? Math.round(FLAG_PRICE * Progress.DAILY_FLAG_DISCOUNT) : FLAG_PRICE);
+  function renderToday() {
+    const box = $('#today'); box.innerHTML = '';
+    box.appendChild(el('span', 'label', t('today.title')));
+    const row = el('div', 'today-row');
+    const card = (ico, title, sub, done, onClick) => {
+      const c = el('button', 'today-card' + (done ? ' done' : '')); c.type = 'button';
+      const i = el('span', 'today-ico'); if (typeof ico === 'string') i.textContent = ico; else i.appendChild(ico);
+      c.append(i, el('strong', '', title), el('small', '', done ? '✓ ' + t('today.done') : sub));
+      if (onClick) c.onclick = () => { Sound.tap(); onClick(); };
+      row.appendChild(c);
+    };
+    const d = today(), task = Progress.dailyTask(d);
+    card('◎', t('today.task'), t('daily.task.' + task.id) + ' · +' + Progress.DAILY_TASK_COINS, profile.dailyTaskDay === d);
+    card('☀', t('today.firstWin'), t('today.firstWinSub'), profile.lastWinDay === d);
+    const fid = dailyFlagId();
+    if (fid) {
+      const cv = el('canvas', 'today-flag');
+      requestAnimationFrame(() => flagStonePreview(cv, fid));
+      const owned = profile.owned.includes('flag:' + fid);
+      card(cv, t('today.flag'), owned ? flagName(fid) : t('today.flagSub', { name: flagName(fid), price: fmt(flagPrice(fid)), old: fmt(FLAG_PRICE) }), false,
+        () => { flagRegion = (Flags.LIST.find((f) => f.id === fid) || {}).r || flagRegion; showTab('tab-shop'); });
+    }
+    box.appendChild(row);
+  }
 
   /* ---------- Onglet Défis ---------- */
   /* Les Gardiens (boss) */
@@ -8429,7 +9500,7 @@ self.onmessage = (e) => {
     modal({
       title: `${bossName(b.id)}, ${t(`boss.${b.id}.e`)}`, text: '', preview: wrap,
       ok: t('boss.start'), cancel: t('btn.cancel'),
-      onOk: () => startGame({ ...Progress.bossConfig(b), challenge: null, boss: b })
+      onOk: () => newGame({ ...Progress.bossConfig(b), challenge: null, boss: b })
     });
   }
 
@@ -8462,14 +9533,66 @@ self.onmessage = (e) => {
 
   function startChallenge(ch) {
     const c = Progress.challengeConfig(ch);
-    startGame({ mode: 'ai', level: c.level, humanColor: c.humanColor, variant: c.variant, size: c.size, challenge: ch, boss: null });
+    newGame({ mode: 'ai', level: c.level, humanColor: c.humanColor, variant: c.variant, size: c.size, challenge: ch, boss: null });
   }
 
   /* ---------- Onglet Boutique ---------- */
   function renderShop() {
+    renderCollectionSummary();
+    renderDailyFlag();
     shopGrid($('#shop-boards'), 'board', Themes.boards, (k) => [Themes.boards[k], stoneThemeFor(null)]);
     shopGrid($('#shop-stones'), 'stones', Themes.stones, (k) => [Themes.boards[settings.board], Themes.stones[k]]);
     renderFlagShop();
+    renderPassport();
+  }
+  // Progression de la collection, catégorie par catégorie
+  function renderCollectionSummary() {
+    const box = $('#col-summary'); box.innerHTML = '';
+    const count = (type, themes) => {
+      const keys = shopKeys(type, themes).filter((k) => !(Progress.SHOP[type + ':' + k] || {}).vault);
+      return [keys.filter((k) => owns(type, k)).length, keys.length];
+    };
+    const [b1, b2] = count('board', Themes.boards), [s1, s2] = count('stones', Themes.stones);
+    const ten = Tenebres.ORDER.filter((n) => profile.owned.includes('stones:' + Tenebres.id(n))).length;
+    const items = [[t('col.boards'), b1, b2], [t('col.stones'), s1, s2], [t('col.flags'), ownedFlags().length, Flags.LIST.length],
+      [t('col.vault'), ten, 20], [t('col.passport'), profile.passport.length, Flags.LIST.length]];
+    for (const [label, a, b] of items) {
+      const c = el('div', 'col-chip');
+      const bar = el('i'); bar.style.width = (b ? a / b * 100 : 0) + '%';
+      const track = el('span', 'col-track'); track.appendChild(bar);
+      c.append(el('span', '', label), el('b', '', `${fmt(a)} / ${fmt(b)}`), track);
+      box.appendChild(c);
+    }
+  }
+  // Drapeau du jour : prix réduit affiché clairement, sans minuteur
+  function renderDailyFlag() {
+    const box = $('#daily-flag'); box.innerHTML = '';
+    const id = dailyFlagId();
+    if (!id || profile.owned.includes('flag:' + id) || !ownedFlags().length) return;
+    const cv = el('canvas');
+    const txt = el('div');
+    txt.append(el('strong', '', t('today.flag') + ' : ' + flagName(id)),
+      el('small', '', t('col.dailyPrice', { price: fmt(flagPrice(id)), old: fmt(FLAG_PRICE) })));
+    const go = el('button', 'btn small', t('col.see')); go.type = 'button';
+    go.onclick = () => flagClick(id);
+    box.append(cv, txt, go);
+    requestAnimationFrame(() => flagStonePreview(cv, id));
+  }
+  // Passeport : un tampon par pays affronté en ligne
+  function renderPassport() {
+    const box = $('#col-passport'); box.innerHTML = '';
+    box.append(el('span', 'label', t('pass.title', { n: fmt(profile.passport.length), total: fmt(Flags.LIST.length) })),
+      el('p', 'muted small', t('pass.help')));
+    if (!profile.passport.length) return;
+    const grid = el('div', 'pass-grid');
+    for (const id of profile.passport) {
+      if (!Flags.LIST.find((f) => f.id === id)) continue;
+      const c = el('div', 'pass-stamp'); const cv = el('canvas');
+      c.append(cv, el('small', '', flagName(id)));
+      grid.appendChild(c);
+      requestAnimationFrame(() => flagStonePreview(cv, id));
+    }
+    box.appendChild(grid);
   }
   // Les objets s'affichent dans l'ordre de la boutique : du plus commun au plus rare.
   const shopKeys = (type, themes) => Object.keys(Progress.SHOP)
@@ -8582,7 +9705,7 @@ self.onmessage = (e) => {
       else if (settings.flag2 === f.id) tag.textContent = t('flag.opp');
       else if (owned) tag.textContent = t('shop.owned');
       else if (!mine.length) tag.textContent = t('flag.freeTag');
-      else { tag.innerHTML = '<i class="coin"></i>'; tag.append(fmt(FLAG_PRICE)); }
+      else { tag.innerHTML = '<i class="coin"></i>'; tag.append(fmt(flagPrice(f.id))); if (f.id === dailyFlagId()) { tag.classList.add('deal'); b.classList.add('deal'); } }
       b.append(cv, el('span', 'name', flagName(f.id)), tag);
       b.onclick = () => flagClick(f.id);
       grid.appendChild(b);
@@ -8616,11 +9739,13 @@ self.onmessage = (e) => {
       return modal({ title: name, text: t('flag.freeText'), preview: wrap, ok: t('flag.take'), onOk: () => {
         profile.owned.push('flag:' + id); Sound.win(); toast(t('toast.unlocked', { name }), 'gold'); equipMine(); } });
     }
-    if (profile.coins < FLAG_PRICE) { toast(t('toast.missing', { n: fmt(FLAG_PRICE - profile.coins) })); return; }
-    modal({ title: name, text: t('buy.text', { price: fmt(FLAG_PRICE), rest: fmt(profile.coins - FLAG_PRICE) }), preview: wrap,
+    const price = flagPrice(id);
+    if (profile.coins < price) { toast(t('toast.missing', { n: fmt(price - profile.coins) })); return; }
+    modal({ title: name, text: (price < FLAG_PRICE ? t('col.dailyPrice', { price: fmt(price), old: fmt(FLAG_PRICE) }) + ' ' : '') +
+      t('buy.text', { price: fmt(price), rest: fmt(profile.coins - price) }), preview: wrap,
       ok: t('buy.ok'), onOk: () => {
-        if (profile.coins < FLAG_PRICE || profile.owned.includes('flag:' + id)) return;
-        profile.coins -= FLAG_PRICE; profile.owned.push('flag:' + id);
+        if (profile.coins < price || profile.owned.includes('flag:' + id)) return;
+        profile.coins -= price; profile.owned.push('flag:' + id);
         Sound.win(); toast(t('toast.unlocked', { name }), 'gold'); equipMine(); renderHome();
       } });
   }
@@ -8668,14 +9793,20 @@ self.onmessage = (e) => {
       el('span', 'muted small', t('vault.count', { n: Tenebres.ORDER.filter((n) => owned('stones:' + Tenebres.id(n))).length })));
     box.append(head, el('p', 'muted small', t('vault.rule')));
     const grid = el('div', 'vault-grid');
-    const tile = (key, label, sub, isOwned, isNow) => {
+    const tile = (key, label, sub, isOwned, isNow, m) => {
       const [type, k] = key.split(':');
       const b = el('button', 'vault-tile' + (isOwned ? ' owned' : ' locked') + (isNow ? ' now' : '') + (settings[type === 'board' ? 'board' : 'stones'] === k ? ' on' : ''));
       b.type = 'button';
       const cv = el('canvas');
       b.append(cv, el('span', 'name', label), el('span', 'tag', sub));
       b.onclick = () => {
-        if (!isOwned) { showClub(); return; }
+        if (!isOwned) {
+          Sound.tap();
+          if (m && m < month) return toast(t('vault.pastInfo'));
+          if (m && m > month) return toast(t('vault.futureInfo', { m }));
+          queueNudge('vault', t(m ? 'nudge.vault' : 'nudge.gift', { name: label }), t('nudge.join'), showClub, true);
+          return flushNudge();
+        }
         settings[type === 'board' ? 'board' : 'stones'] = k; save(); Sound.tap();
         toast(t('toast.equipped', { name: label })); renderVault();
       };
@@ -8689,65 +9820,178 @@ self.onmessage = (e) => {
     Tenebres.ORDER.forEach((n, i) => {
       const k = 'stones:' + Tenebres.id(n), m = i + 1;
       const sub = owned(k) ? t('shop.owned') : m === month ? t('vault.thisMonth') : m < month ? t('vault.past', { m }) : t('vault.month', { m });
-      tile(k, stoneName(Tenebres.id(n)), sub, owned(k), m === month);
+      tile(k, stoneName(Tenebres.id(n)), sub, owned(k), m === month, m);
     });
     box.appendChild(grid);
   }
   function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(I18N.lang, { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } }
 
+  /* Écran du Club : aperçu personnel, ce qui reste à vie, ce qui dure le temps de l'abonnement,
+     choix de la formule (annuel présélectionné), prix et renouvellement écrits avant le bouton. */
+  const PRICE_DEFAULT = { club_annuel: { value: 14.99, currency: 'EUR' }, club_mensuel: { value: 1.99, currency: 'EUR' } };
+  const money = (v, cur) => { try { return new Intl.NumberFormat(I18N.lang, { style: 'currency', currency: cur }).format(v); } catch (e) { return v + ' ' + cur; } };
+  // Durée d'essai gratuit annoncée par Google Play (ex. « P1W », « P7D ») ; 0 = pas d'essai
+  function trialDays(iso) {
+    const m = /^P(?:(\d+)W)?(?:(\d+)D)?$/.exec(iso || '');
+    return m ? (+(m[1] || 0)) * 7 + (+(m[2] || 0)) : 0;
+  }
+  function closeClub() { $('#club').hidden = true; }
+  $('#club-close').onclick = () => { Sound.tap(); closeClub(); };
   async function showClub() {
     Sound.tap();
-    const wrap = el('div', 'club-sheet');
-    wrap.appendChild(el('div', 'club-crown', '★'));
-    const perks = el('ul', 'club-perks');
-    for (const k of ['items', 'style', 'gold', 'coins', 'xp']) {
-      const li = el('li');
-      li.append(el('b', '', t('club.perk.' + k)), el('small', '', t('club.perk.' + k + '.d')));
-      perks.appendChild(li);
-    }
-    wrap.appendChild(perks);
+    hideNudge();
+    const body = $('#club-body'); body.innerHTML = '';
     const active = Progress.clubActive(profile);
-    if (active) wrap.appendChild(el('p', 'club-status', t('club.member', { date: fmtDate(profile.clubUntil) })));
-    const svc = await billing();
-    const buttons = el('div', 'club-buy');
-    if (svc || api.kind === 'demo') {
-      let prices = {};
-      if (svc) {
-        try {
-          for (const d of await svc.getDetails(Object.values(CLUB_SKUS))) {
-            prices[d.itemId] = new Intl.NumberFormat(I18N.lang, { style: 'currency', currency: d.price.currency }).format(d.price.value);
-          }
-        } catch (e) {}
-      }
-      const mk = (sku, label, price, best) => {
-        const b = el('button', 'btn' + (best ? '' : ' ghost'));
-        b.type = 'button';
-        b.append(el('span', '', label), el('small', '', price));
-        if (best) b.appendChild(el('em', 'club-best', t('club.best')));
-        b.onclick = () => { $('#modal').hidden = true; buyClub(sku); };
-        buttons.appendChild(b);
-      };
-      mk(CLUB_SKUS.yearly, t('club.yearly'), prices[CLUB_SKUS.yearly] || t('club.priceYear'), true);
-      mk(CLUB_SKUS.monthly, t('club.monthly'), prices[CLUB_SKUS.monthly] || t('club.priceMonth'), false);
-      const rs = el('button', 'btn ghost small', t('club.restore'));
-      rs.onclick = () => { $('#modal').hidden = true; restoreClub(true); };
-      buttons.appendChild(rs);
-    } else {
-      buttons.appendChild(el('p', 'notice', t('club.playOnly')));
+    body.appendChild(el('div', 'club-crown', '★'));
+    body.appendChild(el('h2', 'club-title', t('club.name')));
+    // 1. Aperçu personnel
+    const pv = el('div', 'club-preview');
+    const nm = el('div', 'club-name');
+    nm.append(el('strong', 'gold', ((onl.me && onl.me.pseudo) || playerName()) + ' ★'), el('small', '', t('cs.yourName')));
+    const sc = el('div', 'club-style');
+    sc.append(el('span', 'sc-kanji', '?'), el('span', 'club-style-name', t('cs.styleCard')), el('i', 'blur-line'), el('i', 'blur-line short'));
+    pv.append(nm, sc);
+    body.appendChild(pv);
+    previewStyle(sc);
+    // 2. Ce que tu gardes à vie
+    body.appendChild(el('span', 'label', t('cs.keep')));
+    const keep = el('div', 'club-keep');
+    const month = Progress.clubMonth(), monthStone = Tenebres.id(Tenebres.ORDER[month - 1]);
+    for (const [key, label] of [['board:imperial', t('board.imperial')], ['stones:imperial', t('stones.imperial')], ['stones:' + monthStone, stoneName(monthStone)]]) {
+      const v = el('div', 'club-keep-item'); const cv = el('canvas');
+      v.append(cv, el('small', '', label));
+      keep.appendChild(v);
+      const [type, k] = key.split(':');
+      requestAnimationFrame(() => (type === 'board' ? drawPreview(cv, Themes.boards[k], Themes.stones.imperial) : drawPreview(cv, Themes.boards.kaya, Themes.stones[k])));
     }
-    wrap.appendChild(buttons);
+    body.append(keep, el('p', 'muted small', t('cs.keepMore')));
+    // 3. Tant que tu es membre
+    body.appendChild(el('span', 'label', t('cs.while')));
+    const perks = el('div', 'club-icons');
+    for (const [ico, k] of [['◈', 'cs.p.style'], ['★', 'cs.p.gold'], ['🪙', 'cs.p.coins'], ['▲', 'cs.p.xp']]) {
+      const d = el('div', 'club-icon'); d.append(el('b', '', ico), el('small', '', t(k))); perks.appendChild(d);
+    }
+    body.appendChild(perks);
     if (active) {
+      body.appendChild(el('p', 'club-status', t('club.member', { date: fmtDate(profile.clubUntil) })));
       const a = el('a', 'club-manage', t('club.manage'));
       a.href = 'https://play.google.com/store/account/subscriptions'; a.target = '_blank'; a.rel = 'noopener';
-      wrap.appendChild(a);
+      body.appendChild(a);
+      $('#club').hidden = false;
+      return;
     }
-    wrap.appendChild(el('p', 'muted small club-legal', t('club.legal')));
-    modal({ title: t('club.name'), text: '', preview: wrap, ok: t('btn.ok'), cancel: '' });
+    // 4. Choix de la formule
+    const svc = await billing();
+    if (!svc && api.kind !== 'demo') {
+      body.append(el('p', 'notice', t('club.playOnly')), el('p', 'muted small club-legal', t('club.legal')));
+      $('#club').hidden = false;
+      return;
+    }
+    const det = {};
+    if (svc) { try { for (const d of await svc.getDetails(Object.values(CLUB_SKUS))) det[d.itemId] = d; } catch (e) {} }
+    const priceOf = (sku) => (det[sku] && det[sku].price) || PRICE_DEFAULT[sku];
+    const trialOf = (sku) => (svc ? trialDays(det[sku] && det[sku].freeTrialPeriod) : 7);   // démo : essai de 7 jours
+    const py = priceOf(CLUB_SKUS.yearly), pm = priceOf(CLUB_SKUS.monthly);
+    const saving = Math.max(0, Math.round((1 - py.value / (12 * pm.value)) * 100));
+    let chosen = CLUB_SKUS.yearly;
+    const plans = el('div', 'club-plans');
+    const plan = (sku, title, sub, badgeTxt) => {
+      const b = el('button', 'club-plan' + (sku === chosen ? ' on' : '')); b.type = 'button';
+      b.append(el('span', 'club-radio'), el('strong', '', title));
+      if (sub) b.appendChild(el('small', '', sub));
+      if (badgeTxt) b.appendChild(el('em', 'club-best', badgeTxt));
+      b.onclick = () => { chosen = sku; Sound.tap(); plans.querySelectorAll('.club-plan').forEach((x) => x.classList.toggle('on', x === b)); update(); };
+      plans.appendChild(b);
+    };
+    plan(CLUB_SKUS.yearly, t('cs.yearly', { price: money(py.value / 12, py.currency) }), t('cs.yearlySub', { price: money(py.value, py.currency) }),
+      saving ? '−' + saving + ' %' : '');
+    plan(CLUB_SKUS.monthly, t('cs.monthly', { price: money(pm.value, pm.currency) }), '', '');
+    body.appendChild(plans);
+    // 5. Bouton principal + conditions lisibles juste dessous
+    const go = el('button', 'btn club-go'); go.type = 'button';
+    const legal = el('p', 'club-terms');
+    const update = () => {
+      const p = priceOf(chosen), days = trialOf(chosen), per = t(chosen === CLUB_SKUS.yearly ? 'cs.perYear' : 'cs.perMonth');
+      go.textContent = days ? t('cs.trialGo', { n: days }) : t('cs.join');
+      legal.textContent = days ? t('cs.termsTrial', { n: days, price: money(p.value, p.currency), per, r: Math.min(2, days - 1) })
+        : t('cs.terms', { price: money(p.value, p.currency), per });
+    };
+    update();
+    go.onclick = () => { const p = priceOf(chosen); buyClub(chosen, trialOf(chosen), money(p.value, p.currency)); };
+    body.append(go, legal);
+    // 6. Restaurer un achat
+    const rs = el('button', 'btn ghost small', t('club.restore')); rs.type = 'button';
+    rs.onclick = () => { closeClub(); restoreClub(true); };
+    body.append(rs, el('p', 'muted small club-legal', t('club.legal')));
+    $('#club').hidden = false;
+  }
+  // Fiche de style dans l'aperçu : l'archétype est montré, le détail reste flouté
+  async function previewStyle(box) {
+    if (!onl.me || !api.configured()) return;
+    try {
+      const games = await api.recentGames(onl.me.id);
+      const card = Style.analyze((games || []).map((g) => ({ moves: g.moves, color: g.color, winner: g.winner, size: 15 })));
+      if (!card.ready) return;
+      const A = Style.ARCHETYPES[card.archetype] || Style.ARCHETYPES.equilibre;
+      box.style.setProperty('--c', A.color);
+      box.querySelector('.sc-kanji').textContent = A.kanji;
+      box.querySelector('.club-style-name').textContent = t('sty.' + card.archetype);
+    } catch (e) {}
   }
 
-  async function buyClub(sku) {
+  /* ---------- Cartes d'information du Club (discrètes, limitées) ----------
+     Au plus une par jour, jamais après une défaite, jamais pendant les 2 premiers jours,
+     « Plus tard » met ce rappel en pause 7 jours. Rien pour les membres. */
+  function canNudge(kind) {
+    if (Progress.clubActive(profile)) return false;
+    const d = today();
+    if (settings.nudgeDay === d) return false;
+    if (Progress.daysBetween(settings.firstSeen || d, d) < 2) return false;
+    const sn = (settings.nudgeSnooze || {})[kind];
+    return !(sn && Date.now() < sn);
+  }
+  let pendingNudge = null;
+  function queueNudge(kind, text, okLabel, action, force) {
+    if (!force && !canNudge(kind)) return;
+    if (force && Progress.clubActive(profile)) return;
+    pendingNudge = { kind, text, okLabel, action, force };
+  }
+  function showNudge(n) {
+    if (!n) return;
+    if (!n.force) { settings.nudgeDay = today(); save(); }
+    $('#nudge-text').textContent = n.text;
+    $('#nudge-ok').textContent = n.okLabel;
+    $('#nudge-later').textContent = t('nudge.later');
+    $('#nudge-ok').onclick = () => { hideNudge(); (n.action || showClub)(); };
+    $('#nudge-later').onclick = () => {
+      hideNudge();
+      settings.nudgeSnooze = { ...(settings.nudgeSnooze || {}), [n.kind]: Date.now() + 7 * 864e5 }; save();
+    };
+    $('#nudge').hidden = false;
+  }
+  function hideNudge() { $('#nudge').hidden = true; }
+  // Affichée en revenant à l'accueil, jamais par-dessus une partie
+  function flushNudge() { const n = pendingNudge; pendingNudge = null; if (n) setTimeout(() => showNudge(n), 600); }
+
+  // Rappel de fin d'essai (dans le jeu), 2 jours avant la fin
+  function trialReminder() {
+    const tr = settings.clubTrial;
+    if (!tr || tr.reminded || !Progress.clubActive(profile)) return;
+    const left = tr.start + tr.days * 864e5 - Date.now();
+    if (left > 2 * 864e5 || left <= 0) return;
+    tr.reminded = true; save();
+    const p = PRICE_DEFAULT[tr.sku] || PRICE_DEFAULT.club_annuel;
+    const wrap = el('div');
+    const a = el('a', 'btn ghost', t('trial.manage'));
+    a.href = 'https://play.google.com/store/account/subscriptions'; a.target = '_blank'; a.rel = 'noopener';
+    wrap.appendChild(a);
+    modal({ title: t('trial.title'), text: t('trial.text', { n: Math.max(1, Math.ceil(left / 864e5)), price: tr.price || money(p.value, p.currency),
+      per: t(tr.sku === CLUB_SKUS.yearly ? 'cs.perYear' : 'cs.perMonth') }), preview: wrap, ok: t('trial.keep'), cancel: '' });
+  }
+
+  async function buyClub(sku, trial = 0, priceTxt = '') {
     if (!onl.me && api.configured() && api.hasSession()) onl.me = await api.me().catch(() => null);
-    if (!onl.me) { toast(t('club.needAccount')); return showTab('tab-online'); }
+    if (!onl.me) { closeClub(); toast(t('club.needAccount')); return showTab('tab-online'); }
     const svc = await billing();
     let token = sku + '-demo-' + Date.now(), response = null;
     if (svc) {
@@ -8762,6 +10006,8 @@ self.onmessage = (e) => {
     if (response) { try { await response.complete(v && v.ok ? 'success' : 'fail'); } catch (e) {} }
     if (!v || !v.ok) { toast(t('club.err.' + ((v && v.error) || 'server'))); return; }
     profile.clubUntil = v.premium_until; saveProfile(); fixEquipped();
+    if (trial) { settings.clubTrial = { start: Date.now(), days: trial, sku, price: priceTxt }; save(); }
+    closeClub();
     claimVault(false);
     Sound.win(); buzz([40, 60, 40]);
     modal({ title: '★ ' + t('club.welcome'), text: t('club.welcomeText', { date: fmtDate(v.premium_until) }), ok: t('btn.ok'), cancel: '' });
@@ -8789,7 +10035,43 @@ self.onmessage = (e) => {
   }, 4000);
 
   /* ---------- Onglet Profil ---------- */
+  // Vitrine : les 3 objets les plus rares possédés
+  function renderShowcase() {
+    const box = $('#showcase'); box.innerHTML = '';
+    const rank = (k) => Progress.RARITIES.indexOf((Progress.SHOP[k] || {}).rarity);
+    const items = profile.owned.filter((k) => Progress.SHOP[k] && (k.startsWith('stones:') || k.startsWith('board:')))
+      .filter((k) => Themes[k.startsWith('board:') ? 'boards' : 'stones'][k.split(':')[1]])
+      .sort((a, b) => rank(b) - rank(a)).slice(0, 3);
+    const tt = Progress.title(profile);
+    const head = el('div', 'showcase-title');
+    head.append(badge(tt), el('strong', '', titleName(tt)));
+    head.style.setProperty('--c', tt.color);
+    box.appendChild(head);
+    if (!items.length) return;
+    const row = el('div', 'showcase-row');
+    for (const key of items) {
+      const [type, k] = key.split(':');
+      const c = el('div', 'showcase-item'); c.style.setProperty('--rc', Progress.RARITY_COLORS[Progress.SHOP[key].rarity]);
+      const cv = el('canvas'); c.append(cv, el('small', '', t(type + '.' + k)));
+      row.appendChild(c);
+      requestAnimationFrame(() => (type === 'board' ? drawPreview(cv, Themes.boards[k], stoneThemeFor(null)) : drawPreview(cv, Themes.boards[settings.board], Themes.stones[k])));
+    }
+    box.append(el('span', 'label', t('profile.showcase')), row);
+  }
+  function renderProtect() {
+    const box = $('#acc-protect');
+    const show = !!settings.accNoPass && !!localStorage.getItem(REG_KEY);
+    box.hidden = !show;
+    if (!show) return;
+    box.innerHTML = '';
+    const b = el('button', 'btn small', t('protect.ok')); b.type = 'button';
+    b.onclick = async () => { if (!onl.me) onl.me = await api.me().catch(() => null); passwordDialog(false); };
+    box.append(el('span', 'protect-badge', '⚠ ' + t('protect.badge')), el('small', '', t('protect.short')), b);
+  }
+
   function renderProfile() {
+    renderShowcase();
+    renderProtect();
     $('#in-name').value = playerName();
     const cbtn = $('#btn-club');
     cbtn.textContent = Progress.clubActive(profile) ? '★ ' + t('club.memberShort', { date: fmtDate(profile.clubUntil) }) : '★ ' + t('club.discover');
@@ -8879,7 +10161,7 @@ self.onmessage = (e) => {
   function show(id) {
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   }
-  function goHome() { stopAI(); stopOnline(); $('#end').hidden = true; show('screen-home'); renderHome(); }
+  function goHome() { stopAI(); stopOnline(); $('#end').hidden = true; show('screen-home'); renderHome(); flushNudge(); trialReminder(); }
 
   function stopAI() { clearTimeout(aiTimer); AIClient.cancel(); stopClock(); }
 
@@ -8909,12 +10191,14 @@ self.onmessage = (e) => {
     }, 100) };
   }
 
-  function startGame(c) {
+  function startGame(c, replay) {
     stopAI();
     stopOnline();
+    if (!replay) clearResume();
     cfg = c || cfg;
-    undoUsed = false;
+    undoUsed = !!(replay && replay.undoUsed);
     game = new Gomoku.Game({ variant: cfg.variant, size: cfg.size });
+    if (replay) for (const [x, y] of replay.moves) { const r = game.play(x, y); if (!r.ok || game.over) break; }
     renderer.boardTheme = Themes.boards[settings.board];
     gameMyColor = cfg.mode === 'ai' ? cfg.humanColor : 1;
     renderer.stoneTheme = cfg.boss ? Themes.stones[settings.stones] || stoneThemeFor(cfg) : stoneThemeFor(cfg);
@@ -8934,6 +10218,7 @@ self.onmessage = (e) => {
     show('screen-game');
     renderer.setGame(game);
     refresh();
+    if (game.over) return endGame();
     maybeAI();
   }
 
@@ -9003,8 +10288,9 @@ self.onmessage = (e) => {
     if (r.move.captured.length) {
       renderer.fadeOut(r.move.captured, Gomoku.other(r.move.color));
       Sound.capture(); buzz([15, 30, 15]);
-    } else buzz(12);
+    } else buzz(10);
     if (game.over) return endGame();
+    saveResume();
     refresh();
     maybeAI();
   }
@@ -9022,6 +10308,7 @@ self.onmessage = (e) => {
 
   function endGame() {
     stopClock();
+    clearResume();
     refresh();
     let title, sub, result;
     if (game.draw) { title = t('end.draw'); sub = t('end.full'); result = 'draw'; }
@@ -9046,6 +10333,8 @@ self.onmessage = (e) => {
     });
     saveProfile();
     game.recorded = true;
+    if (result === 'win' && cfg.mode === 'ai' && (cfg.boss || cfg.level >= 7))
+      queueNudge('bigwin', t('nudge.bigWin', { name: cfg.boss ? bossName(cfg.boss.id) : t('who.ai', { name: lvlName(cfg.level) }) }), t('nudge.seeCard'));
 
     const celebrate = !game.draw && (cfg.mode !== 'ai' || result === 'win');
     if (celebrate) {
@@ -9102,10 +10391,17 @@ self.onmessage = (e) => {
       setTimeout(() => Sound.win(), 1200);
     }
     for (const ac of rec.achievements) add('ach', [el('span', 'hl-ico', '★'), el('span', '', t('hl.ach', { name: t(`ach.${ac.id}.n`) }))]);
+    if (rec.dailyDone) add('ch', [el('span', 'hl-ico', '◎'), el('span', '', t('hl.daily', { name: t('daily.task.' + rec.dailyDone.id) }))]);
+    // Première victoire : un drapeau offert, à choisir soi-même
+    if (cfg && cfg.mode === 'ai' && rec.lines.some((l) => l.k === 'line.win' || l.k === 'line.boss') && !ownedFlags().length) {
+      const gift = el('button', 'btn small', t('gift.choose')); gift.type = 'button';
+      gift.onclick = () => { goHome(); showTab('tab-shop'); setTimeout(() => { const f = $('#shop-flags'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
+      add('gift', [el('span', 'hl-ico', '🎁'), el('span', '', t('gift.flag')), gift]);
+    }
 
     const ul = $('#end-lines'); ul.innerHTML = '';
     for (const l of rec.lines) {
-      const li = el('li');
+      const li = el('li', l.k === 'line.club' ? 'club-line' : '');
       li.appendChild(el('span', '', t(l.k, params(l.p))));
       const v = [];
       if (l.xp) v.push(`${l.xp > 0 ? '+' : ''}${l.xp} XP`);
@@ -9114,6 +10410,7 @@ self.onmessage = (e) => {
       ul.appendChild(li);
     }
 
+    $('#end-view').textContent = t(game && game.winLine ? 'btn.viewLine' : 'btn.view');
     // Bouton « Défi suivant »
     const next = rec.challenge && Progress.CHALLENGES[profile.challengesDone];
     $('#end-next').hidden = !next;
@@ -9140,6 +10437,7 @@ self.onmessage = (e) => {
       while (game.history.length) { const m = game.undo(); if (m.color === cfg.humanColor) break; }
     } else game.undo();
     if (cfg.mode === 'ai' && first) toast(t('toast.undo'));
+    if (game.history.length) saveResume(); else clearResume();
     refresh();
     maybeAI();
   }
@@ -9163,6 +10461,7 @@ self.onmessage = (e) => {
   };
   $('#btn-menu').onclick = () => {
     if (cfg && cfg.online) return onlineQuit(true);
+    if (resumable()) { saveResume(); goHome(); toast(t('resume.saved')); return; }
     if (inProgress()) {
       modal({ title: t('quit.title'), text: t('quit.text'), ok: t('quit.ok'), cancel: t('btn.cancel'),
         onOk: () => { forfeit(); goHome(); } });
@@ -9176,6 +10475,7 @@ self.onmessage = (e) => {
       humanColor: cfg.humanColor, result: 'loss', moves: game.history.length, undoUsed, endReason: 'forfeit', day: '',
       bossId: cfg.boss ? cfg.boss.id : null });
     game.recorded = true;
+    clearResume();
     saveProfile();
   }
   $('#end-replay').onclick = () => (cfg && cfg.online ? (cfg.online.state.ranked === false ? rematch() : startRanked()) : startGame());
@@ -9242,6 +10542,8 @@ self.onmessage = (e) => {
     onl.me = me;
     if (!me) return renderRegister(body);
     try { localStorage.setItem(REG_KEY, '1'); } catch (e) {}
+    if (settings.accNoPass !== !me.has_password) { settings.accNoPass = !me.has_password; save(); }
+    syncFlag();
     syncClub(me);
     startSocial();
     scheduleCloudSave();
@@ -9375,27 +10677,25 @@ self.onmessage = (e) => {
     const link = (label, f) => { const b = el('button', 'btn ghost', label); b.type = 'button'; b.onclick = () => show(f); return b; };
     const pseudoInput = (v) => { const x = el('input', 'input'); x.maxLength = 16; x.value = v || ''; x.autocomplete = 'username'; x.autocapitalize = 'none'; x.spellcheck = false; return x; };
 
-    // --- Nouveau compte : pseudo + mot de passe ×2
-    const nName = pseudoInput(playerName()), nP1 = passField(t('pw.new'), 'new-password'), nP2 = passField(t('pw.confirm'), 'new-password');
-    const nErr = el('p', 'warn-text'), nGo = el('button', 'btn', t('on.create')); nGo.type = 'submit';
+    // --- Nouveau compte : un pseudo suffit (le mot de passe est proposé après la première victoire)
+    const nName = pseudoInput(playerName() === t('profile.defaultName') ? '' : playerName());
+    const nErr = el('p', 'warn-text'), nGo = el('button', 'btn', t('on.findOpp')); nGo.type = 'submit';
     fNew.onsubmit = async (e) => {
       e.preventDefault();
       const name = nName.value.trim();
       if (name.length < 3) { nErr.textContent = t('on.pseudoInvalid'); return; }
-      const bad = checkNew(nP1.input.value, nP2.input.value);
-      if (bad) { nErr.textContent = bad; return; }
       nGo.disabled = true;
-      const r = await safe(() => api.register(name, nP1.input.value), null);
+      const r = await safe(() => api.register(name, null), null);
       nGo.disabled = false;
       if (!r) return;
       if (!r.ok) { nErr.textContent = r.error === 'pseudo_taken' ? t('on.pseudoTaken') : r.error === 'pseudo_invalid' ? t('on.pseudoInvalid') : pwError(r.error); return; }
       Sound.win();
       try { localStorage.setItem(REG_KEY, '1'); } catch (e2) {}
       await renderOnline();
-      showRecoveryCode(true);                       // le code sert en cas d'oubli du mot de passe
+      startRanked();
     };
-    fNew.append(el('p', '', t('on.intro')), el('span', 'label', t('on.pseudo')), nName, el('span', 'label', t('pw.label')), nP1, nP2,
-      el('p', 'muted small', t('pw.rules')), nErr, nGo, link(t('acc.haveAccount'), fLogin), el('p', 'muted small', t('on.privacy')));
+    fNew.append(el('p', '', t('on.introSimple')), el('span', 'label', t('on.choosePseudo')), nName, nErr, nGo,
+      link(t('acc.haveAccount'), fLogin), el('p', 'muted small', t('on.privacy')));
 
     // --- Se connecter : pseudo + mot de passe
     const lName = pseudoInput(''), lP = passField(t('pw.label'), 'current-password');
@@ -9464,6 +10764,9 @@ self.onmessage = (e) => {
       if (!r.ok) { err.textContent = pwError(r.error); return; }
       $('#modal').hidden = true;
       Sound.win(); toast(t('pw.changed'));
+      settings.accNoPass = false; save();
+      if (onl.me) onl.me.has_password = true;
+      if (!has && onl.me && !onl.me.has_code) return showRecoveryCode(true);   // le code sert si le mot de passe est oublié
       renderOnline();
     };
     modal({ title: '🔒 ' + t(has ? 'pw.change' : 'pw.add'), text: '', preview: wrap, ok: t('btn.cancel'), cancel: '' });
@@ -9714,8 +11017,14 @@ self.onmessage = (e) => {
       if (!info.can_duel) wrap.appendChild(el('p', 'muted small', t('on.err.friends_only')));
     }
     const card = await safe(() => api.styleOf(p.id), null);
-    if (card && card.ready) wrap.appendChild(styleCard(card));
-    else wrap.appendChild(el('p', 'muted small', t('on.noStyle')));
+    if (card && card.ready) {
+      wrap.appendChild(styleCard(card));
+      if (info && !info.me && onl.me && !onl.me.premium && !Progress.clubActive(profile)) {
+        const lk = el('button', 'link-btn', t('nudge.styleLink')); lk.type = 'button';
+        lk.onclick = () => { $('#modal').hidden = true; showClub(); };
+        wrap.appendChild(lk);
+      }
+    } else wrap.appendChild(el('p', 'muted small', t('on.noStyle')));
     modal({ title: p.pseudo, text: '', preview: wrap, ok: t('btn.ok'), cancel: '' });
   }
 
@@ -10044,8 +11353,15 @@ self.onmessage = (e) => {
     const score = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
     const rec = Progress.recordGame(profile, { mode: friendly ? 'friendly' : 'online', result, reward: Rating.rewards(score, expected),
       day: new Date().toLocaleDateString('sv') });
+    const newStamp = Progress.stamp(profile, opp.flag);
     saveProfile();
     game.recorded = true;
+    if (newStamp) setTimeout(() => toast('✈ ' + t('pass.new', { name: flagName(opp.flag), n: profile.passport.length, total: Flags.LIST.length }), 'gold'), 2200);
+    // Mot de passe proposé au bon moment : 1re victoire classée ou fin du placement
+    const placedNow = me && before.rank_index == null && me.rank_index != null;
+    if (me && !me.has_password && !friendly && (result === 'win' || placedNow)) setTimeout(() => afterPromo(protectCard), 2600);
+    else if (me && !friendly && me.rank_index != null && before.rank_index != null && me.rank_index > before.rank_index)
+      queueNudge('promo', t('nudge.promo', { rank: rankLabel(me) }), t('nudge.seeClub'));
 
     if (result === 'win') {
       setTimeout(() => {
@@ -10087,8 +11403,21 @@ self.onmessage = (e) => {
     }, 900);
   }
 
+  // « Protège ta progression » : proposé après une victoire, repoussable 3 jours
+  function protectCard() {
+    if (!onl.me || onl.me.has_password || Date.now() < (settings.protectSnooze || 0)) return;
+    if (!$('#modal').hidden || !$('#promo').hidden) return setTimeout(protectCard, 4000);   // attend que l'écran se libère
+    modal({ title: '🔒 ' + t('protect.title'), text: t('protect.text'), ok: t('protect.ok'), cancel: t('protect.later'),
+      onOk: () => passwordDialog(false),
+      onCancel: () => { settings.protectSnooze = Date.now() + 3 * 864e5; save(); } });
+  }
+  // Attend la fin de la cérémonie de promotion avant d'afficher autre chose
+  let afterPromoFn = null;
+  function afterPromo(fn) { if ($('#promo').hidden && !onl.promoPending) fn(); else afterPromoFn = fn; }
+
   // Cérémonie de promotion
   function promotion(me, reveal) {
+    onl.promoPending = true;
     const p = $('#promo');
     const k = rankFromPlayer(me);
     p.style.setProperty('--c', TIER_COLORS[Rating.tier(k.index)]);
@@ -10096,19 +11425,82 @@ self.onmessage = (e) => {
     $('#promo-title').textContent = t(reveal ? 'on.revealed' : 'on.promoted');
     $('#promo-rank').textContent = rankLabel(me);
     setTimeout(() => {
-      p.hidden = false;
+      p.hidden = false; onl.promoPending = false;
       Sound.win();
       fx.burst([{ x: innerWidth / 2, y: innerHeight / 2.4 }], ['#ffd36b', '#ffffff', TIER_COLORS[Rating.tier(k.index)]]);
       buzz([60, 40, 60, 40, 200]);
     }, 1600);
   }
-  $('#promo').onclick = () => { $('#promo').hidden = true; };
+  $('#promo').onclick = () => { $('#promo').hidden = true; const f = afterPromoFn; afterPromoFn = null; if (f) setTimeout(f, 300); };
+
+  /* ---------- Première ouverture : « Aligne 5 pierres. C'est tout. » ---------- */
+  function showIntro() {
+    const ov = $('#intro'), cv = $('#intro-board');
+    const N = 7, black = [[1, 3], [2, 3], [3, 3], [4, 3]], white = [[2, 2], [3, 4], [4, 2]], goal = [5, 3];
+    let placed = false, t0 = 0, raf = 0;
+    I18N.apply();
+    ov.hidden = false; $('#intro-go').hidden = true;
+    const size = () => Math.min(innerWidth - 48, 320);
+    const draw = (now) => {
+      raf = 0;
+      const w = size(), dpr = Math.min(devicePixelRatio || 1, 3);
+      if (cv.width !== Math.round(w * dpr)) { cv.width = cv.height = Math.round(w * dpr); cv.style.width = cv.style.height = w + 'px'; }
+      const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cell = w / (N + 1), P = (i) => cell + i * cell, R = cell * 0.46, st = Themes.stones.classique;
+      paintBoard(x, w, N, Themes.boards.kaya);
+      const line = placed ? [...black, goal] : [];
+      line.forEach(([gx, gy], i) => {                 // la ligne s'éclaire pierre par pierre
+        const k = Math.max(0, Math.min(1, (now - t0 - i * 80) / 200));
+        if (!k) return;
+        const g = x.createRadialGradient(P(gx), P(gy), R * 0.7, P(gx), P(gy), R * 1.6);
+        g.addColorStop(0, `rgba(255,205,60,${0.75 * k})`); g.addColorStop(1, 'rgba(255,205,60,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(P(gx), P(gy), R * 1.6, 0, Math.PI * 2); x.fill();
+      });
+      for (const [gx, gy] of white) paintStone(x, P(gx), P(gy), R, 2, st, 1, gx * 31 + gy * 17);
+      for (const [gx, gy] of black) paintStone(x, P(gx), P(gy), R, 1, st, 1, gx * 31 + gy * 17);
+      if (placed) paintStone(x, P(goal[0]), P(goal[1]), R, 1, st, 1, 7);
+      else {                                           // la case à jouer pulse doucement
+        const a = 0.35 + 0.3 * Math.sin(now / 260);
+        x.strokeStyle = `rgba(255,214,90,${a + 0.3})`; x.lineWidth = 2.5;
+        x.beginPath(); x.arc(P(goal[0]), P(goal[1]), R * 0.95, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = `rgba(0,0,0,${a * 0.5})`;
+        x.beginPath(); x.arc(P(goal[0]), P(goal[1]), R * 0.8, 0, Math.PI * 2); x.fill();
+      }
+      if (!ov.hidden && (!placed || now - t0 < 1200)) raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    cv.onclick = () => {
+      if (placed) return;
+      placed = true; t0 = performance.now();
+      Sound.stone('wood'); buzz(10);
+      setTimeout(() => { Sound.win(); buzz([30, 40, 30]); }, 420);
+      $('#intro-sub').textContent = t('intro.done');
+      $('#intro-go').hidden = false;
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    const finish = () => { ov.hidden = true; settings.onboarded = true; save(); if (raf) cancelAnimationFrame(raf); };
+    $('#intro-go').onclick = () => {
+      finish();
+      Object.assign(settings, { mode: 'ai', level: 1, humanColor: 1, variant: 'freestyle', size: 15 }); save();
+      startGame({ mode: 'ai', level: 1, humanColor: 1, variant: 'freestyle', size: 15, challenge: null, boss: null });
+    };
+    $('#intro-skip').onclick = () => { Sound.tap(); finish(); };
+  }
+
+  // Retour après une absence : un petit cadeau, sans reproche
+  function welcomeBackCard() {
+    if (!backGift) return;
+    modal({ title: t('back.title'), text: t('back.text', { n: fmt(backGift) }), ok: t('back.ok'), cancel: '' });
+    renderProfileCard();
+  }
 
   // Accès de test (uniquement avec #test dans l'adresse).
   if (/#(test|demo)/.test(location.hash)) { window.__game = () => game; window.__cfg = () => cfg; }
 
   show('screen-home');
   showTab('tab-play');
+  if (!settings.onboarded) showIntro();
+  else { welcomeBackCard(); setTimeout(trialReminder, 2500); }
 })();
 </script>
 <script>
