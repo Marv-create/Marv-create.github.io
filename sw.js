@@ -3,7 +3,7 @@
    et on met le cache à jour en arrière-plan. Une nouvelle version
    publiée sur le site est donc prise en compte au lancement suivant.
    ➜ Change CACHE à chaque mise à jour importante pour forcer le rafraîchissement. */
-const CACHE = 'gomoku-v15';
+const CACHE = 'gomoku-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,9 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' : télécharge vraiment la nouvelle version (sans passer par le cache du navigateur)
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -31,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req)
+      const network = fetch(req, { cache: 'no-cache' })
         .then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; })
         .catch(() => cached);
       return cached || network;
