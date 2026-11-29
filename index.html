@@ -582,6 +582,27 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .gear-item span { font-size: 11px; line-height: 1.2; text-align: center; }
 .gear-item.on { border-color: var(--accent); }
 .gear-more { display: block; color: var(--muted); font-size: 11.5px; }
+
+/* ---------- Avant la partie : « Choisis ton style » ---------- */
+.prep { z-index: 42; background: #0d0907; align-items: stretch; padding: 0; }
+.prep-wrap { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); }
+.prep-wrap .club-close { position: static; align-self: flex-start; }
+.prep-title { margin: -30px 0 4px; text-align: center; font: 700 24px/1.15 Georgia, serif; color: var(--accent); }
+.prep-carousel { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 18px 0 22px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.prep-carousel::-webkit-scrollbar { display: none; }
+.prep-pad { flex: 0 0 calc((100% - 62%) / 2 - 14px); }
+.prep-card { flex: 0 0 62%; scroll-snap-align: center; border: 0; padding: 0; background: none; border-radius: 16px;
+  opacity: .42; transform: scale(.88); transition: transform .22s ease-out, opacity .22s ease-out; }
+.prep-card canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; box-shadow: 0 6px 14px rgba(0,0,0,.45); }
+.prep-card.center { opacity: 1; transform: scale(1.04); }
+.prep-card.center canvas { box-shadow: 0 18px 34px rgba(0,0,0,.65), 0 0 0 2px var(--accent); }
+.prep-name { margin: 0; text-align: center; font-weight: 700; font-size: 17px; min-height: 22px; }
+.prep-wrap .link-btn { align-self: center; }
+.prep-go { margin-top: auto; font-size: 19px; padding: 18px; }
+.prep-ghost { position: fixed; z-index: 70; border-radius: 16px; pointer-events: none; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .prep-card { transition: none; } }
 </style>
 </head>
 <body>
@@ -607,7 +628,6 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <div class="group" id="row-level"><span class="label" data-i18n="label.difficulty"></span><div class="seg levels" id="seg-level"></div>
       <div id="level-name" class="level-name"></div></div>
     <div class="group" id="row-color"><span class="label" data-i18n="label.start"></span><div class="seg" id="seg-color"></div></div>
-    <div class="group" id="row-gear"><span class="label" data-i18n="label.gear"></span><div id="gear"></div></div>
     <div class="group"><span class="label" data-i18n="label.rules"></span><div class="variants" id="variants"></div></div>
     <div class="group"><span class="label" data-i18n="label.size"></span><div class="seg" id="seg-size"></div></div>
     <button class="btn" id="btn-play" data-i18n="btn.play"></button>
@@ -775,6 +795,21 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
   <div class="club-wrap">
     <button class="club-close" id="club-close" type="button" aria-label="✕">✕</button>
     <div id="club-body"></div>
+  </div>
+</div>
+
+<!-- Avant la partie : « Choisis ton style » -->
+<div class="overlay prep" id="prep" hidden>
+  <div class="prep-wrap">
+    <button class="club-close" id="prep-close" type="button" aria-label="✕">✕</button>
+    <h2 class="prep-title" data-i18n="prep.title"></h2>
+    <div class="prep-carousel" id="prep-carousel"></div>
+    <p class="prep-name" id="prep-name"></p>
+    <span class="gear-label" data-i18n="gear.boards"></span>
+    <div class="gear-row" id="prep-boards"></div>
+    <p class="muted small" id="prep-note" hidden></p>
+    <button class="link-btn" id="prep-col" type="button" data-i18n="prep.collection"></button>
+    <button class="btn prep-go" id="prep-go" type="button" data-i18n="prep.go"></button>
   </div>
 </div>
 
@@ -4724,7 +4759,10 @@ I18N.add('fr', {
   "gear.plain": "Classiques (noir et blanc)",
   "gear.flag": "Mon drapeau",
   "gear.more": "D'autres plateaux et pierres se débloquent dans l'onglet Collection.",
-  "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence."
+  "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence.",
+  "prep.title": "Choisis ton style",
+  "prep.go": "C'est parti",
+  "prep.collection": "Voir la collection →"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -5290,7 +5328,10 @@ I18N.add('en', {
   "gear.plain": "Classic (black & white)",
   "gear.flag": "My flag",
   "gear.more": "More boards and stones unlock in the Collection tab.",
-  "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first."
+  "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first.",
+  "prep.title": "Choose your style",
+  "prep.go": "Let's go",
+  "prep.collection": "See the collection →"
 });
 </script>
 <script id="src-lang-es">
@@ -5854,7 +5895,10 @@ I18N.add('es', {
   "gear.plain": "Clásicas (negro y blanco)",
   "gear.flag": "Mi bandera",
   "gear.more": "Más tableros y piedras se desbloquean en la pestaña Colección.",
-  "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras."
+  "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras.",
+  "prep.title": "Elige tu estilo",
+  "prep.go": "¡Vamos!",
+  "prep.collection": "Ver la colección →"
 });
 </script>
 <script id="src-lang-pt">
@@ -6418,7 +6462,10 @@ I18N.add('pt', {
   "gear.plain": "Clássicas (preto e branco)",
   "gear.flag": "Minha bandeira",
   "gear.more": "Mais tabuleiros e pedras são desbloqueados na aba Coleção.",
-  "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente."
+  "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente.",
+  "prep.title": "Escolha seu estilo",
+  "prep.go": "Vamos lá",
+  "prep.collection": "Ver a coleção →"
 });
 </script>
 <script id="src-lang-de">
@@ -6982,7 +7029,10 @@ I18N.add('de', {
   "gear.plain": "Klassisch (schwarz-weiß)",
   "gear.flag": "Meine Flagge",
   "gear.more": "Weitere Bretter und Steine schaltest du im Tab Sammlung frei.",
-  "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt."
+  "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt.",
+  "prep.title": "Wähle deinen Stil",
+  "prep.go": "Los geht's",
+  "prep.collection": "Sammlung ansehen →"
 });
 </script>
 <script id="src-lang-ja">
@@ -7546,7 +7596,10 @@ I18N.add('ja', {
   "gear.plain": "クラシック（白黒）",
   "gear.flag": "自分の国旗",
   "gear.more": "他の盤と石はコレクションで解放できます。",
-  "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。"
+  "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。",
+  "prep.title": "スタイルを選ぼう",
+  "prep.go": "スタート",
+  "prep.collection": "コレクションを見る →"
 });
 </script>
 <script id="src-lang-zh">
@@ -8110,7 +8163,10 @@ I18N.add('zh', {
   "gear.plain": "经典（黑白）",
   "gear.flag": "我的国旗",
   "gear.more": "更多棋盘和棋子可在“收藏”中解锁。",
-  "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。"
+  "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。",
+  "prep.title": "选择你的风格",
+  "prep.go": "开始",
+  "prep.collection": "查看收藏 →"
 });
 </script>
 <script id="src-lang-ko">
@@ -8674,7 +8730,10 @@ I18N.add('ko', {
   "gear.plain": "클래식 (흑백)",
   "gear.flag": "내 국기",
   "gear.more": "다른 바둑판과 돌은 컬렉션 탭에서 열 수 있어요.",
-  "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다."
+  "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다.",
+  "prep.title": "스타일을 고르세요",
+  "prep.go": "시작!",
+  "prep.collection": "컬렉션 보기 →"
 });
 </script>
 <script id="src-lang-vi">
@@ -9238,7 +9297,10 @@ I18N.add('vi', {
   "gear.plain": "Cổ điển (đen trắng)",
   "gear.flag": "Cờ của tôi",
   "gear.more": "Thêm bàn cờ và quân cờ trong thẻ Bộ sưu tập.",
-  "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước."
+  "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước.",
+  "prep.title": "Chọn phong cách của bạn",
+  "prep.go": "Bắt đầu",
+  "prep.collection": "Xem bộ sưu tập →"
 });
 </script>
 <script id="src-main">
@@ -9492,7 +9554,6 @@ self.onmessage = (e) => {
       Progress.levelUnlocked(profile, n) ? null : t('level.locked', { n: n - 1, name: lvlName(n - 1) })]));
     $('#level-name').textContent = t('level.label', { n: settings.level, name: lvlName(settings.level) });
     segmented($('#seg-color'), 'humanColor', [[1, t('start.me')], [2, t('start.ai')], ['random', t('start.random')]]);
-    $('#gear').replaceChildren(gearPicker(renderPlay));
     segmented($('#seg-size'), 'size', [[15, '15 × 15'], [19, '19 × 19']]);
     const list = $('#variants'); list.innerHTML = '';
     for (const v of Object.values(Gomoku.VARIANTS)) {
@@ -9507,43 +9568,145 @@ self.onmessage = (e) => {
     // « Au hasard » : tirage à pile ou face à chaque partie (contre l'IA)
     let hc = settings.humanColor === 'random' ? (Math.random() < 0.5 ? 1 : 2) : Number(settings.humanColor) || 1;
     if (settings.mode === 'ai' && settings.humanColor === 'random') toast(t(hc === 1 ? 'start.drawMe' : 'start.drawAi'));
-    newGame({ mode: settings.mode, level: Number(settings.level), humanColor: hc,
-      variant: settings.variant, size: Number(settings.size), challenge: null, boss: null });
+    prepThen(() => newGame({ mode: settings.mode, level: Number(settings.level), humanColor: hc,
+      variant: settings.variant, size: Number(settings.size), challenge: null, boss: null }));
   };
 
-  /* ---------- Choix rapide du plateau et des pierres (avant la partie) ---------- */
-  function gearPicker(after) {
-    const wrap = el('div', 'gear');
-    const row = (label, items) => {
-      wrap.appendChild(el('small', 'gear-label', label));
-      const r = el('div', 'gear-row');
-      for (const it of items) {
-        const b = el('button', 'gear-item' + (it.on ? ' on' : '')); b.type = 'button';
-        const cv = el('canvas');
-        b.append(cv, el('span', '', it.name));
-        b.onclick = () => { Sound.tap(); it.pick(); save(); after && after(); toast(t('toast.equipped', { name: it.name })); };
-        r.appendChild(b);
-        requestAnimationFrame(() => it.draw(cv));
-      }
-      wrap.appendChild(r);
-      // garde l'objet choisi visible dans la rangée
-      requestAnimationFrame(() => { const on = r.querySelector('.on'); if (on) r.scrollLeft = Math.max(0, on.offsetLeft - r.offsetLeft - 12); });
-    };
-    const boards = shopKeys('board', Themes.boards).filter((k) => owns('board', k));
-    row(t('gear.boards'), boards.map((k) => ({ name: t('board.' + k), on: settings.board === k,
-      pick: () => { settings.board = k; }, draw: (cv) => drawPreview(cv, Themes.boards[k], stoneThemeFor(null)) })));
-    const stones = shopKeys('stones', Themes.stones).filter((k) => owns('stones', k));
-    const items = stones.map((k) => ({ name: k === 'classique' ? t('gear.plain') : t('stones.' + k), on: settings.stones === k,
-      pick: () => { settings.stones = k; }, draw: (cv) => drawPreview(cv, Themes.boards[settings.board], Themes.stones[k]) }));
+  /* ---------- Avant la partie : « Choisis ton style » ----------
+     Carrousel de paires de pierres (les miennes + celles de l'adversaire) sur le plateau choisi,
+     rangée des plateaux, bouton « C'est parti ». Affiché seulement si le joueur a le choix
+     (au moins 2 styles ou 2 plateaux) ; « Rejouer » et « Continuer » passent directement. */
+  const ownedBoards = () => shopKeys('board', Themes.boards).filter((k) => owns('board', k));
+  function styleOptions() {
+    const list = shopKeys('stones', Themes.stones).filter((k) => owns('stones', k))
+      .map((k) => ({ id: k, name: k === 'classique' ? t('gear.plain') : t('stones.' + k), theme: () => Themes.stones[k] }));
     if (ownedFlags().length) {
       const f = settings.flag || ownedFlags()[0];
-      items.splice(1, 0, { name: t('gear.flag'), on: settings.stones === 'drapeaux',
-        pick: () => { settings.flag = f; settings.stones = 'drapeaux'; }, draw: (cv) => flagStonePreview(cv, f) });
+      const opp = settings.flag2 && !(settings.flag2 === f && settings.plainSame) ? settings.flag2 : null;
+      list.splice(Math.min(1, list.length), 0, { id: 'drapeaux', flag: f, name: t('gear.flag') + ' · ' + flagName(f), theme: () => flagTheme(f, opp) });
     }
-    row(t('gear.stones'), items);
-    wrap.appendChild(el('small', 'gear-more', t('gear.more')));
-    return wrap;
+    return list;
   }
+  const needPrep = () => styleOptions().length >= 2 || ownedBoards().length >= 2;
+  const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
+  function drawPair(cv, boardTheme, stoneTheme) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 160;
+    cv.width = cv.height = Math.round(w * dpr);
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintBoard(x, w, 3, boardTheme);
+    const cell = w / 4;
+    paintStone(x, cell * 1, cell * 2, cell * 0.62, 1, stoneTheme, 1, 3);   // ma pierre
+    paintStone(x, cell * 3, cell * 2, cell * 0.62, 2, stoneTheme, 1, 8);   // celle de l'adversaire
+  }
+
+  let prepState = null;
+  function prepThen(launch, opts = {}) {
+    if (!needPrep()) return launch();
+    const styles = styleOptions();
+    const cur = settings.stones === 'drapeaux' ? 'drapeaux' : settings.stones;
+    prepState = { launch, styles, board: settings.board, idx: Math.max(0, styles.findIndex((x) => x.id === cur)) };
+    const car = $('#prep-carousel'); car.innerHTML = '';
+    car.appendChild(el('div', 'prep-pad'));
+    styles.forEach((st, i) => {
+      const card = el('button', 'prep-card'); card.type = 'button';
+      const cv = el('canvas'); card.appendChild(cv);
+      card.onclick = () => centerCard(i, true);
+      car.appendChild(card);
+    });
+    car.appendChild(el('div', 'prep-pad'));
+    // Plateaux
+    const br = $('#prep-boards'); br.innerHTML = '';
+    for (const k of ownedBoards()) {
+      const b = el('button', 'gear-item' + (k === prepState.board ? ' on' : '')); b.type = 'button';
+      const cv = el('canvas'); b.append(cv, el('span', '', t('board.' + k)));
+      b.onclick = () => {
+        Sound.tap(); prepState.board = k;
+        br.querySelectorAll('.gear-item').forEach((x) => x.classList.toggle('on', x === b));
+        drawPrepCards();
+      };
+      br.appendChild(b);
+      b.dataset.k = k;
+    }
+    drawPrepBoards();
+    $('#prep-note').hidden = !opts.online;
+    $('#prep-note').textContent = opts.online ? t('on.colorsFair') : '';
+    I18N.apply();
+    $('#prep').hidden = false;
+    requestAnimationFrame(() => {
+      drawPrepCards();
+      centerCard(prepState.idx, false);
+      const on = br.querySelector('.on'); if (on) br.scrollLeft = Math.max(0, on.offsetLeft - br.offsetLeft - 12);
+    });
+  }
+  // Les vignettes de plateau montrent la paire de pierres choisie
+  function drawPrepBoards() {
+    if (!prepState) return;
+    const st = prepState.styles[prepState.idx].theme();
+    $('#prep-boards').querySelectorAll('.gear-item').forEach((b) => requestAnimationFrame(() => drawPreview(b.querySelector('canvas'), Themes.boards[b.dataset.k], st)));
+  }
+  function drawPrepCards() {
+    const cards = $('#prep-carousel').querySelectorAll('.prep-card');
+    cards.forEach((c, i) => drawPair(c.querySelector('canvas'), Themes.boards[prepState.board], prepState.styles[i].theme()));
+  }
+  function centerCard(i, smooth) {
+    const car = $('#prep-carousel'), card = car.querySelectorAll('.prep-card')[i];
+    if (!card) return;
+    car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
+    markCenter(i, false);
+  }
+  // La carte au centre est mise en valeur ; petit « clic » de vibration à chaque changement
+  function markCenter(i, haptic) {
+    if (!prepState) return;
+    const changed = i !== prepState.idx;
+    prepState.idx = i;
+    $('#prep-carousel').querySelectorAll('.prep-card').forEach((c, k) => c.classList.toggle('center', k === i));
+    $('#prep-name').textContent = prepState.styles[i].name;
+    if (changed) drawPrepBoards();
+    if (changed && haptic) { buzz(8); Sound.tap(); }
+  }
+  $('#prep-carousel').addEventListener('scroll', () => {
+    if (!prepState) return;
+    const car = $('#prep-carousel'), mid = car.scrollLeft + car.clientWidth / 2;
+    let best = 0, dist = 1e9;
+    car.querySelectorAll('.prep-card').forEach((c, k) => {
+      const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
+      if (d < dist) { dist = d; best = k; }
+    });
+    if (best !== prepState.idx) markCenter(best, true);
+  }, { passive: true });
+  $('#prep-close').onclick = () => { Sound.tap(); $('#prep').hidden = true; prepState = null; };
+  $('#prep-col').onclick = () => { $('#prep').hidden = true; prepState = null; showTab('tab-shop'); };
+  $('#prep-go').onclick = () => {
+    if (!prepState) return;
+    const st = prepState.styles[prepState.idx], launch = prepState.launch;
+    const card = $('#prep-carousel').querySelectorAll('.prep-card')[prepState.idx];
+    settings.board = prepState.board;
+    if (st.id === 'drapeaux') { settings.stones = 'drapeaux'; settings.flag = st.flag; } else settings.stones = st.id;
+    save();
+    Sound.stone(st.theme().sound || 'wood'); buzz(12);
+    // Transition : la paire choisie glisse vers le vrai plateau (moins d'une demi-seconde)
+    let ghost = null;
+    const cv = card && card.querySelector('canvas');
+    if (cv && !reduceMotion()) {
+      const r = cv.getBoundingClientRect();
+      ghost = el('img', 'prep-ghost'); ghost.src = cv.toDataURL();
+      Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      document.body.appendChild(ghost);
+    }
+    $('#prep').hidden = true; prepState = null;
+    launch();
+    if (ghost) requestAnimationFrame(() => {
+      const target = $('#screen-game').hidden ? null : $('#board').getBoundingClientRect();
+      const g = ghost.getBoundingClientRect();
+      const anim = target
+        ? [{ transform: 'none', opacity: 1 }, { transform: `translate(${target.left + target.width / 2 - (g.left + g.width / 2)}px, ${target.top + target.height / 2 - (g.top + g.height / 2)}px) scale(${target.width / g.width})`, opacity: 0 }]
+        : [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.3)', opacity: 0 }];
+      try { ghost.animate(anim, { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)' }).onfinish = () => ghost.remove(); }
+      catch (e) { ghost.remove(); }
+      setTimeout(() => ghost.remove(), 800);
+    });
+  };
 
   /* ---------- Partie interrompue : « Continuer » ---------- */
   const RKEY = 'gomoku.resume.v1';
@@ -10757,14 +10920,8 @@ self.onmessage = (e) => {
     add(me.streak ? `🔥 ${me.streak}` : '—', t('on.streak'));
     body.appendChild(stats);
 
-    const gear = el('div', 'group'), gbox = el('div');
-    const fillGear = () => gbox.replaceChildren(gearPicker(fillGear));
-    fillGear();
-    gear.append(el('span', 'label', t('label.gear')), gbox);
-    gear.appendChild(el('p', 'muted small', t('on.colorsFair')));
-    body.appendChild(gear);
     const play = el('button', 'btn big-play', me.active_match ? t('on.resume') : t('on.playRanked'));
-    play.onclick = () => (me.active_match ? enterMatch(me.active_match, true) : startRanked());
+    play.onclick = () => (me.active_match ? enterMatch(me.active_match, true) : prepThen(startRanked, { online: true }));
     body.appendChild(play);
     // Jusqu'où accepter des adversaires plus forts (1 à 3 grades)
     const range = el('div', 'range-row');
