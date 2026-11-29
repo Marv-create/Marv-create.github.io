@@ -393,6 +393,64 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 #tabbar button { position: relative; }
 #tabbar button.notif::after { content: ''; position: absolute; top: 6px; right: 28%; width: 9px; height: 9px; border-radius: 50%;
   background: var(--danger); box-shadow: 0 0 0 2px var(--bg); }
+
+/* ---------- Pierres drapeaux ---------- */
+#shop-flags .seg { margin: 8px 0; }
+.flag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.flag-tile { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 7px; border-radius: 12px; background: var(--panel2);
+  border: 2px solid transparent; color: inherit; font: inherit; cursor: pointer; }
+.flag-tile canvas { width: 54px; height: 54px; }
+.flag-tile .name { font-size: 11px; line-height: 1.15; text-align: center; min-height: 2.3em; display: flex; align-items: center; }
+.flag-tile .tag { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 3px; }
+.flag-tile.on { border-color: var(--accent); }
+.flag-tile.opp { border-color: #8aa4c8; }
+.flag-tile.locked canvas { opacity: .8; }
+/* ---------- Code de récupération ---------- */
+.key-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 10px; border-radius: 10px;
+  background: var(--panel2); margin: 10px 0; }
+.key-row.warn { outline: 2px solid var(--accent); }
+.key-row .btn.small { width: auto; flex: none; padding: 9px 12px; }
+.notice { background: rgba(224,166,74,.12); border: 1px solid rgba(224,166,74,.45); border-radius: 10px; padding: 10px; }
+.code-box { display: grid; gap: 10px; justify-items: center; }
+.code-big { font: 700 22px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; padding: 12px 14px; border-radius: 10px;
+  background: #fff8ea; color: #2a1a0a; user-select: all; -webkit-user-select: all; }
+.code-input { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; }
+
+/* ---------- Club du Maître ---------- */
+.club-btn { background: linear-gradient(180deg, #f6d36b, #c9922c); color: #2a1a05; margin: 8px 0 14px; font-weight: 700; }
+.gold { color: #f2c641; }
+.club-sheet { display: grid; gap: 10px; text-align: left; }
+.club-crown { justify-self: center; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 30px;
+  color: #2a1a05; background: radial-gradient(circle at 35% 30%, #fff1b8, #e0a83a 60%, #9a6514); box-shadow: 0 0 22px rgba(242,198,65,.45); }
+.club-perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.club-perks li { display: grid; gap: 1px; padding: 8px 10px 8px 34px; border-radius: 10px; background: var(--panel2); position: relative; }
+.club-perks li::before { content: '★'; position: absolute; left: 11px; top: 8px; color: #f2c641; }
+.club-perks small { color: var(--muted); font-size: 12px; }
+.club-status { text-align: center; color: #f2c641; font-weight: 600; margin: 0; }
+.club-buy { display: grid; gap: 8px; }
+.club-buy .btn { position: relative; display: flex; justify-content: space-between; align-items: center; }
+.club-buy .btn small { font-weight: 700; }
+.club-best { position: absolute; top: -9px; right: 10px; font-style: normal; font-size: 10.5px; padding: 2px 7px; border-radius: 99px;
+  background: #4fae68; color: #0d2614; letter-spacing: .5px; }
+.club-manage { text-align: center; color: var(--accent); font-size: 13px; }
+.club-legal { font-size: 11px; line-height: 1.35; }
+.tag.club-tag { color: #f2c641; }
+#shop-flags .seg { flex-wrap: wrap; }
+#shop-flags .seg button { flex: 1 0 30%; font-size: 12.5px; padding: 8px 4px; }
+
+/* ---------- Mot de passe ---------- */
+.acc-form { display: grid; gap: 6px; }
+.acc-form .label { margin-top: 6px; }
+.acc-form .btn { margin-top: 4px; }
+.pass-field { position: relative; }
+.pass-field .input { width: 100%; padding-right: 48px; }
+.pass-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: 18px; opacity: .55; cursor: pointer; }
+.pass-eye.on { opacity: 1; }
+.top-right { width: 42px; display: flex; justify-content: flex-end; }
+#btn-plain { font-size: 20px; }
+#btn-plain.on { color: var(--accent); }
+.plain-toggle { margin: 8px 0; }
 </style>
 </head>
 <body>
@@ -444,11 +502,13 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <p class="muted" data-i18n="shop.intro"></p>
     <div class="group"><span class="label" data-i18n="label.boards"></span><div class="tiles" id="shop-boards"></div></div>
     <div class="group"><span class="label" data-i18n="label.stones"></span><div class="tiles" id="shop-stones"></div></div>
+    <div class="group"><span class="label" data-i18n="label.flags"></span><div id="shop-flags"></div></div>
   </div>
 
   <!-- Profil -->
   <div class="tab" id="tab-profile" hidden>
     <h2 class="tab-title" data-i18n="profile.heading"></h2>
+    <button class="btn club-btn" id="btn-club" type="button"></button>
     <div class="group">
       <label class="label" for="in-name" data-i18n="label.name"></label>
       <input id="in-name" class="input" maxlength="16" autocomplete="off" spellcheck="false">
@@ -483,7 +543,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
   <div class="topbar">
     <button class="icon" id="btn-menu" aria-label="Menu">☰</button>
     <h2 id="title">Gomoku</h2>
-    <span style="width:42px"></span>
+    <span class="top-right"><button class="icon" id="btn-plain" type="button" hidden>◐</button></span>
   </div>
   <div class="ch-banner" id="ch-banner" hidden></div>
   <div class="players">
@@ -1152,6 +1212,413 @@ const AI = (() => {
 
 if (typeof module !== 'undefined') module.exports = AI;
 </script>
+<script id="src-flags">
+/* ==========================================================
+   PIERRES DRAPEAUX
+   Chaque drapeau est dessiné en vectoriel (aucune image à télécharger),
+   dans un rectangle de 1,5 × 1, puis découpé dans le disque de la pierre.
+   Les emblèmes trop fins (armoiries, inscriptions) sont simplifiés :
+   à la taille d'une pierre, seules les formes principales restent lisibles.
+   ========================================================== */
+const Flags = (() => {
+  // Couleurs courantes
+  const R = '#d52b1e', B = '#0039a6', W = '#ffffff', G = '#009a44', Y = '#ffcd00', K = '#111111',
+    NAVY = '#012169', SKY = '#4aa3df', GOLD = '#f7c600', CRIM = '#c8102e', ORG = '#ff8200', DG = '#006a3d';
+
+  /* ---------- Outils de dessin (coordonnées du drapeau : x 0→1,5, y 0→1) ---------- */
+  function pen(ctx, x0, y0, w, h) {
+    const sx = w / 1.5, sy = h;
+    const X = (x) => x0 + x * sx, Y_ = (y) => y0 + y * sy;
+    const p = {
+      k: sy / sx,               // pour convertir une distance verticale en distance horizontale (cercles ronds)
+      clip(pts, fn) {
+        ctx.save(); ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y_(y)) : ctx.moveTo(X(x), Y_(y))));
+        ctx.closePath(); ctx.clip(); fn(); ctx.restore();
+      },
+      half(x, y, r, c, a0) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(x), Y_(y), r * sy, a0, a0 + Math.PI); ctx.closePath(); ctx.fill(); },
+      fill(c) { ctx.fillStyle = c; ctx.fillRect(x0, y0, w, h); },
+      rect(x, y, ww, hh, c) { ctx.fillStyle = c; ctx.fillRect(X(x), Y_(y), ww * sx + 0.5, hh * sy + 0.5); },
+      h(cols, wts) {            // bandes horizontales
+        const tot = wts ? wts.reduce((a, b) => a + b, 0) : cols.length;
+        let y = 0;
+        cols.forEach((c, i) => { const hh = (wts ? wts[i] : 1) / tot; p.rect(0, y, 1.5, hh, c); y += hh; });
+      },
+      v(cols, wts) {            // bandes verticales
+        const tot = wts ? wts.reduce((a, b) => a + b, 0) : cols.length;
+        let x = 0;
+        cols.forEach((c, i) => { const ww = (wts ? wts[i] : 1) / tot * 1.5; p.rect(x, 0, ww, 1, c); x += ww; });
+      },
+      poly(pts, c) {
+        ctx.fillStyle = c; ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y_(y)) : ctx.moveTo(X(x), Y_(y))));
+        ctx.closePath(); ctx.fill();
+      },
+      tri(depth, c) { p.poly([[0, 0], [depth, 0.5], [0, 1]], c); },        // triangle au mât
+      circle(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(x), Y_(y), r * sy, 0, Math.PI * 2); ctx.fill(); },
+      ring(x, y, r, lw, c) { ctx.strokeStyle = c; ctx.lineWidth = lw * sy; ctx.beginPath(); ctx.arc(X(x), Y_(y), r * sy, 0, Math.PI * 2); ctx.stroke(); },
+      star(x, y, r, c, n = 5, rot = -Math.PI / 2, inner = 0.4) {
+        ctx.fillStyle = c; ctx.beginPath();
+        for (let i = 0; i < n * 2; i++) {
+          const a = rot + i * Math.PI / n, rr = (i % 2 ? r * inner : r) * sy;
+          const px = X(x) + Math.cos(a) * rr, py = Y_(y) + Math.sin(a) * rr;
+          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
+      },
+      moon(x, y, r, c, dx = 0.25, r2 = 0.8, ang = 0) {        // croissant sur n'importe quel fond
+        ctx.save();
+        ctx.beginPath(); ctx.arc(X(x), Y_(y), r * sy, 0, Math.PI * 2); ctx.clip();
+        ctx.beginPath(); ctx.rect(x0 - 5, y0 - 5, w + 10, h + 10);
+        ctx.arc(X(x) + Math.cos(ang) * dx * r * sy, Y_(y) + Math.sin(ang) * dx * r * sy, r * r2 * sy, 0, Math.PI * 2);
+        ctx.fillStyle = c; ctx.fill('evenodd');
+        ctx.restore();
+      },
+      crescent(x, y, r, c, bg, dx = 0.25, r2 = 0.8) {
+        p.circle(x, y, r, c); p.circle(x + dx * r, y, r * r2, bg);
+      },
+      cross(x, y, t, c) { p.rect(x - t / 2 * (1 / 1), 0, t, 1, c); p.rect(0, y - t / 2, 1.5, t, c); },   // croix (nordique si x décalé)
+      plus(x, y, len, t, c) { p.rect(x - t / 2, y - len / 2, t, len, c); p.rect(x - len / 2, y - t / 2, len, t, c); },
+      saltire(t, c, x1 = 0, y1 = 0, x2 = 1.5, y2 = 1) {
+        ctx.strokeStyle = c; ctx.lineWidth = t * sy; ctx.lineCap = 'butt'; ctx.beginPath();
+        ctx.moveTo(X(x1), Y_(y1)); ctx.lineTo(X(x2), Y_(y2)); ctx.moveTo(X(x1), Y_(y2)); ctx.lineTo(X(x2), Y_(y1)); ctx.stroke();
+      },
+      line(x1, y1, x2, y2, t, c) {
+        ctx.strokeStyle = c; ctx.lineWidth = t * sy; ctx.beginPath(); ctx.moveTo(X(x1), Y_(y1)); ctx.lineTo(X(x2), Y_(y2)); ctx.stroke();
+      },
+      // Drapeau britannique (pour les cantons des îles britanniques)
+      union(x, y, ww, hh) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(X(x), Y_(y), ww * sx, hh * sy); ctx.clip();
+        p.rect(x, y, ww, hh, NAVY);
+        p.saltire(hh * 0.2, W, x, y, x + ww, y + hh);
+        p.saltire(hh * 0.07, CRIM, x, y, x + ww, y + hh);
+        p.rect(x + ww / 2 - hh * 0.17, y, hh * 0.34, hh, W); p.rect(x, y + hh * 0.33, ww, hh * 0.34, W);
+        p.rect(x + ww / 2 - hh * 0.1, y, hh * 0.2, hh, CRIM); p.rect(x, y + hh * 0.4, ww, hh * 0.2, CRIM);
+        ctx.restore();
+      },
+      ensign(bg, badge) { p.fill(bg); p.union(0, 0, 0.75, 0.5); if (badge) badge(); },   // pavillon bleu + insigne
+      sun(x, y, r, c, rays = 12) {
+        p.circle(x, y, r * 0.55, c);
+        for (let i = 0; i < rays; i++) {
+          const a = i / rays * Math.PI * 2;
+          p.poly([[x + Math.cos(a - 0.12) * r * 0.6 * sy / sx, y + Math.sin(a - 0.12) * r * 0.6],
+            [x + Math.cos(a) * r * sy / sx, y + Math.sin(a) * r],
+            [x + Math.cos(a + 0.12) * r * 0.6 * sy / sx, y + Math.sin(a + 0.12) * r * 0.6]], c);
+        }
+      },
+      shield(x, y, s, c, c2) {     // écusson simplifié
+        p.poly([[x - s * 0.6, y - s * 0.7], [x + s * 0.6, y - s * 0.7], [x + s * 0.6, y + s * 0.1], [x, y + s * 0.75], [x - s * 0.6, y + s * 0.1]], c);
+        if (c2) p.poly([[x - s * 0.35, y - s * 0.45], [x + s * 0.35, y - s * 0.45], [x + s * 0.35, y + s * 0.05], [x, y + s * 0.45], [x - s * 0.35, y + s * 0.05]], c2);
+      }
+    };
+    return p;
+  }
+
+  /* ---------- Les drapeaux ----------
+     id = code ISO (pour le nom traduit automatiquement), r = région, d = dessin, n = nom de secours */
+  const L = [];
+  const add = (r, id, n, d) => L.push({ id, r, n, d });
+
+  // ===== EUROPE =====
+  add('eu', 'EU', 'Union européenne', (p) => { p.fill('#003399'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; p.star(0.75 + Math.cos(a) * 0.3 * p.k, 0.5 + Math.sin(a) * 0.3, 0.055, GOLD); } });
+  add('eu', 'FR', 'France', (p) => p.v(['#002654', W, '#ce1126']));
+  add('eu', 'DE', 'Allemagne', (p) => p.h([K, '#dd0000', '#ffce00']));
+  add('eu', 'IT', 'Italie', (p) => p.v(['#009246', W, '#ce2b37']));
+  add('eu', 'ES', 'Espagne', (p) => { p.h(['#aa151b', '#f1bf00', '#aa151b'], [1, 2, 1]); p.shield(0.45, 0.5, 0.2, '#aa151b', '#f1bf00'); });
+  add('eu', 'PT', 'Portugal', (p) => { p.v(['#006600', '#ff0000'], [2, 3]); p.circle(0.6, 0.5, 0.2, '#ffcc00'); p.shield(0.6, 0.5, 0.16, W, '#ff0000'); });
+  add('eu', 'GB', 'Royaume-Uni', (p) => p.union(0, 0, 1.5, 1));
+  add('eu', 'IE', 'Irlande', (p) => p.v(['#169b62', W, '#ff883e']));
+  add('eu', 'BE', 'Belgique', (p) => p.v([K, '#fae042', '#ed2939']));
+  add('eu', 'NL', 'Pays-Bas', (p) => p.h(['#ae1c28', W, '#21468b']));
+  add('eu', 'LU', 'Luxembourg', (p) => p.h(['#ed2939', W, '#00a1de']));
+  add('eu', 'CH', 'Suisse', (p) => { p.fill('#da291c'); p.plus(0.75, 0.5, 0.6, 0.19, W); });
+  add('eu', 'AT', 'Autriche', (p) => p.h(['#ed2939', W, '#ed2939']));
+  add('eu', 'MC', 'Monaco', (p) => p.h(['#ce1126', W]));
+  add('eu', 'AD', 'Andorre', (p) => { p.v(['#10069f', '#fedd00', '#d50032'], [8, 9, 8]); p.shield(0.75, 0.5, 0.2, '#d50032', '#fedd00'); });
+  add('eu', 'SM', 'Saint-Marin', (p) => { p.h([W, '#5eb6e4']); p.shield(0.75, 0.5, 0.2, '#f1bf00', '#5eb6e4'); });
+  add('eu', 'VA', 'Vatican', (p) => { p.v(['#ffe000', W]); p.circle(1.12, 0.5, 0.14, '#f1bf00'); p.circle(1.12, 0.5, 0.08, W); });
+  add('eu', 'MT', 'Malte', (p) => { p.v([W, '#cf142b']); p.plus(0.2, 0.2, 0.2, 0.06, '#9a9a9a'); });
+  add('eu', 'DK', 'Danemark', (p) => { p.fill('#c8102e'); p.cross(0.55, 0.5, 0.14, W); });
+  add('eu', 'NO', 'Norvège', (p) => { p.fill('#ba0c2f'); p.cross(0.55, 0.5, 0.25, W); p.cross(0.55, 0.5, 0.12, '#00205b'); });
+  add('eu', 'SE', 'Suède', (p) => { p.fill('#006aa7'); p.cross(0.55, 0.5, 0.2, '#fecc00'); });
+  add('eu', 'FI', 'Finlande', (p) => { p.fill(W); p.cross(0.55, 0.5, 0.27, '#002f6c'); });
+  add('eu', 'IS', 'Islande', (p) => { p.fill('#02529c'); p.cross(0.55, 0.5, 0.25, W); p.cross(0.55, 0.5, 0.12, '#dc1e35'); });
+  add('eu', 'EE', 'Estonie', (p) => p.h(['#0072ce', K, W]));
+  add('eu', 'LV', 'Lettonie', (p) => p.h(['#9e3039', W, '#9e3039'], [2, 1, 2]));
+  add('eu', 'LT', 'Lituanie', (p) => p.h(['#fdb913', '#006a44', '#c1272d']));
+  add('eu', 'PL', 'Pologne', (p) => p.h([W, '#dc143c']));
+  add('eu', 'CZ', 'Tchéquie', (p) => { p.h([W, '#d7141a']); p.tri(0.75, '#11457e'); });
+  add('eu', 'SK', 'Slovaquie', (p) => { p.h([W, '#0b4ea2', '#ee1c25']); p.shield(0.5, 0.5, 0.24, W, '#ee1c25'); p.plus(0.5, 0.48, 0.16, 0.04, W); });
+  add('eu', 'HU', 'Hongrie', (p) => p.h(['#ce2939', W, '#477050']));
+  add('eu', 'SI', 'Slovénie', (p) => { p.h([W, '#0000ff', '#ff0000']); p.shield(0.42, 0.38, 0.17, '#0000ff', '#003da5'); });
+  add('eu', 'HR', 'Croatie', (p) => { p.h(['#ff0000', W, '#171796']); p.shield(0.75, 0.48, 0.2, W);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) p.rect(0.63 + j * 0.08, 0.36 + i * 0.065, 0.08, 0.065, '#ff0000'); });
+  add('eu', 'BA', 'Bosnie-Herzégovine', (p) => { p.fill('#002395'); p.poly([[0.38, 0], [1.12, 0], [1.12, 1]], '#fecb00');
+    for (let i = 0; i < 7; i++) p.star(0.3 + i * 0.11, -0.02 + i * 0.15, 0.045, W); });
+  add('eu', 'RS', 'Serbie', (p) => { p.h(['#c6363c', '#0c4076', W]); p.shield(0.5, 0.45, 0.22, '#c6363c', W); });
+  add('eu', 'ME', 'Monténégro', (p) => { p.fill('#d4af37'); p.rect(0.05, 0.05, 1.4, 0.9, '#c40308'); p.circle(0.75, 0.5, 0.17, '#d4af37'); });
+  add('eu', 'MK', 'Macédoine du Nord', (p) => { p.fill('#d20000'); p.saltire(0.13, '#ffe600'); p.plus(0.75, 0.5, 2, 0.13, '#ffe600'); p.circle(0.75, 0.5, 0.17, '#d20000'); p.circle(0.75, 0.5, 0.13, '#ffe600'); });
+  add('eu', 'AL', 'Albanie', (p) => { p.fill('#e41e20'); p.poly([[0.55, 0.25], [0.75, 0.42], [0.95, 0.25], [0.88, 0.55], [0.75, 0.8], [0.62, 0.55]], K); });
+  add('eu', 'XK', 'Kosovo', (p) => { p.fill('#244aa5'); p.poly([[0.55, 0.4], [0.75, 0.35], [0.95, 0.45], [0.9, 0.75], [0.7, 0.8], [0.55, 0.6]], '#d0a650');
+    for (let i = 0; i < 6; i++) p.star(0.45 + i * 0.12, 0.25 - Math.sin((i + 0.5) / 6 * Math.PI) * 0.06, 0.04, W); });
+  add('eu', 'GR', 'Grèce', (p) => { p.h(['#0d5eaf', W, '#0d5eaf', W, '#0d5eaf', W, '#0d5eaf', W, '#0d5eaf']); p.rect(0, 0, 0.555, 0.555, '#0d5eaf'); p.plus(0.278, 0.278, 0.555, 0.11, W); });
+  add('eu', 'CY', 'Chypre', (p) => { p.fill(W); p.poly([[0.45, 0.45], [0.75, 0.33], [1.08, 0.3], [0.95, 0.45], [0.7, 0.52]], '#d57800'); p.line(0.6, 0.65, 0.9, 0.65, 0.04, '#4e5b31'); });
+  add('eu', 'BG', 'Bulgarie', (p) => p.h([W, '#00966e', '#d62612']));
+  add('eu', 'RO', 'Roumanie', (p) => p.v(['#002b7f', '#fcd116', '#ce1126']));
+  add('eu', 'MD', 'Moldavie', (p) => { p.v(['#0046ae', '#ffd200', '#cc092f']); p.shield(0.75, 0.5, 0.2, '#b07e3f', '#cc092f'); });
+  add('eu', 'UA', 'Ukraine', (p) => p.h(['#0057b7', '#ffd700']));
+  add('eu', 'BY', 'Biélorussie', (p) => { p.h(['#c8313e', '#4aa657'], [2, 1]); p.rect(0, 0, 0.16, 1, W); for (let i = 0; i < 8; i++) p.poly([[0.08, i * 0.125], [0.14, i * 0.125 + 0.06], [0.08, i * 0.125 + 0.125], [0.02, i * 0.125 + 0.06]], '#c8313e'); });
+  add('eu', 'RU', 'Russie', (p) => p.h([W, '#0039a6', '#d52b1e']));
+  add('eu', 'LI', 'Liechtenstein', (p) => { p.h(['#002b7f', '#ce1126']); p.poly([[0.25, 0.32], [0.3, 0.18], [0.37, 0.26], [0.44, 0.14], [0.51, 0.26], [0.58, 0.18], [0.63, 0.32]], '#ffd83d'); });
+  add('eu', 'GB-SCT', 'Écosse', (p) => { p.fill('#005eb8'); p.saltire(0.2, W); });
+  add('eu', 'GB-WLS', 'Pays de Galles', (p) => { p.h([W, '#00b140']); p.poly([[0.35, 0.6], [0.6, 0.35], [0.95, 0.35], [1.15, 0.55], [0.9, 0.7], [0.6, 0.72]], '#d30731'); });
+  add('eu', 'GB-ENG', 'Angleterre', (p) => { p.fill(W); p.plus(0.75, 0.5, 2, 0.2, '#ce1124'); });
+
+  // ===== ASIE =====
+  add('as', 'JP', 'Japon', (p) => { p.fill(W); p.circle(0.75, 0.5, 0.3, '#bc002d'); });
+  add('as', 'CN', 'Chine', (p) => { p.fill('#ee1c25'); p.star(0.28, 0.28, 0.16, '#ffff00'); [[0.5, 0.12], [0.6, 0.22], [0.6, 0.36], [0.5, 0.46]].forEach(([x, y]) => p.star(x, y, 0.055, '#ffff00')); });
+  add('as', 'KR', 'Corée du Sud', (p) => { p.fill(W); p.half(0.75, 0.5, 0.25, '#cd2e3a', Math.PI); p.half(0.75, 0.5, 0.25, '#0047a0', 0);
+    p.circle(0.75 - 0.125 * p.k, 0.5, 0.125, '#cd2e3a'); p.circle(0.75 + 0.125 * p.k, 0.5, 0.125, '#0047a0');
+    [[0.28, 0.22, -0.6], [1.22, 0.22, 0.6], [0.28, 0.78, 0.6], [1.22, 0.78, -0.6]].forEach(([x, y]) => { for (let i = -1; i <= 1; i++) p.line(x - 0.08, y + i * 0.05, x + 0.08, y + i * 0.05, 0.03, K); }); });
+  add('as', 'KP', 'Corée du Nord', (p) => { p.h(['#024fa2', W, '#ed1c27', W, '#024fa2'], [6, 1, 15, 1, 6]); p.circle(0.5, 0.5, 0.18, W); p.star(0.5, 0.5, 0.17, '#ed1c27'); });
+  add('as', 'TW', 'Taïwan', (p) => { p.fill('#fe0000'); p.rect(0, 0, 0.75, 0.5, '#000095'); p.sun(0.375, 0.25, 0.17, W); p.circle(0.375, 0.25, 0.07, '#000095'); p.circle(0.375, 0.25, 0.06, W); });
+  add('as', 'MN', 'Mongolie', (p) => { p.v(['#c4272f', '#015197', '#c4272f']); p.circle(0.25, 0.32, 0.06, '#f9cf02'); p.rect(0.18, 0.42, 0.14, 0.4, '#f9cf02'); });
+  add('as', 'VN', 'Viêt Nam', (p) => { p.fill('#da251d'); p.star(0.75, 0.52, 0.32, '#ffff00'); });
+  add('as', 'TH', 'Thaïlande', (p) => p.h(['#a51931', W, '#2d2a4a', W, '#a51931'], [1, 1, 2, 1, 1]));
+  add('as', 'LA', 'Laos', (p) => { p.h(['#ce1126', '#002868', '#ce1126'], [1, 2, 1]); p.circle(0.75, 0.5, 0.2, W); });
+  add('as', 'KH', 'Cambodge', (p) => { p.h(['#032ea1', '#e00025', '#032ea1'], [1, 2, 1]); p.poly([[0.45, 0.68], [0.5, 0.45], [0.6, 0.45], [0.65, 0.33], [0.75, 0.25], [0.85, 0.33], [0.9, 0.45], [1, 0.45], [1.05, 0.68]], W); });
+  add('as', 'MM', 'Myanmar', (p) => { p.h(['#fecb00', '#34b233', '#ea2839']); p.star(0.75, 0.55, 0.36, W); });
+  add('as', 'MY', 'Malaisie', (p) => { p.h(Array.from({ length: 14 }, (_, i) => (i % 2 ? W : '#cc0001'))); p.rect(0, 0, 0.75, 0.57, '#010066'); p.crescent(0.3, 0.285, 0.18, '#ffcc00', '#010066', 0.3); p.star(0.55, 0.285, 0.12, '#ffcc00', 14); });
+  add('as', 'SG', 'Singapour', (p) => { p.h(['#ef3340', W]); p.crescent(0.28, 0.25, 0.15, W, '#ef3340', 0.35); [[0.47, 0.15], [0.39, 0.22], [0.55, 0.22], [0.42, 0.32], [0.52, 0.32]].forEach(([x, y]) => p.star(x, y, 0.035, W)); });
+  add('as', 'ID', 'Indonésie', (p) => p.h(['#ff0000', W]));
+  add('as', 'PH', 'Philippines', (p) => { p.h(['#0038a8', '#ce1126']); p.poly([[0, 0], [0.866, 0.5], [0, 1]], W); p.sun(0.3, 0.5, 0.15, '#fcd116', 8);
+    [[0.08, 0.12], [0.08, 0.88], [0.74, 0.5]].forEach(([x, y]) => p.star(x, y, 0.045, '#fcd116')); });
+  add('as', 'BN', 'Brunei', (p) => { p.fill('#f7e017'); p.poly([[0, 0.3], [1.5, 0.75], [1.5, 0.95], [0, 0.5]], W); p.poly([[0, 0.5], [1.5, 0.95], [1.5, 1.15], [0, 0.7]], K); p.circle(0.75, 0.55, 0.15, '#cf1126'); });
+  add('as', 'TL', 'Timor oriental', (p) => { p.fill('#dc241f'); p.tri(0.75, '#ffc726'); p.tri(0.5, K); p.star(0.17, 0.5, 0.13, W, 5, -0.3); });
+  add('as', 'IN', 'Inde', (p) => { p.h(['#ff9933', W, '#138808']); p.ring(0.75, 0.5, 0.12, 0.025, '#000080'); p.circle(0.75, 0.5, 0.025, '#000080'); });
+  add('as', 'PK', 'Pakistan', (p) => { p.v([W, '#01411c'], [1, 3]); p.crescent(0.98, 0.52, 0.23, W, '#01411c', 0.28); p.star(1.07, 0.4, 0.08, W, 5, -0.9); });
+  add('as', 'BD', 'Bangladesh', (p) => { p.fill('#006a4e'); p.circle(0.68, 0.5, 0.3, '#f42a41'); });
+  add('as', 'LK', 'Sri Lanka', (p) => { p.fill('#ffbe29'); p.rect(0.05, 0.05, 0.16, 0.9, '#005f56'); p.rect(0.21, 0.05, 0.16, 0.9, '#eb7400'); p.rect(0.42, 0.05, 1.03, 0.9, '#8d153a'); p.poly([[0.7, 0.75], [0.75, 0.35], [0.95, 0.3], [1.15, 0.45], [1.1, 0.75]], '#ffbe29'); });
+  add('as', 'NP', 'Népal', (p) => { p.fill('#1b2a3a'); p.poly([[0.42, 0.05], [1.12, 0.48], [0.62, 0.48], [1.08, 0.95], [0.42, 0.95]], '#003893'); p.poly([[0.47, 0.13], [1.0, 0.44], [0.53, 0.44], [0.98, 0.91], [0.47, 0.91]], '#dc143c'); p.circle(0.62, 0.38, 0.07, W); p.sun(0.62, 0.72, 0.1, W); });
+  add('as', 'BT', 'Bhoutan', (p) => { p.poly([[0, 0], [1.5, 0], [0, 1]], '#ffd520'); p.poly([[1.5, 0], [1.5, 1], [0, 1]], '#ff4e12'); p.poly([[0.45, 0.62], [0.65, 0.4], [0.85, 0.45], [1.05, 0.3], [1.0, 0.55], [0.75, 0.65]], W); });
+  add('as', 'MV', 'Maldives', (p) => { p.fill('#d21034'); p.rect(0.25, 0.25, 1.0, 0.5, '#007e3a'); p.crescent(0.8, 0.5, 0.17, W, '#007e3a', 0.35); });
+  add('as', 'AF', 'Afghanistan', (p) => { p.v([K, '#be0000', '#009900']); p.ring(0.75, 0.5, 0.16, 0.04, W); });
+  add('as', 'IR', 'Iran', (p) => { p.h(['#239f40', W, '#da0000']); p.ring(0.75, 0.5, 0.09, 0.035, '#da0000'); });
+  add('as', 'IQ', 'Irak', (p) => { p.h(['#ce1126', W, K]); p.line(0.5, 0.5, 1.0, 0.5, 0.06, '#007a3d'); });
+  add('as', 'SY', 'Syrie', (p) => { p.h(['#007a3d', W, K]); [0.5, 0.75, 1.0].forEach((x) => p.star(x, 0.5, 0.09, '#ce1126')); });
+  add('as', 'LB', 'Liban', (p) => { p.h(['#ed1c24', W, '#ed1c24'], [1, 2, 1]); p.poly([[0.75, 0.28], [0.95, 0.68], [0.55, 0.68]], '#00a651'); p.rect(0.72, 0.66, 0.06, 0.08, '#00a651'); });
+  add('as', 'JO', 'Jordanie', (p) => { p.h([K, W, '#007a3d']); p.tri(0.75, '#ce1126'); p.star(0.26, 0.5, 0.09, W, 7); });
+  add('as', 'PS', 'Palestine', (p) => { p.h([K, W, '#009639']); p.tri(0.6, '#ed2e38'); });
+  add('as', 'IL', 'Israël', (p) => { p.fill(W); p.rect(0, 0.1, 1.5, 0.15, '#0038b8'); p.rect(0, 0.75, 1.5, 0.15, '#0038b8');
+    p.poly([[0.75, 0.32], [0.9, 0.58], [0.6, 0.58]], '#0038b8'); p.poly([[0.75, 0.36], [0.865, 0.56], [0.635, 0.56]], W); p.poly([[0.75, 0.68], [0.6, 0.42], [0.9, 0.42]], '#0038b8'); p.poly([[0.75, 0.64], [0.635, 0.44], [0.865, 0.44]], W); });
+  add('as', 'SA', 'Arabie saoudite', (p) => { p.fill('#006c35'); p.line(0.4, 0.4, 1.1, 0.4, 0.06, W); p.line(0.45, 0.62, 1.05, 0.62, 0.035, W); });
+  add('as', 'AE', 'Émirats arabes unis', (p) => { p.h(['#00732f', W, K]); p.rect(0, 0, 0.4, 1, '#ff0000'); });
+  add('as', 'QA', 'Qatar', (p) => { p.fill('#8a1538'); p.rect(0, 0, 0.4, 1, W); for (let i = 0; i < 9; i++) p.poly([[0.4, i / 9], [0.55, (i + 0.5) / 9], [0.4, (i + 1) / 9]], W); });
+  add('as', 'BH', 'Bahreïn', (p) => { p.fill('#ce1126'); p.rect(0, 0, 0.35, 1, W); for (let i = 0; i < 5; i++) p.poly([[0.35, i / 5], [0.55, (i + 0.5) / 5], [0.35, (i + 1) / 5]], W); });
+  add('as', 'KW', 'Koweït', (p) => { p.h(['#007a3d', W, '#ce1126']); p.poly([[0, 0], [0.4, 0.33], [0.4, 0.67], [0, 1]], K); });
+  add('as', 'OM', 'Oman', (p) => { p.h([W, '#db161b', '#008000']); p.rect(0, 0, 0.4, 1, '#db161b'); p.line(0.12, 0.12, 0.28, 0.28, 0.03, W); p.line(0.28, 0.12, 0.12, 0.28, 0.03, W); });
+  add('as', 'YE', 'Yémen', (p) => p.h(['#ce1126', W, K]));
+  add('as', 'TR', 'Turquie', (p) => { p.fill('#e30a17'); p.crescent(0.55, 0.5, 0.25, W, '#e30a17', 0.25); p.star(0.82, 0.5, 0.1, W, 5, Math.PI); });
+  add('as', 'GE', 'Géorgie', (p) => { p.fill(W); p.plus(0.75, 0.5, 2, 0.2, '#ff0000'); [[0.33, 0.2], [1.17, 0.2], [0.33, 0.8], [1.17, 0.8]].forEach(([x, y]) => p.plus(x, y, 0.18, 0.05, '#ff0000')); });
+  add('as', 'AM', 'Arménie', (p) => p.h(['#d90012', '#0033a0', '#f2a800']));
+  add('as', 'AZ', 'Azerbaïdjan', (p) => { p.h(['#00b5e2', '#ef3340', '#509e2f']); p.crescent(0.72, 0.5, 0.13, W, '#ef3340', 0.3); p.star(0.86, 0.5, 0.06, W, 8); });
+  add('as', 'KZ', 'Kazakhstan', (p) => { p.fill('#00afca'); p.sun(0.8, 0.45, 0.2, '#fec50c', 16); p.rect(0.06, 0, 0.08, 1, '#fec50c'); });
+  add('as', 'UZ', 'Ouzbékistan', (p) => { p.h(['#0099b5', '#ce1126', W, '#ce1126', '#1eb53a'], [10, 1, 10, 1, 10]); p.crescent(0.25, 0.17, 0.11, W, '#0099b5', 0.35); });
+  add('as', 'TM', 'Turkménistan', (p) => { p.fill('#00843d'); p.rect(0.2, 0, 0.2, 1, '#d22630'); for (let i = 0; i < 5; i++) p.circle(0.3, 0.12 + i * 0.19, 0.05, '#ffcc66'); p.crescent(0.62, 0.22, 0.12, W, '#00843d', 0.35); });
+  add('as', 'KG', 'Kirghizistan', (p) => { p.fill('#e8112d'); p.sun(0.75, 0.5, 0.28, '#ffef00', 20); p.circle(0.75, 0.5, 0.11, '#e8112d'); p.ring(0.75, 0.5, 0.08, 0.025, '#ffef00'); });
+  add('as', 'TJ', 'Tadjikistan', (p) => { p.h(['#cc0000', W, '#006600'], [2, 3, 2]); p.poly([[0.62, 0.55], [0.68, 0.45], [0.75, 0.4], [0.82, 0.45], [0.88, 0.55]], '#f8c300'); });
+
+  // ===== CARAÏBES & ANTILLES =====
+  add('ca', 'GP', 'Guadeloupe', (p) => { p.h(['#078930', W, '#e30a17', W, '#078930'], [1.4, 0.5, 6.2, 0.5, 1.4]); p.star(0.75, 0.5, 0.22, '#fcd116'); });
+  add('ca', 'MQ', 'Martinique', (p) => { p.h(['#00a651', K]); p.tri(0.75, '#e8112d'); });
+  add('ca', 'GF', 'Guyane', (p) => { p.poly([[0, 0], [1.5, 0], [1.5, 1]], '#009a3d'); p.poly([[0, 0], [1.5, 1], [0, 1]], '#fcd116'); p.star(0.75, 0.5, 0.17, '#e30a17'); });
+  add('ca', 'HT', 'Haïti', (p) => { p.h(['#00209f', '#d21034']); p.rect(0.55, 0.33, 0.4, 0.34, W); p.poly([[0.68, 0.6], [0.75, 0.38], [0.82, 0.6]], '#016a16'); });
+  add('ca', 'CU', 'Cuba', (p) => { p.h(['#002a8f', W, '#002a8f', W, '#002a8f']); p.poly([[0, 0], [0.75, 0.5], [0, 1]], '#cf142b'); p.star(0.25, 0.5, 0.13, W); });
+  add('ca', 'JM', 'Jamaïque', (p) => { p.fill('#009b3a'); p.poly([[0, 0], [0.75, 0.5], [0, 1]], K); p.poly([[1.5, 0], [0.75, 0.5], [1.5, 1]], K); p.saltire(0.13, '#fed100'); });
+  add('ca', 'DO', 'République dominicaine', (p) => { p.fill(W); p.rect(0, 0, 0.66, 0.43, '#002d62'); p.rect(0.84, 0, 0.66, 0.43, '#ce1126'); p.rect(0, 0.57, 0.66, 0.43, '#ce1126'); p.rect(0.84, 0.57, 0.66, 0.43, '#002d62'); p.shield(0.75, 0.5, 0.09, '#002d62', '#ce1126'); });
+  add('ca', 'PR', 'Porto Rico', (p) => { p.h(['#ed0000', W, '#ed0000', W, '#ed0000']); p.poly([[0, 0], [0.866, 0.5], [0, 1]], '#0050f0'); p.star(0.29, 0.5, 0.14, W); });
+  add('ca', 'BS', 'Bahamas', (p) => { p.h(['#00abc9', '#fae042', '#00abc9']); p.poly([[0, 0], [0.65, 0.5], [0, 1]], K); });
+  add('ca', 'BB', 'Barbade', (p) => { p.v(['#00267f', '#ffc726', '#00267f']); p.poly([[0.62, 0.3], [0.66, 0.45], [0.72, 0.45], [0.75, 0.25], [0.78, 0.45], [0.84, 0.45], [0.88, 0.3], [0.86, 0.55], [0.78, 0.6], [0.78, 0.75], [0.72, 0.75], [0.72, 0.6], [0.64, 0.55]], K); });
+  add('ca', 'TT', 'Trinité-et-Tobago', (p) => { p.fill('#ce1126'); p.line(-0.1, -0.07, 1.6, 1.07, 0.36, W); p.line(-0.1, -0.07, 1.6, 1.07, 0.26, K); });
+  add('ca', 'GD', 'Grenade', (p) => { p.fill('#ce1126'); p.rect(0.12, 0.12, 1.26, 0.76, '#007a5e'); p.poly([[0.12, 0.12], [1.38, 0.12], [0.75, 0.5]], '#fcd116'); p.poly([[0.12, 0.88], [1.38, 0.88], [0.75, 0.5]], '#fcd116'); p.circle(0.75, 0.5, 0.11, '#ce1126'); p.star(0.75, 0.5, 0.08, '#fcd116'); });
+  add('ca', 'LC', 'Sainte-Lucie', (p) => { p.fill('#65cfff'); p.poly([[0.75, 0.12], [1.08, 0.88], [0.42, 0.88]], W); p.poly([[0.75, 0.2], [1.02, 0.88], [0.48, 0.88]], K); p.poly([[0.75, 0.5], [1.08, 0.88], [0.42, 0.88]], '#fcd116'); });
+  add('ca', 'VC', 'Saint-Vincent-et-les-Grenadines', (p) => { p.v(['#002674', '#fcd022', '#009e60'], [1, 2, 1]); [[0.62, 0.42], [0.88, 0.42], [0.75, 0.62]].forEach(([x, y]) => p.poly([[x, y - 0.11], [x + 0.08, y], [x, y + 0.11], [x - 0.08, y]], '#009e60')); });
+  add('ca', 'DM', 'Dominique', (p) => { p.fill('#006b3f'); p.plus(0.75, 0.5, 2, 0.21, '#fcd116'); p.plus(0.75, 0.5, 2, 0.14, K); p.plus(0.75, 0.5, 2, 0.07, W); p.circle(0.75, 0.5, 0.2, '#d41c30'); p.circle(0.75, 0.5, 0.08, '#006b3f'); });
+  add('ca', 'AG', 'Antigua-et-Barbuda', (p) => { p.fill('#ce1126'); p.clip([[0, 0], [1.5, 0], [0.75, 1]], () => { p.h([K, '#0072c6', W], [45, 17, 38]); p.clip([[0, 0], [1.5, 0], [1.5, 0.45], [0, 0.45]], () => p.sun(0.75, 0.45, 0.2, '#fcd116', 14)); }); });
+  add('ca', 'KN', 'Saint-Christophe-et-Niévès', (p) => { p.poly([[0, 0], [1.5, 0], [0, 1]], '#009e49'); p.poly([[1.5, 0], [1.5, 1], [0, 1]], '#ce1126'); p.line(-0.05, 1.03, 1.55, -0.03, 0.34, '#fcd116'); p.line(-0.05, 1.03, 1.55, -0.03, 0.24, K); p.star(0.5, 0.67, 0.08, W); p.star(1.0, 0.33, 0.08, W); });
+  add('ca', 'AW', 'Aruba', (p) => { p.fill('#418fde'); p.rect(0, 0.67, 1.5, 0.06, '#fbe122'); p.rect(0, 0.79, 1.5, 0.06, '#fbe122'); p.star(0.2, 0.25, 0.13, W, 4, -Math.PI / 2, 0.3); p.star(0.2, 0.25, 0.1, '#ef3340', 4, -Math.PI / 2, 0.3); });
+  add('ca', 'CW', 'Curaçao', (p) => { p.fill('#002b7f'); p.rect(0, 0.62, 1.5, 0.12, '#f9e814'); p.star(0.2, 0.2, 0.07, W); p.star(0.38, 0.35, 0.09, W); });
+  add('ca', 'BQ', 'Bonaire', (p) => { p.fill(W); p.poly([[0, 0], [0.5, 0], [0, 0.45]], '#fbe122'); p.poly([[1.5, 0.3], [1.5, 1], [0.6, 1]], '#012a87'); p.ring(0.55, 0.45, 0.14, 0.03, K); p.star(0.55, 0.45, 0.08, '#dc171d', 6); });
+  add('ca', 'SX', 'Saint-Martin (NL)', (p) => { p.h(['#dc171d', '#012a87']); p.tri(0.75, W); p.shield(0.28, 0.5, 0.13, '#fbe122', '#012a87'); });
+  add('ca', 'KY', 'Îles Caïmans', (p) => p.ensign(NAVY, () => p.shield(1.1, 0.5, 0.2, W, '#c8102e')));
+  add('ca', 'TC', 'Îles Turques-et-Caïques', (p) => p.ensign(NAVY, () => p.shield(1.1, 0.5, 0.2, '#ffd200', '#00a3e0')));
+  add('ca', 'VG', 'Îles Vierges britanniques', (p) => p.ensign(NAVY, () => p.shield(1.1, 0.5, 0.2, '#007a3d', W)));
+  add('ca', 'AI', 'Anguilla', (p) => p.ensign(NAVY, () => { p.shield(1.1, 0.5, 0.2, W, W); p.rect(0.98, 0.58, 0.24, 0.1, '#00a3e0'); p.circle(1.04, 0.42, 0.035, '#f18a00'); p.circle(1.16, 0.42, 0.035, '#f18a00'); p.circle(1.1, 0.33, 0.035, '#f18a00'); }));
+  add('ca', 'MS', 'Montserrat', (p) => p.ensign(NAVY, () => p.shield(1.1, 0.5, 0.2, '#00a3e0', '#7a4b2a')));
+  add('ca', 'VI', 'Îles Vierges des États-Unis', (p) => { p.fill(W); p.poly([[0.55, 0.3], [0.75, 0.2], [0.95, 0.3], [0.9, 0.55], [0.75, 0.62], [0.6, 0.55]], '#f9e814'); p.shield(0.75, 0.42, 0.12, '#162b48', W); p.line(0.4, 0.72, 0.55, 0.62, 0.03, '#009a44'); p.line(0.95, 0.62, 1.1, 0.72, 0.03, '#162b48'); });
+  add('ca', 'BL', 'Saint-Barthélemy', (p) => { p.fill(W); p.shield(0.75, 0.5, 0.3, '#0d5eaf', '#d4af37'); });
+  add('ca', 'MF', 'Saint-Martin (FR)', (p) => p.v(['#002654', W, '#ce1126']));
+
+
+  // ===== AFRIQUE =====
+  add('af', 'DZ', 'Algérie', (p) => { p.v(['#006233', W]); p.moon(0.78, 0.5, 0.25, '#d21034', 0.3, 0.8); p.star(0.86, 0.5, 0.1, '#d21034', 5, Math.PI); });
+  add('af', 'MA', 'Maroc', (p) => { p.fill('#c1272d'); p.star(0.75, 0.5, 0.26, '#006233', 5, -Math.PI / 2, 0.38); p.star(0.75, 0.5, 0.17, '#c1272d', 5, -Math.PI / 2, 0.38); });
+  add('af', 'TN', 'Tunisie', (p) => { p.fill('#e70013'); p.circle(0.75, 0.5, 0.25, W); p.moon(0.75, 0.5, 0.19, '#e70013', 0.3, 0.8); p.star(0.8, 0.5, 0.09, '#e70013', 5, Math.PI); });
+  add('af', 'LY', 'Libye', (p) => { p.h(['#e70013', K, '#239e46'], [1, 2, 1]); p.moon(0.72, 0.5, 0.16, W, 0.3, 0.8); p.star(0.81, 0.5, 0.07, W, 5, Math.PI); });
+  add('af', 'EG', 'Égypte', (p) => { p.h(['#ce1126', W, K]); p.poly([[0.62, 0.38], [0.75, 0.42], [0.88, 0.38], [0.84, 0.6], [0.75, 0.66], [0.66, 0.6]], '#c09300'); });
+  add('af', 'SD', 'Soudan', (p) => { p.h(['#d21034', W, K]); p.tri(0.6, '#007229'); });
+  add('af', 'SS', 'Soudan du Sud', (p) => { p.h([K, W, '#da121a', W, '#078930'], [6, 1, 6, 1, 6]); p.tri(0.75, '#0f47af'); p.star(0.25, 0.5, 0.12, '#fcdd09'); });
+  add('af', 'MR', 'Mauritanie', (p) => { p.h(['#d01c1f', '#00a95c', '#d01c1f'], [1, 6, 1]); p.moon(0.75, 0.48, 0.25, '#ffd700', 0.35, 0.82, -Math.PI / 2); p.star(0.75, 0.42, 0.08, '#ffd700'); });
+  add('af', 'ML', 'Mali', (p) => p.v(['#14b53a', '#fcd116', '#ce1126']));
+  add('af', 'SN', 'Sénégal', (p) => { p.v(['#00853f', '#fdef42', '#e31b23']); p.star(0.75, 0.5, 0.14, '#00853f'); });
+  add('af', 'GM', 'Gambie', (p) => p.h(['#ce1126', W, '#0c1c8c', W, '#3a7728'], [6, 1, 4, 1, 6]));
+  add('af', 'GW', 'Guinée-Bissau', (p) => { p.h(['#fcd116', '#009e49']); p.rect(0, 0, 0.5, 1, '#ce1126'); p.star(0.25, 0.5, 0.13, K); });
+  add('af', 'GN', 'Guinée', (p) => p.v(['#ce1126', '#fcd116', '#009460']));
+  add('af', 'SL', 'Sierra Leone', (p) => p.h(['#1eb53a', W, '#0072c6']));
+  add('af', 'LR', 'Liberia', (p) => { p.h(Array.from({ length: 11 }, (_, i) => (i % 2 ? W : '#bf0a30'))); p.rect(0, 0, 0.45, 0.455, '#002868'); p.star(0.225, 0.23, 0.13, W); });
+  add('af', 'CI', 'Côte d’Ivoire', (p) => p.v(['#f77f00', W, '#009e60']));
+  add('af', 'BF', 'Burkina Faso', (p) => { p.h(['#ef2b2d', '#009e49']); p.star(0.75, 0.5, 0.15, '#fcd116'); });
+  add('af', 'GH', 'Ghana', (p) => { p.h(['#ce1126', '#fcd116', '#006b3f']); p.star(0.75, 0.5, 0.15, K); });
+  add('af', 'TG', 'Togo', (p) => { p.h(['#006a4e', '#ffce00', '#006a4e', '#ffce00', '#006a4e']); p.rect(0, 0, 0.6, 0.6, '#d21034'); p.star(0.3, 0.3, 0.18, W); });
+  add('af', 'BJ', 'Bénin', (p) => { p.h(['#fcd116', '#e8112d']); p.rect(0, 0, 0.6, 1, '#008751'); });
+  add('af', 'NE', 'Niger', (p) => { p.h(['#e05206', W, '#0db02b']); p.circle(0.75, 0.5, 0.12, '#e05206'); });
+  add('af', 'NG', 'Nigeria', (p) => p.v(['#008751', W, '#008751']));
+  add('af', 'CM', 'Cameroun', (p) => { p.v(['#007a5e', '#ce1126', '#fcd116']); p.star(0.75, 0.5, 0.14, '#fcd116'); });
+  add('af', 'TD', 'Tchad', (p) => p.v(['#002664', '#fecb00', '#c60c30']));
+  add('af', 'CF', 'Centrafrique', (p) => { p.h(['#003082', W, '#289728', '#ffce00']); p.rect(0.625, 0, 0.25, 1, '#d21034'); p.star(0.22, 0.13, 0.09, '#ffce00'); });
+  add('af', 'GQ', 'Guinée équatoriale', (p) => { p.h(['#3e9a00', W, '#e32118']); p.tri(0.4, '#0073ce'); p.shield(0.8, 0.5, 0.12, '#c0c0c0', W); });
+  add('af', 'GA', 'Gabon', (p) => p.h(['#009e60', '#fcd116', '#3a75c4']));
+  add('af', 'CG', 'Congo', (p) => { p.poly([[0, 0], [1.0, 0], [0, 1]], '#009543'); p.poly([[1.5, 0], [1.5, 1], [0.5, 1]], '#dc241f'); p.poly([[1.0, 0], [1.5, 0], [0.5, 1], [0, 1]], '#fbde4a'); });
+  add('af', 'CD', 'RD Congo', (p) => { p.fill('#007fff'); p.line(-0.1, 1.1, 1.6, -0.1, 0.34, '#f7d618'); p.line(-0.1, 1.1, 1.6, -0.1, 0.24, '#ce1021'); p.star(0.27, 0.25, 0.16, '#f7d618'); });
+  add('af', 'AO', 'Angola', (p) => { p.h(['#cc092f', K]); p.moon(0.75, 0.5, 0.2, '#ffcb00', 0.25, 0.78, -2.3); p.star(0.72, 0.45, 0.07, '#ffcb00'); p.line(0.6, 0.62, 0.92, 0.35, 0.035, '#ffcb00'); });
+  add('af', 'ZM', 'Zambie', (p) => { p.fill('#198a00'); p.rect(1.0, 0.4, 0.17, 0.6, '#de2010'); p.rect(1.17, 0.4, 0.17, 0.6, K); p.rect(1.34, 0.4, 0.16, 0.6, '#ef7d00'); p.poly([[1.05, 0.22], [1.25, 0.12], [1.45, 0.22], [1.25, 0.3]], '#ef7d00'); });
+  add('af', 'ZW', 'Zimbabwe', (p) => { p.h(['#006400', '#ffd200', '#d40000', K, '#d40000', '#ffd200', '#006400']); p.poly([[0, 0], [0.62, 0.5], [0, 1]], K); p.poly([[0, 0.04], [0.56, 0.5], [0, 0.96]], W); p.star(0.2, 0.5, 0.11, '#d40000'); });
+  add('af', 'MW', 'Malawi', (p) => { p.h([K, '#ce1126', '#339e35']); p.sun(0.75, 0.33, 0.2, '#ce1126', 16); p.rect(0, 0.33, 1.5, 0.34, '#ce1126'); });
+  add('af', 'MZ', 'Mozambique', (p) => { p.h(['#009a44', W, K, W, '#fcd116'], [5, 1, 5, 1, 5]); p.tri(0.65, '#d21034'); p.star(0.24, 0.5, 0.13, '#fcd116'); });
+  add('af', 'TZ', 'Tanzanie', (p) => { p.poly([[0, 0], [1.5, 0], [0, 1]], '#1eb53a'); p.poly([[1.5, 0], [1.5, 1], [0, 1]], '#00a3dd'); p.line(-0.1, 1.07, 1.6, -0.07, 0.36, '#fcd116'); p.line(-0.1, 1.07, 1.6, -0.07, 0.26, K); });
+  add('af', 'KE', 'Kenya', (p) => { p.h([K, W, '#bb0000', W, '#006600'], [6, 1, 6, 1, 6]); p.poly([[0.75, 0.15], [0.9, 0.5], [0.75, 0.85], [0.6, 0.5]], '#bb0000'); p.poly([[0.75, 0.22], [0.86, 0.5], [0.75, 0.78], [0.64, 0.5]], K); p.line(0.75, 0.3, 0.75, 0.7, 0.04, W); });
+  add('af', 'UG', 'Ouganda', (p) => { p.h([K, '#fcdc04', '#d90000', K, '#fcdc04', '#d90000']); p.circle(0.75, 0.5, 0.2, W); p.circle(0.75, 0.47, 0.07, '#9ca69c'); p.line(0.75, 0.52, 0.75, 0.64, 0.03, K); });
+  add('af', 'RW', 'Rwanda', (p) => { p.h(['#00a1de', '#fad201', '#20603d'], [2, 1, 1]); p.sun(1.25, 0.25, 0.14, '#e5be01', 24); });
+  add('af', 'BI', 'Burundi', (p) => { p.poly([[0, 0], [1.5, 0], [0.75, 0.5]], '#ce1126'); p.poly([[0, 1], [1.5, 1], [0.75, 0.5]], '#ce1126'); p.poly([[0, 0], [0.75, 0.5], [0, 1]], '#1eb53a'); p.poly([[1.5, 0], [0.75, 0.5], [1.5, 1]], '#1eb53a'); p.saltire(0.13, W); p.circle(0.75, 0.5, 0.25, W); [[0.75, 0.38], [0.65, 0.57], [0.85, 0.57]].forEach(([x, y]) => p.star(x, y, 0.065, '#ce1126', 6)); });
+  add('af', 'ET', 'Éthiopie', (p) => { p.h(['#078930', '#fcdd09', '#da121a']); p.circle(0.75, 0.5, 0.22, '#0f47af'); p.star(0.75, 0.5, 0.16, '#fcdd09', 5, -Math.PI / 2, 0.42); });
+  add('af', 'ER', 'Érythrée', (p) => { p.poly([[0, 0], [1.5, 0], [1.5, 0.5]], '#12ad2b'); p.poly([[0, 1], [1.5, 1], [1.5, 0.5]], '#4189dd'); p.poly([[0, 0], [1.5, 0.5], [0, 1]], '#ea0437'); p.ring(0.33, 0.5, 0.15, 0.035, '#ffc726'); });
+  add('af', 'DJ', 'Djibouti', (p) => { p.h(['#6ab2e7', '#12ad2b']); p.tri(0.75, W); p.star(0.25, 0.5, 0.11, '#d7141a'); });
+  add('af', 'SO', 'Somalie', (p) => { p.fill('#4189dd'); p.star(0.75, 0.5, 0.24, W); });
+  add('af', 'MG', 'Madagascar', (p) => { p.h(['#fc3d32', '#007e3a']); p.rect(0, 0, 0.5, 1, W); });
+  add('af', 'MU', 'Maurice', (p) => p.h(['#ea2839', '#1a206d', '#ffd500', '#00a551']));
+  add('af', 'SC', 'Seychelles', (p) => { p.fill('#007a3d'); p.poly([[0, 1], [0, 0], [0.5, 0]], '#003f87'); p.poly([[0, 1], [0.5, 0], [1.0, 0]], '#fcd856'); p.poly([[0, 1], [1.0, 0], [1.5, 0], [1.5, 0.33]], '#d62828'); p.poly([[0, 1], [1.5, 0.33], [1.5, 0.67]], W); });
+  add('af', 'KM', 'Comores', (p) => { p.h(['#ffc61e', W, '#ce1126', '#3a75c4']); p.tri(0.6, '#3d8e33'); p.moon(0.2, 0.5, 0.16, W, 0.35, 0.82); [0.36, 0.45, 0.55, 0.64].forEach((y) => p.star(0.27, y, 0.03, W)); });
+  add('af', 'CV', 'Cap-Vert', (p) => { p.h(['#003893', W, '#cf2027', W, '#003893'], [6, 1, 1, 1, 3]); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; p.star(0.56 + Math.cos(a) * 0.2 * p.k, 0.63 + Math.sin(a) * 0.2, 0.04, '#f7d116'); } });
+  add('af', 'ST', 'Sao Tomé-et-Principe', (p) => { p.h(['#12ad2b', '#ffce00', '#12ad2b'], [2, 3, 2]); p.tri(0.45, '#d21034'); p.star(0.75, 0.5, 0.1, K); p.star(1.1, 0.5, 0.1, K); });
+  add('af', 'NA', 'Namibie', (p) => { p.poly([[0, 0], [1.5, 0], [0, 1]], '#003580'); p.poly([[1.5, 0], [1.5, 1], [0, 1]], '#009543'); p.line(-0.1, 1.07, 1.6, -0.07, 0.36, W); p.line(-0.1, 1.07, 1.6, -0.07, 0.26, '#d21034'); p.sun(0.3, 0.27, 0.15, '#ffce00', 12); });
+  add('af', 'BW', 'Botswana', (p) => p.h(['#75aadb', W, K, W, '#75aadb'], [9, 1, 4, 1, 9]));
+  add('af', 'ZA', 'Afrique du Sud', (p) => { p.h(['#e03c31', '#001489']); p.poly([[0, -0.1], [0.68, 0.38], [1.5, 0.38], [1.5, 0.62], [0.68, 0.62], [0, 1.1]], W); p.poly([[0, 0.05], [0.62, 0.43], [1.5, 0.43], [1.5, 0.57], [0.62, 0.57], [0, 0.95]], '#007749'); p.poly([[0, 0.17], [0.5, 0.5], [0, 0.83]], '#ffb81c'); p.poly([[0, 0.24], [0.4, 0.5], [0, 0.76]], K); });
+  add('af', 'LS', 'Lesotho', (p) => { p.h(['#00209f', W, '#009543'], [3, 4, 3]); p.poly([[0.6, 0.62], [0.75, 0.35], [0.9, 0.62]], K); });
+  add('af', 'SZ', 'Eswatini', (p) => { p.h(['#3e5eb9', '#ffd900', '#b10c0c', '#ffd900', '#3e5eb9'], [3, 1, 6, 1, 3]); p.poly([[0.45, 0.5], [0.75, 0.36], [1.05, 0.5], [0.75, 0.64]], W); p.poly([[0.75, 0.36], [1.05, 0.5], [0.75, 0.64]], K); });
+
+  // ===== AMÉRIQUES =====
+  add('am', 'US', 'États-Unis', (p) => { p.h(Array.from({ length: 13 }, (_, i) => (i % 2 ? W : '#b22234'))); p.rect(0, 0, 0.6, 0.54, '#3c3b6e'); for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) p.circle(0.06 + c * 0.095, 0.07 + r * 0.1, 0.022, W); });
+  add('am', 'CA', 'Canada', (p) => { p.v(['#d80621', W, '#d80621'], [1, 2, 1]); p.poly([[0.75, 0.16], [0.82, 0.3], [0.9, 0.26], [0.87, 0.45], [0.98, 0.36], [1.0, 0.43], [0.94, 0.56], [0.97, 0.6], [0.78, 0.62], [0.78, 0.8], [0.72, 0.8], [0.72, 0.62], [0.53, 0.6], [0.56, 0.56], [0.5, 0.43], [0.52, 0.36], [0.63, 0.45], [0.6, 0.26], [0.68, 0.3]], '#d80621'); });
+  add('am', 'GL', 'Groenland', (p) => { p.h([W, '#d00c33']); p.half(0.55, 0.5, 0.3, '#d00c33', Math.PI); p.half(0.55, 0.5, 0.3, W, 0); });
+  add('am', 'MX', 'Mexique', (p) => { p.v(['#006847', W, '#ce1126']); p.circle(0.75, 0.5, 0.13, '#8c5a2b'); p.line(0.62, 0.66, 0.88, 0.66, 0.03, '#006847'); });
+  add('am', 'GT', 'Guatemala', (p) => { p.v(['#4997d0', W, '#4997d0']); p.ring(0.75, 0.5, 0.14, 0.04, '#5a8f29'); });
+  add('am', 'BZ', 'Belize', (p) => { p.h(['#ce1126', '#003f87', '#ce1126'], [1, 8, 1]); p.circle(0.75, 0.5, 0.3, W); p.ring(0.75, 0.5, 0.25, 0.04, '#5a8f29'); });
+  add('am', 'SV', 'Salvador', (p) => { p.h(['#0f47af', W, '#0f47af']); p.poly([[0.75, 0.36], [0.87, 0.6], [0.63, 0.6]], '#c8a200'); });
+  add('am', 'HN', 'Honduras', (p) => { p.h(['#0073cf', W, '#0073cf']); [[0.75, 0.5], [0.55, 0.42], [0.95, 0.42], [0.55, 0.58], [0.95, 0.58]].forEach(([x, y]) => p.star(x, y, 0.05, '#0073cf')); });
+  add('am', 'NI', 'Nicaragua', (p) => { p.h(['#0067c6', W, '#0067c6']); p.poly([[0.75, 0.38], [0.86, 0.6], [0.64, 0.6]], '#3a8a3a'); p.ring(0.75, 0.52, 0.13, 0.025, '#c8a200'); });
+  add('am', 'CR', 'Costa Rica', (p) => { p.h(['#002b7f', W, '#ce1126', W, '#002b7f'], [1, 1, 2, 1, 1]); p.circle(0.5, 0.5, 0.1, W); });
+  add('am', 'PA', 'Panama', (p) => { p.fill(W); p.rect(0.75, 0, 0.75, 0.5, '#da121a'); p.rect(0, 0.5, 0.75, 0.5, '#072357'); p.star(0.375, 0.25, 0.1, '#072357'); p.star(1.125, 0.75, 0.1, '#da121a'); });
+  add('am', 'CO', 'Colombie', (p) => p.h(['#fcd116', '#003893', '#ce1126'], [2, 1, 1]));
+  add('am', 'VE', 'Venezuela', (p) => { p.h(['#ffcc00', '#00247d', '#cf142b']); for (let i = 0; i < 8; i++) { const a = Math.PI * (1.08 + i * 0.12); p.star(0.75 + Math.cos(a) * 0.22 * p.k, 0.62 + Math.sin(a) * 0.22, 0.035, W); } });
+  add('am', 'GY', 'Guyana', (p) => { p.fill('#009e49'); p.poly([[0, 0], [1.5, 0.5], [0, 1]], W); p.poly([[0, 0.04], [1.42, 0.5], [0, 0.96]], '#fcd116'); p.poly([[0, 0], [0.75, 0.5], [0, 1]], K); p.poly([[0, 0.06], [0.68, 0.5], [0, 0.94]], '#ce1126'); });
+  add('am', 'SR', 'Suriname', (p) => { p.h(['#377e3f', W, '#b40a2d', W, '#377e3f'], [2, 1, 4, 1, 2]); p.star(0.75, 0.5, 0.17, '#ecc81d'); });
+  add('am', 'EC', 'Équateur', (p) => { p.h(['#ffdd00', '#034ea2', '#ed1c24'], [2, 1, 1]); p.shield(0.75, 0.5, 0.15, '#6cb4ee', '#3a8a3a'); });
+  add('am', 'PE', 'Pérou', (p) => p.v(['#d91023', W, '#d91023']));
+  add('am', 'BO', 'Bolivie', (p) => p.h(['#d52b1e', '#f9e300', '#007934']));
+  add('am', 'BR', 'Brésil', (p) => { p.fill('#009c3b'); p.poly([[0.12, 0.5], [0.75, 0.1], [1.38, 0.5], [0.75, 0.9]], '#ffdf00'); p.circle(0.75, 0.5, 0.25, '#002776'); p.clip([[0.3, 0.38], [1.2, 0.48], [1.2, 0.56], [0.3, 0.46]], () => p.circle(0.75, 0.5, 0.25, W)); });
+  add('am', 'PY', 'Paraguay', (p) => { p.h(['#d52b1e', W, '#0038a8']); p.ring(0.75, 0.5, 0.12, 0.03, '#3a8a3a'); p.star(0.75, 0.5, 0.05, '#fedf00'); });
+  add('am', 'UY', 'Uruguay', (p) => { p.h(Array.from({ length: 9 }, (_, i) => (i % 2 ? '#0038a8' : W))); p.rect(0, 0, 0.56, 0.556, W); p.sun(0.28, 0.28, 0.2, '#fcd116', 16); });
+  add('am', 'AR', 'Argentine', (p) => { p.h(['#74acdf', W, '#74acdf']); p.sun(0.75, 0.5, 0.15, '#f6b40e', 16); });
+  add('am', 'CL', 'Chili', (p) => { p.h([W, '#d52b1e']); p.rect(0, 0, 0.5, 0.5, '#0039a6'); p.star(0.25, 0.25, 0.13, W); });
+
+  // ===== OCÉANIE =====
+  const crossStars = (p, c, r = 0.06) => [[1.1, 0.2], [1.25, 0.45], [0.95, 0.5], [1.1, 0.8]].forEach(([x, y]) => p.star(x, y, r, c, 7));
+  add('oc', 'AU', 'Australie', (p) => p.ensign('#012169', () => { p.star(0.375, 0.75, 0.14, W, 7); crossStars(p, W); p.star(1.18, 0.6, 0.035, W); }));
+  add('oc', 'NZ', 'Nouvelle-Zélande', (p) => p.ensign('#012169', () => [[1.1, 0.2], [1.25, 0.43], [0.95, 0.47], [1.1, 0.8]].forEach(([x, y]) => { p.star(x, y, 0.075, W); p.star(x, y, 0.055, '#c8102e'); })));
+  add('oc', 'FJ', 'Fidji', (p) => p.ensign('#68bfe5', () => p.shield(1.1, 0.55, 0.22, W, '#ce1126')));
+  add('oc', 'TV', 'Tuvalu', (p) => p.ensign('#00b2e3', () => [[0.9, 0.85], [1.0, 0.7], [1.2, 0.75], [1.35, 0.55], [1.1, 0.45], [1.3, 0.25], [0.95, 0.35], [1.4, 0.1], [1.15, 0.15]].forEach(([x, y]) => p.star(x, y, 0.045, '#ffd100'))));
+  add('oc', 'PG', 'Papouasie-Nouvelle-Guinée', (p) => { p.poly([[0, 0], [1.5, 0], [1.5, 1]], '#ce1126'); p.poly([[0, 0], [1.5, 1], [0, 1]], K); p.poly([[0.95, 0.35], [1.15, 0.2], [1.3, 0.28], [1.15, 0.35], [1.05, 0.45]], '#fcd116'); [[0.3, 0.55], [0.2, 0.7], [0.4, 0.72], [0.3, 0.88]].forEach(([x, y]) => p.star(x, y, 0.045, W)); });
+  add('oc', 'SB', 'Îles Salomon', (p) => { p.poly([[0, 0], [1.5, 0], [0, 1]], '#0051ba'); p.poly([[1.5, 0], [1.5, 1], [0, 1]], '#215b33'); p.line(-0.1, 1.07, 1.6, -0.07, 0.1, '#fcd116'); [[0.15, 0.12], [0.45, 0.12], [0.3, 0.22], [0.15, 0.32], [0.45, 0.32]].forEach(([x, y]) => p.star(x, y, 0.045, W)); });
+  add('oc', 'VU', 'Vanuatu', (p) => { p.h(['#d21034', '#009543']); p.poly([[0, -0.05], [0.68, 0.42], [1.5, 0.42], [1.5, 0.58], [0.68, 0.58], [0, 1.05]], K); p.poly([[0, 0.03], [0.62, 0.46], [1.5, 0.46], [1.5, 0.54], [0.62, 0.54], [0, 0.97]], '#fdce12'); p.poly([[0, 0.1], [0.55, 0.5], [0, 0.9]], K); });
+  add('oc', 'WS', 'Samoa', (p) => { p.fill('#ce1126'); p.rect(0, 0, 0.75, 0.5, '#002b7f'); [[0.38, 0.1], [0.25, 0.25], [0.5, 0.22], [0.38, 0.4], [0.44, 0.3]].forEach(([x, y], i) => p.star(x, y, i === 4 ? 0.025 : 0.05, W)); });
+  add('oc', 'TO', 'Tonga', (p) => { p.fill('#c10000'); p.rect(0, 0, 0.6, 0.5, W); p.plus(0.3, 0.25, 0.32, 0.09, '#c10000'); });
+  add('oc', 'KI', 'Kiribati', (p) => { p.fill('#ce1126'); p.rect(0, 0.5, 1.5, 0.5, '#003f87'); for (let i = 0; i < 3; i++) p.rect(0, 0.58 + i * 0.14, 1.5, 0.06, W); p.sun(0.75, 0.5, 0.2, '#fcd116', 14); p.poly([[0.5, 0.22], [0.75, 0.15], [1.0, 0.22], [0.75, 0.28]], '#fcd116'); });
+  add('oc', 'NR', 'Nauru', (p) => { p.fill('#002b7f'); p.rect(0, 0.46, 1.5, 0.08, '#ffc61e'); p.star(0.37, 0.75, 0.12, W, 12); });
+  add('oc', 'PW', 'Palaos', (p) => { p.fill('#4aadd6'); p.circle(0.66, 0.5, 0.3, '#ffde00'); });
+  add('oc', 'FM', 'Micronésie', (p) => { p.fill('#75b2dd'); [[0.75, 0.24], [0.5, 0.5], [1.0, 0.5], [0.75, 0.76]].forEach(([x, y]) => p.star(x, y, 0.09, W)); });
+  add('oc', 'MH', 'Îles Marshall', (p) => { p.fill('#003893'); p.poly([[0, 1], [1.5, 0], [1.5, 0.1]], '#dd7500'); p.poly([[0, 1], [1.5, 0.1], [1.5, 0.2]], W); p.star(0.3, 0.3, 0.16, W, 24); });
+  add('oc', 'NC', 'Nouvelle-Calédonie (Kanaky)', (p) => { p.h(['#0035ad', '#e00', '#009543']); p.circle(0.55, 0.5, 0.32, '#fae600'); p.ring(0.55, 0.5, 0.32, 0.03, K); p.rect(0.53, 0.25, 0.04, 0.5, K); p.poly([[0.47, 0.42], [0.55, 0.3], [0.63, 0.42]], K); p.rect(0.47, 0.5, 0.16, 0.04, K); });
+  add('oc', 'PF', 'Polynésie française', (p) => { p.h(['#ce1126', W, '#ce1126'], [1, 2, 1]); p.circle(0.75, 0.5, 0.2, '#ffc61e'); p.clip([[0.4, 0.52], [1.1, 0.52], [1.1, 0.75], [0.4, 0.75]], () => p.circle(0.75, 0.5, 0.2, '#083d9c')); p.poly([[0.62, 0.48], [0.88, 0.48], [0.82, 0.54], [0.68, 0.54]], '#ce1126'); });
+  add('oc', 'RE', 'La Réunion', (p) => { p.fill('#0b3d91'); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.35; p.poly([[0.75, 0.52], [0.75 + Math.cos(a - 0.08) * 0.9 * p.k, 0.52 + Math.sin(a - 0.08) * 0.9], [0.75 + Math.cos(a + 0.08) * 0.9 * p.k, 0.52 + Math.sin(a + 0.08) * 0.9]], '#ffd700'); } p.poly([[0.75, 0.52], [1.25, 1], [0.25, 1]], '#d81e05'); });
+
+  const byId = Object.fromEntries(L.map((f) => [f.id, f]));
+  const REGIONS = ['eu', 'as', 'af', 'am', 'ca', 'oc'];
+
+  // Nom du drapeau dans la langue du joueur (Intl), sinon nom français
+  const names = {};
+  function name(id, lang) {
+    const f = byId[id];
+    if (!f) return id;
+    const k = lang + '|' + id;
+    if (names[k]) return names[k];
+    let n = '';
+    if (/^[A-Z]{2}$/.test(id)) {
+      try { n = new Intl.DisplayNames([lang], { type: 'region' }).of(id); } catch (e) {}
+      if (n === id) n = '';
+    }
+    return (names[k] = (lang === 'fr' || !n) ? f.n : n);
+  }
+
+  /* ---------- Rendu d'une pierre drapeau ----------
+     Disque du drapeau entouré d'un anneau noir (Noir) ou blanc (Blanc) : toujours lisible. */
+  function paintFlagStone(ctx, cx, cy, r, color, id, mode) {
+    const f = byId[id];
+    // mode 'medal' : pierre pleine (noire ou blanche) avec un petit médaillon du drapeau au centre
+    // (utilisé quand les deux joueurs ont le même drapeau : la couleur de la pierre domine)
+    ctx.save();
+    // ombre portée
+    const sh = ctx.createRadialGradient(cx + r * 0.12, cy + r * 0.18, r * 0.6, cx + r * 0.12, cy + r * 0.18, r * 1.15);
+    sh.addColorStop(0, 'rgba(0,0,0,0.38)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx + r * 0.12, cy + r * 0.18, r * 1.15, 0, Math.PI * 2); ctx.fill();
+    // anneau
+    const ring = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+    if (color === 1) { ring.addColorStop(0, '#5a5a5a'); ring.addColorStop(1, '#050505'); }
+    else { ring.addColorStop(0, '#ffffff'); ring.addColorStop(1, '#c9c6bd'); }
+    ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    // drapeau découpé dans le disque intérieur
+    const ri = r * (mode === 'medal' ? 0.42 : mode === 'thick' ? 0.6 : 0.76);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, ri, 0, Math.PI * 2); ctx.clip();
+    if (f) { const w = ri * 2.4, h = ri * 2; f.d(pen(ctx, cx - w / 2, cy - h / 2, w, h)); }
+    // relief : léger bombé + reflet
+    const sh2 = ctx.createRadialGradient(cx - ri * 0.4, cy - ri * 0.45, ri * 0.05, cx, cy, ri * 1.05);
+    sh2.addColorStop(0, 'rgba(255,255,255,0.45)'); sh2.addColorStop(0.35, 'rgba(255,255,255,0.08)');
+    sh2.addColorStop(0.75, 'rgba(0,0,0,0.08)'); sh2.addColorStop(1, 'rgba(0,0,0,0.38)');
+    ctx.fillStyle = sh2; ctx.fillRect(cx - ri, cy - ri, ri * 2, ri * 2);
+    ctx.restore();
+    // liseré entre anneau et drapeau
+    ctx.strokeStyle = color === 1 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.22)';
+    ctx.lineWidth = Math.max(0.6, r * 0.05);
+    ctx.beginPath(); ctx.arc(cx, cy, ri, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  return { LIST: L, byId, REGIONS, name, paintFlagStone, draw: (ctx, id, x, y, w, h) => byId[id] && byId[id].d(pen(ctx, x, y, w, h)) };
+})();
+
+if (typeof module !== 'undefined') module.exports = Flags;
+</script>
 <script id="src-render">
 /* ==========================================================
    RENDU — thèmes, plateau, pierres, effets visuels.
@@ -1165,7 +1632,8 @@ const Themes = {
     marbre: { name: 'Marbre',       kind: 'marble', bg: ['#f4f3f0', '#d6d4cf'], line: '#55524d', star: '#3a3733', tex: 'rgba(80,80,95,0.2)' },
     sakura: { name: 'Sakura',       kind: 'sakura', bg: ['#f8e3e8', '#e8bcc8'], line: '#7a3d4d', star: '#6a2f40', tex: 'rgba(225,110,145,0.32)' },
     nuit:   { name: 'Nuit étoilée', kind: 'night',  bg: ['#232a3d', '#11141f'], line: '#56648a', star: '#8a99c4', tex: 'rgba(255,255,255,0.55)' },
-    pixel:  { name: 'Pixel',        kind: 'pixel',  bg: ['#c98d4b', '#b0743a'], line: '#3b230e', star: '#3b230e', tex: '#a86a30' }
+    pixel:  { name: 'Pixel',        kind: 'pixel',  bg: ['#c98d4b', '#b0743a'], line: '#3b230e', star: '#3b230e', tex: '#a86a30' },
+    imperial: { name: 'Laque impériale', kind: 'wood', bg: ['#8a1a16', '#3a0806'], line: '#e8b84a', star: '#f6cf62', tex: 'rgba(255,190,110,0.06)' }
   },
   stones: {
     // Styles
@@ -1190,7 +1658,8 @@ const Themes = {
     magma:      { kind: 'magma',  sound: 'wood',  black: ['#3e2c26', '#0a0504'], white: ['#ffe58e', '#ff8424'],
                   vein: ['#ff6a14', '#5a1606'], animated: true },
     orichalque: { kind: 'orichalcum', sound: 'metal', black: ['#c84a2c', '#3e0802'], white: ['#ffead0', '#f0a464'], animated: true },
-    celeste:    { kind: 'cosmic', sound: 'glass', black: ['#3c2c84', '#04031a'], white: ['#ffffff', '#ffd6a6'], animated: true }
+    celeste:    { kind: 'cosmic', sound: 'glass', black: ['#3c2c84', '#04031a'], white: ['#ffffff', '#ffd6a6'], animated: true },
+    imperial:   { kind: 'glossy', sound: 'glass', black: ['#3fd08a', '#04422a'], white: ['#fffdf0', '#e6cc8a'] }
   }
 };
 
@@ -1359,6 +1828,12 @@ const DPR = () => Math.min((typeof window !== 'undefined' && window.devicePixelR
 
 // Partie fixe d'une pierre (mise en cache sous forme d'image).
 function paintStatic(ctx, cx, cy, r, color, st, seed) {
+  if (st.kind === 'flag') {               // pierre drapeau (anneau noir ou blanc), ou pierre classique si aucun drapeau
+    // Même drapeau des deux côtés : Blanc passe en « médaillon » (pierre blanche + petit drapeau) pour rester lisible
+    const same = st.flags[1] && st.flags[1] === st.flags[2];
+    if (st.flags[color] && typeof Flags !== 'undefined') return Flags.paintFlagStone(ctx, cx, cy, r, color, st.flags[color], same && color === 2 ? 'medal' : null);
+    return paintStatic(ctx, cx, cy, r, color, Themes.stones.classique, seed);
+  }
   const pal = color === 1 ? st.black : st.white;
   const [hi, lo] = pal, rnd = seeded(seed * 7 + color * 101 + 13);
   ctx.save();
@@ -1569,6 +2044,12 @@ function paintAnimated(ctx, cx, cy, r, color, st, seed, now) {
     ctx.beginPath(); ctx.arc(cx, cy, r * 1.04, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
+}
+
+// Thème « pierres drapeaux » : un drapeau par couleur (null = pierre classique)
+function flagTheme(blackFlag, whiteFlag) {
+  return { id: `flag|${blackFlag || '-'}|${whiteFlag || '-'}`, kind: 'flag', sound: 'glass',
+    black: ['#6a6a6a', '#050505'], white: ['#ffffff', '#c9c9c9'], flags: { 1: blackFlag || null, 2: whiteFlag || null } };
 }
 
 // Image en cache de la partie fixe : dessiner beaucoup de pierres reste fluide.
@@ -2008,6 +2489,7 @@ const Progress = (() => {
     'board:sakura':      { price: 750,  rarity: 'rare' },
     'board:pixel':       { price: 1200, rarity: 'rare' },
     'board:nuit':        { price: 1000, rarity: 'epic', title: 'stratege' },
+    'board:imperial':    { club: true, rarity: 'legendary' },     // réservé au Club du Maître
     'stones:classique':  { price: 0,    rarity: 'common' },
     'stones:fer':        { price: 150,  rarity: 'common' },
     'stones:ardoise':    { price: 250,  rarity: 'common' },
@@ -2022,11 +2504,14 @@ const Progress = (() => {
     'stones:platine':    { price: 2000, rarity: 'epic', title: 'stratege' },
     'stones:perle':      { price: 2600, rarity: 'epic', title: 'expert' },
     'stones:diamant':    { price: 3500, rarity: 'legendary', title: 'maitre' },
+    'stones:imperial':   { club: true, rarity: 'legendary' },     // réservé au Club du Maître
     'stones:meteorite':  { boss: 'b1', rarity: 'mythic' },
     'stones:magma':      { boss: 'b2', rarity: 'mythic' },
     'stones:orichalque': { boss: 'b3', rarity: 'mythic' },
     'stones:celeste':    { boss: 'b4', rarity: 'mythic' }
   };
+  const CLUB_COINS = 1.5;   // pièces ×1,5 pour les membres du Club
+  const clubActive = (s) => !!s.clubUntil && Date.parse(s.clubUntil) > Date.now();
 
   /* ---------- Boss : les Gardiens ----------
      IA renforcée (niveau 9). Difficulté réglée par simulation :
@@ -2116,7 +2601,7 @@ const Progress = (() => {
       winsByLevel: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
       streak: 0, bestStreak: 0, lastWinDay: '',
       owned: ['board:kaya', 'stones:classique'],
-      achievements: {}, challengesDone: 0, bossWins: {}, lastOnlineWinDay: ''
+      achievements: {}, challengesDone: 0, bossWins: {}, lastOnlineWinDay: '', clubUntil: ''
     };
   }
 
@@ -2157,6 +2642,7 @@ const Progress = (() => {
     const it = SHOP[key];
     if (!it) return { state: 'unknown' };
     if (s.owned.includes(key)) return { state: 'owned', rarity: it.rarity };
+    if (it.club) return { state: clubActive(s) ? 'owned' : 'club', rarity: it.rarity };
     if (it.boss) return { state: 'boss', rarity: it.rarity, boss: bossById(it.boss) };
     if (it.title && titleIndex(s) < titleRank(it.title))
       return { state: 'title', price: it.price, rarity: it.rarity, title: TITLES[titleRank(it.title)] };
@@ -2285,6 +2771,10 @@ const Progress = (() => {
       }
     }
 
+    if (coins > 0 && clubActive(s)) {
+      const extra = Math.round(coins * (CLUB_COINS - 1));
+      coins += extra; lines.push({ k: 'line.club', coins: extra });
+    }
     s.xp += xp; s.coins += coins;
 
     // Montées de niveau
@@ -2321,7 +2811,7 @@ const Progress = (() => {
   return {
     TITLES, SHOP, ACHIEVEMENTS, CHALLENGES, OPEN_LEVELS, RARITIES, RARITY_COLORS,
     BOSSES, bossById, bossConfig, bossUnlocked,
-    fresh, sanitize, levelInfo, title, titleIndex, nextTitleProgress, maxBeaten,
+    fresh, sanitize, levelInfo, clubActive, title, titleIndex, nextTitleProgress, maxBeaten,
     levelUnlocked, itemState, buy, recordGame, challengeConfig
   };
 })();
@@ -2604,26 +3094,54 @@ const Online = (() => {
 
   async function auth(path, body) {
     const res = await fetch(`${ONLINE_CONFIG.url}/auth/v1/${path}`, { method: 'POST', headers: H(), body: JSON.stringify(body) });
-    if (!res.ok) throw new Error('auth_' + res.status);
+    if (!res.ok) {
+      const e = new Error('auth_' + res.status);
+      e.definitive = res.status === 400 || res.status === 401 || res.status === 403;   // jeton refusé (pas un souci de réseau)
+      throw e;
+    }
     const j = await res.json();
     session = { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user && j.user.id };
     saveSession();
   }
 
   // Compte anonyme : aucun e-mail demandé, juste un pseudo.
-  async function ensureSession() {
-    if (session && session.exp > Date.now() + 60000) return;
+  // IMPORTANT : un compte existant n'est JAMAIS remplacé automatiquement. Si le renouvellement échoue
+  // (réseau faible, hors ligne…), on réessaie plus tard ; on ne crée un nouvel utilisateur que pour
+  // une inscription ou une récupération (create = true), et seulement s'il n'y a aucune session.
+  let refreshing = null;
+  async function ensureSession(create = false) {
+    if (session && session.access && session.exp > Date.now() + 60000) return;
     if (session && session.refresh) {
-      try { return await auth('token?grant_type=refresh_token', { refresh_token: session.refresh }); } catch (e) { session = null; }
+      if (!refreshing) {
+        const token = session.refresh;
+        refreshing = auth('token?grant_type=refresh_token', { refresh_token: token })
+          .catch((e) => {
+            if (e.definitive) {           // jeton refusé : on garde une trace, le joueur utilisera son code
+              try { localStorage.setItem(SKEY + '.lost', JSON.stringify({ refresh: token, at: Date.now() })); } catch (x) {}
+              const err = new Error('session_lost'); err.sessionLost = true; throw err;
+            }
+            throw e;
+          })
+          .finally(() => { refreshing = null; });
+      }
+      return refreshing;
     }
+    if (!create) { const e = new Error('no_session'); e.noSession = true; throw e; }
     await auth('signup', { data: {} });
   }
+  function forgetSession() { session = null; try { localStorage.removeItem(SKEY); } catch (e) {} }
 
-  async function rpc(fn, args = {}, retry = true) {
-    await ensureSession();
+  async function rpc(fn, args = {}, retry = true, create = false) {
+    await ensureSession(create);
     const res = await fetch(`${ONLINE_CONFIG.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: H(session.access), body: JSON.stringify(args) });
-    if (res.status === 401 && retry) { session.exp = 0; return rpc(fn, args, false); }
-    if (!res.ok) throw new Error(`rpc_${fn}_${res.status}`);
+    if (res.status === 401 && retry) { session.exp = 0; return rpc(fn, args, false, create); }
+    if (!res.ok) {
+      let msg = '';
+      try { msg = (await res.json()).message || ''; } catch (e) {}
+      const err = new Error(msg || `rpc_${fn}_${res.status}`);
+      if (msg === 'account_moved') err.accountMoved = true;
+      throw err;
+    }
     const txt = await res.text();
     return txt ? JSON.parse(txt) : null;
   }
@@ -2632,8 +3150,24 @@ const Online = (() => {
     kind: 'server',
     configured,
     uid: () => session && session.uid,
-    register: (pseudo) => rpc('register', { p_pseudo: pseudo }),
-    me: () => rpc('me_info'),
+    register: (pseudo, password) => rpc('register', { p_pseudo: pseudo, p_password: password }, true, true),
+    login: (pseudo, password, sw = false) => rpc('login', { p_pseudo: pseudo, p_password: password, p_switch: !!sw }, true, true),
+    setPassword: (current, next) => rpc('set_password', { p_current: current || null, p_new: next }),
+    resetPassword: (pseudo, code, next, sw = false) => rpc('reset_password', { p_pseudo: pseudo, p_code: code, p_new: next, p_switch: !!sw }, true, true),
+    me: () => (session ? rpc('me_info') : Promise.resolve(null)),
+    hasSession: () => !!session,
+    forgetSession,
+    recoveryCode: () => rpc('recovery_code'),
+    recover: (pseudo, code, sw = false) => rpc('recover_account', { p_pseudo: pseudo, p_code: code, p_switch: !!sw }, true, true),
+    saveProgress: (data) => rpc('save_progress', { p_save: data }),
+    // Club du Maître : vérification de l'achat Google Play par la fonction serveur
+    async verifyPurchase(purchaseToken, productId) {
+      await ensureSession();
+      const res = await fetch(`${ONLINE_CONFIG.url}/functions/v1/verify-purchase`, {
+        method: 'POST', headers: H(session.access), body: JSON.stringify({ purchaseToken, productId }) });
+      try { return await res.json(); } catch (e) { return { ok: false, error: 'server' }; }
+    },
+    loadProgress: () => rpc('load_progress'),
     joinQueue: (maxUp = 3) => rpc('join_queue', { p_max_up: maxUp }),
     pollQueue: () => rpc('poll_queue'),
     leaveQueue: () => rpc('leave_queue'),
@@ -2650,7 +3184,7 @@ const Online = (() => {
       const j = res.ok ? await res.json() : [];
       return j[0] ? j[0].card : null;
     },
-    deleteMe: async () => { await rpc('delete_me'); session = null; saveSession(); },
+    deleteMe: async () => { await rpc('delete_me'); forgetSession(); },
     // Amis, défis amicaux, recherche, historique
     search: (q) => rpc('search_players', { p_q: q }),
     playerInfo: (id) => rpc('player_info', { p_id: id }),
@@ -2707,7 +3241,8 @@ const OnlineDemo = (() => {
     if (!m) return null;
     const better = st.bots.filter((b) => b.r > m.r).length;
     const active = Object.values(st.matches).find((x) => x.status === 'active');
-    return { ...m, position: m.games >= 10 ? better + 1 : null, active_match: active ? active.id : null };
+    return { ...m, position: m.games >= 10 ? better + 1 : null, active_match: active ? active.id : null, has_code: !!st.code, has_password: !!st.pass,
+      premium_until: m.premium ? new Date(Date.now() + 30 * 864e5).toISOString() : null };
   }
 
   function view(m) {
@@ -2925,13 +3460,62 @@ const OnlineDemo = (() => {
     }
   };
 
+  const passErr = (p) => (!p || p.length < 8 ? 'pass_short' : p.length > 72 ? 'pass_long' : null);
+  const account = {
+    async login(pseudo, password) {
+      await wait(300);
+      if (!st.me || st.me.pseudo.toLowerCase() !== String(pseudo).trim().toLowerCase()) return { ok: false, error: 'bad_login' };
+      if (!st.pass) return { ok: false, error: 'no_password' };
+      if (st.pass !== password) return { ok: false, error: 'bad_login' };
+      return { ok: true, me: { ...info(), has_password: true }, save: st.save || null };
+    },
+    async setPassword(current, next) {
+      await wait(200);
+      if (passErr(next)) return { ok: false, error: passErr(next) };
+      if (st.pass && st.pass !== current) return { ok: false, error: 'bad_current' };
+      st.pass = next; save(); return { ok: true };
+    },
+    async resetPassword(pseudo, code, next) {
+      if (passErr(next)) return { ok: false, error: passErr(next) };
+      const r = await account.recover(pseudo, code);
+      if (r.ok) { st.pass = next; save(); }
+      return r;
+    },
+    hasSession: () => !!st.me,
+    forgetSession() {},
+    async recoveryCode() {
+      await wait(150);
+      const h = () => Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, '0');
+      st.code = [h(), h(), h(), h()].join('-'); save();
+      return { ok: true, code: st.code };
+    },
+    async recover(pseudo, code, sw) {
+      await wait(300);
+      const norm = (c) => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+      if (!st.me || !st.code || st.me.pseudo.toLowerCase() !== String(pseudo).trim().toLowerCase() || norm(code) !== norm(st.code)) {
+        return { ok: false, error: 'bad_code' };
+      }
+      return { ok: true, me: info(), save: st.save || null };
+    },
+    async saveProgress(data) { st.save = data; save(); return { ok: true }; },
+    async verifyPurchase(token, product) {
+      await wait(600);
+      if (!st.me) return { ok: false, error: 'no_account' };
+      st.me.premium = true; save();
+      return { ok: true, premium_until: new Date(Date.now() + (product === 'club_annuel' ? 365 : 30) * 864e5).toISOString() };
+    },
+    async loadProgress() { return st.save || null; }
+  };
   return {
     ...social,
+    ...account,
     kind: 'demo',
     configured: () => true,
     uid: () => 'me',
-    async register(pseudo) {
+    async register(pseudo, password) {
       await wait(200);
+      if (!st.me && (!password || password.length < 8)) return { ok: false, error: 'pass_short' };
+      if (!st.me) st.pass = password;
       if (!st.me) st.me = { id: 'me', pseudo, r: 1500, rd: 350, games: 0, wins: 0, losses: 0, draws: 0, rank_index: null,
         peak_index: null, streak: 0, best_streak: 0, color_balance: 0, premium: false };
       else st.me.pseudo = pseudo;
@@ -3365,7 +3949,121 @@ I18N.add('fr', {
   "on.friendlyEnd": "Partie amicale : votre classement ne change pas.",
   "on.rematch": "REVANCHE",
   "line.friendly": "Partie amicale",
-  "line.friendlyCap": "Gains amicaux : limite de {n} parties par jour atteinte"
+  "line.friendlyCap": "Gains amicaux : limite de {n} parties par jour atteinte",
+  "acc.moved": "Ce compte a été récupéré sur un autre téléphone. Utilise ton code pour le reprendre ici, ou crée un nouveau compte.",
+  "acc.lost": "La connexion à ton compte a expiré. Entre ton pseudo et ton code de récupération pour le retrouver.",
+  "acc.hasCode": "🔑 Compte protégé par un code de récupération",
+  "acc.noCode": "⚠️ Sans code, ton compte peut être perdu (téléphone changé, données effacées).",
+  "acc.newCode": "Nouveau code",
+  "acc.makeCode": "Créer mon code",
+  "acc.replaceWarn": "Un nouveau code remplacera l'ancien, qui ne marchera plus.",
+  "acc.haveAccount": "J'ai déjà un compte",
+  "acc.recoverIntro": "Retrouve ton compte, tes amis et ta progression avec ton pseudo et ton code de récupération.",
+  "acc.recover": "Récupérer mon compte",
+  "acc.switchWarn": "Ce téléphone utilise déjà le compte « {name} ». Il sera déconnecté (garde son code si tu veux y revenir).",
+  "acc.switch": "Changer de compte",
+  "acc.locked": "Trop d'essais. Réessaie dans une heure.",
+  "acc.badCode": "Pseudo ou code incorrect.",
+  "acc.recovered": "Bon retour, {name} !",
+  "acc.newAccount": "Créer un nouveau compte",
+  "acc.code": "Code de récupération",
+  "acc.copy": "Copier",
+  "acc.copied": "Code copié",
+  "acc.codeHelp": "Note ce code sur papier ou fais une capture d'écran. Si tu oublies ton mot de passe, il te permet d'en choisir un nouveau et de retrouver ton compte, tes amis et ta progression. Ne le donne à personne.",
+  "acc.firstTitle": "Ton code de récupération",
+  "acc.codeTitle": "Nouveau code de récupération",
+  "acc.noted": "C'est noté",
+  "acc.restoreTitle": "Reprendre ta progression ?",
+  "acc.restoreText": "Ton compte a une sauvegarde : niveau {level}, {coins} pièces, {wins} victoires. Elle remplacera la progression de ce téléphone.",
+  "acc.restore": "Reprendre",
+  "acc.restored": "Progression retrouvée !",
+  "label.flags": "Pierres drapeaux",
+  "flag.info": "Tes pierres : {me} · adversaire : {opp}. L'anneau noir ou blanc indique la couleur.",
+  "flag.classic": "pierres classiques",
+  "flag.free": "Choisis ton premier drapeau : il est offert ! Les suivants coûtent 400 pièces.",
+  "flag.region.eu": "Europe",
+  "flag.region.as": "Asie",
+  "flag.region.ca": "Caraïbes & Antilles",
+  "flag.mine": "Mes pierres",
+  "flag.opp": "Adversaire",
+  "flag.freeTag": "Offert",
+  "flag.off": "Ne plus utiliser les drapeaux",
+  "flag.useMine": "Pour mes pierres",
+  "flag.useOpp": "Pour l'adversaire",
+  "flag.unsetOpp": "Retirer pour l'adversaire",
+  "flag.oppHelp": "« Adversaire » : le drapeau affiché sur les pierres de l'IA ou de ton adversaire. Sans choix, il a des pierres classiques.",
+  "flag.freeText": "Ton premier drapeau est offert. Tu pourras en acheter d'autres avec tes pièces.",
+  "flag.take": "Le prendre",
+  "club.name": "Club du Maître",
+  "club.discover": "Découvrir le Club du Maître",
+  "club.perk.style": "Fiche de style",
+  "club.perk.style.d": "Ton style de jeu analysé et montré à tes adversaires, sans jamais révéler ta stratégie.",
+  "club.perk.gold": "Nom doré ★",
+  "club.perk.gold.d": "Ton pseudo en or avec une étoile, dans le classement et les listes de joueurs.",
+  "club.perk.items": "Plateau et pierres exclusifs",
+  "club.perk.items.d": "Laque impériale et jade impérial, réservés aux membres.",
+  "club.perk.coins": "Pièces ×1,5",
+  "club.perk.coins.d": "50 % de pièces en plus à chaque partie, pour débloquer plus vite les cosmétiques.",
+  "club.member": "Membre du Club jusqu'au {date}",
+  "club.memberShort": "Membre du Club · jusqu'au {date}",
+  "club.best": "−37 %",
+  "club.yearly": "1 an",
+  "club.monthly": "1 mois",
+  "club.priceYear": "14,99 € / an",
+  "club.priceMonth": "1,99 € / mois",
+  "club.restore": "Restaurer mon abonnement",
+  "club.playOnly": "L'abonnement se prend dans l'application installée depuis Google Play. Il sera disponible dès la sortie du jeu sur le Play Store.",
+  "club.manage": "Gérer ou résilier mon abonnement sur Google Play",
+  "club.legal": "Abonnement à renouvellement automatique, payé via Google Play. Résiliable à tout moment dans Google Play > Paiements et abonnements ; il reste actif jusqu'à la fin de la période payée. Le jeu reste entièrement jouable sans abonnement.",
+  "club.needAccount": "Crée d'abord ton compte en ligne (onglet En ligne) : l'abonnement y est rattaché.",
+  "club.err.no_account": "Aucun compte en ligne trouvé. Crée-le d'abord dans l'onglet En ligne.",
+  "club.err.token_used": "Cet abonnement est déjà rattaché à un autre compte du jeu.",
+  "club.err.expired": "Cet abonnement n'est plus actif.",
+  "club.err.server": "Vérification impossible pour le moment. Réessaie plus tard avec « Restaurer mon abonnement ».",
+  "club.err.invalid_purchase": "Achat introuvable chez Google Play.",
+  "club.err.not_signed_in": "Connexion au compte impossible. Ouvre l'onglet En ligne puis réessaie.",
+  "club.err.bad_request": "Achat non reconnu.",
+  "club.welcome": "Bienvenue au Club !",
+  "club.welcomeText": "Tes avantages sont actifs jusqu'au {date} : fiche de style, nom doré, plateau et pierres exclusifs (dans la Boutique), pièces ×1,5.",
+  "club.nothing": "Aucun abonnement trouvé sur ce compte Google.",
+  "club.restored": "Abonnement retrouvé !",
+  "line.club": "Bonus Club du Maître",
+  "board.imperial": "Laque impériale",
+  "stones.imperial": "Jade impérial",
+  "flag.region.af": "Afrique",
+  "flag.region.am": "Amériques",
+  "flag.region.oc": "Océanie",
+  "pw.show": "Afficher le mot de passe",
+  "pw.short": "Le mot de passe doit faire au moins 8 caractères.",
+  "pw.long": "Mot de passe trop long (72 caractères maximum).",
+  "pw.badLogin": "Pseudo ou mot de passe incorrect.",
+  "pw.locked": "Trop d'essais : connexion bloquée 15 minutes. Si tu as oublié ton mot de passe, utilise « Mot de passe oublié ? ».",
+  "pw.noPassword": "Ce compte n'a pas encore de mot de passe. Utilise « Mot de passe oublié ? » avec ton code de récupération.",
+  "pw.badCurrent": "Mot de passe actuel incorrect.",
+  "pw.mismatch": "Les deux mots de passe ne sont pas identiques.",
+  "pw.new": "Nouveau mot de passe",
+  "pw.confirm": "Confirme le mot de passe",
+  "pw.label": "Mot de passe",
+  "pw.current": "Mot de passe actuel",
+  "pw.rules": "Au moins 8 caractères. Choisis-en un que tu n'utilises nulle part ailleurs.",
+  "pw.login": "Se connecter",
+  "pw.loginIntro": "Connecte-toi avec ton pseudo et ton mot de passe pour retrouver ton compte, tes amis et ta progression.",
+  "pw.forgot": "Mot de passe oublié ?",
+  "pw.forgotIntro": "Entre ton pseudo, ton code de récupération et choisis un nouveau mot de passe. Les autres téléphones connectés à ce compte seront déconnectés.",
+  "pw.resetGo": "Changer le mot de passe et me connecter",
+  "pw.backLogin": "Retour à la connexion",
+  "pw.noCodeHelp": "Plus de mot de passe ni de code ? Écris au support du jeu (adresse sur la fiche Google Play) avec ton pseudo.",
+  "pw.changed": "Mot de passe enregistré",
+  "pw.kickInfo": "Les autres téléphones connectés à ton compte seront déconnectés.",
+  "pw.change": "Changer le mot de passe",
+  "pw.add": "Ajouter un mot de passe",
+  "pw.hasPassword": "🔒 Compte protégé par un mot de passe",
+  "pw.noPasswordYet": "⚠️ Pas encore de mot de passe : ajoute-en un pour protéger ton compte.",
+  "flag.plainOpt": "Même drapeau que l'adversaire : l'afficher en pierres unies",
+  "flag.plainHint": "L'adversaire apparaît en noir ou blanc uni, seulement sur ton écran. En partie, le bouton ◐ en haut à droite fait la même chose.",
+  "flag.plainBtn": "Adversaire en pierres unies",
+  "flag.plainOn": "Adversaire affiché en pierres unies",
+  "flag.plainOff": "Adversaire affiché avec son drapeau"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -3687,7 +4385,121 @@ I18N.add('en', {
   "on.friendlyEnd": "Friendly game: your ranking doesn't change.",
   "on.rematch": "REMATCH",
   "line.friendly": "Friendly game",
-  "line.friendlyCap": "Friendly rewards: daily limit of {n} games reached"
+  "line.friendlyCap": "Friendly rewards: daily limit of {n} games reached",
+  "acc.moved": "This account was recovered on another phone. Use your code to take it back here, or create a new account.",
+  "acc.lost": "Your account session has expired. Enter your name and recovery code to get it back.",
+  "acc.hasCode": "🔑 Account protected by a recovery code",
+  "acc.noCode": "⚠️ Without a code, your account can be lost (new phone, cleared data).",
+  "acc.newCode": "New code",
+  "acc.makeCode": "Create my code",
+  "acc.replaceWarn": "A new code will replace the old one, which will stop working.",
+  "acc.haveAccount": "I already have an account",
+  "acc.recoverIntro": "Get back your account, friends and progress with your name and recovery code.",
+  "acc.recover": "Recover my account",
+  "acc.switchWarn": "This phone already uses the account “{name}”. It will be signed out (keep its code if you want to come back).",
+  "acc.switch": "Switch account",
+  "acc.locked": "Too many attempts. Try again in an hour.",
+  "acc.badCode": "Wrong name or code.",
+  "acc.recovered": "Welcome back, {name}!",
+  "acc.newAccount": "Create a new account",
+  "acc.code": "Recovery code",
+  "acc.copy": "Copy",
+  "acc.copied": "Code copied",
+  "acc.codeHelp": "Write this code down or take a screenshot. If you forget your password, it lets you choose a new one and get back your account, friends and progress. Never share it.",
+  "acc.firstTitle": "Your recovery code",
+  "acc.codeTitle": "New recovery code",
+  "acc.noted": "Got it",
+  "acc.restoreTitle": "Restore your progress?",
+  "acc.restoreText": "Your account has a backup: level {level}, {coins} coins, {wins} wins. It will replace this phone's progress.",
+  "acc.restore": "Restore",
+  "acc.restored": "Progress restored!",
+  "label.flags": "Flag stones",
+  "flag.info": "Your stones: {me} · opponent: {opp}. The black or white ring shows the colour.",
+  "flag.classic": "classic stones",
+  "flag.free": "Pick your first flag: it's free! The next ones cost 400 coins.",
+  "flag.region.eu": "Europe",
+  "flag.region.as": "Asia",
+  "flag.region.ca": "Caribbean",
+  "flag.mine": "My stones",
+  "flag.opp": "Opponent",
+  "flag.freeTag": "Free",
+  "flag.off": "Stop using flags",
+  "flag.useMine": "For my stones",
+  "flag.useOpp": "For the opponent",
+  "flag.unsetOpp": "Remove for the opponent",
+  "flag.oppHelp": "“Opponent”: the flag shown on the AI's or opponent's stones. If none, they get classic stones.",
+  "flag.freeText": "Your first flag is free. You can buy more with your coins.",
+  "flag.take": "Take it",
+  "club.name": "Master's Club",
+  "club.discover": "Discover the Master's Club",
+  "club.perk.style": "Style card",
+  "club.perk.style.d": "Your playing style analysed and shown to opponents, without ever revealing your strategy.",
+  "club.perk.gold": "Golden name ★",
+  "club.perk.gold.d": "Your name in gold with a star, in the leaderboard and player lists.",
+  "club.perk.items": "Exclusive board and stones",
+  "club.perk.items.d": "Imperial lacquer and imperial jade, for members only.",
+  "club.perk.coins": "Coins ×1.5",
+  "club.perk.coins.d": "50% more coins every game, to unlock cosmetics faster.",
+  "club.member": "Club member until {date}",
+  "club.memberShort": "Club member · until {date}",
+  "club.best": "−37%",
+  "club.yearly": "1 year",
+  "club.monthly": "1 month",
+  "club.priceYear": "€14.99 / year",
+  "club.priceMonth": "€1.99 / month",
+  "club.restore": "Restore my subscription",
+  "club.playOnly": "The subscription is available in the app installed from Google Play, as soon as the game is released on the Play Store.",
+  "club.manage": "Manage or cancel my subscription on Google Play",
+  "club.legal": "Auto-renewing subscription paid through Google Play. Cancel anytime in Google Play > Payments & subscriptions; it stays active until the end of the paid period. The game is fully playable without a subscription.",
+  "club.needAccount": "First create your online account (Online tab): the subscription is linked to it.",
+  "club.err.no_account": "No online account found. Create it first in the Online tab.",
+  "club.err.token_used": "This subscription is already linked to another game account.",
+  "club.err.expired": "This subscription is no longer active.",
+  "club.err.server": "Verification isn't possible right now. Try again later with “Restore my subscription”.",
+  "club.err.invalid_purchase": "Purchase not found on Google Play.",
+  "club.err.not_signed_in": "Can't reach your account. Open the Online tab and try again.",
+  "club.err.bad_request": "Purchase not recognised.",
+  "club.welcome": "Welcome to the Club!",
+  "club.welcomeText": "Your perks are active until {date}: style card, golden name, exclusive board and stones (in the Shop), coins ×1.5.",
+  "club.nothing": "No subscription found on this Google account.",
+  "club.restored": "Subscription restored!",
+  "line.club": "Master's Club bonus",
+  "board.imperial": "Imperial lacquer",
+  "stones.imperial": "Imperial jade",
+  "flag.region.af": "Africa",
+  "flag.region.am": "Americas",
+  "flag.region.oc": "Oceania",
+  "pw.show": "Show password",
+  "pw.short": "The password must be at least 8 characters.",
+  "pw.long": "Password too long (72 characters max).",
+  "pw.badLogin": "Wrong name or password.",
+  "pw.locked": "Too many attempts: sign-in blocked for 15 minutes. If you forgot your password, use “Forgot password?”.",
+  "pw.noPassword": "This account has no password yet. Use “Forgot password?” with your recovery code.",
+  "pw.badCurrent": "Current password is wrong.",
+  "pw.mismatch": "The two passwords don't match.",
+  "pw.new": "New password",
+  "pw.confirm": "Confirm password",
+  "pw.label": "Password",
+  "pw.current": "Current password",
+  "pw.rules": "At least 8 characters. Pick one you don't use anywhere else.",
+  "pw.login": "Sign in",
+  "pw.loginIntro": "Sign in with your name and password to get back your account, friends and progress.",
+  "pw.forgot": "Forgot password?",
+  "pw.forgotIntro": "Enter your name, your recovery code and choose a new password. Other phones signed in to this account will be signed out.",
+  "pw.resetGo": "Change password and sign in",
+  "pw.backLogin": "Back to sign in",
+  "pw.noCodeHelp": "No password and no code? Write to the game's support (address on the Google Play page) with your name.",
+  "pw.changed": "Password saved",
+  "pw.kickInfo": "Other phones signed in to your account will be signed out.",
+  "pw.change": "Change password",
+  "pw.add": "Add a password",
+  "pw.hasPassword": "🔒 Account protected by a password",
+  "pw.noPasswordYet": "⚠️ No password yet: add one to protect your account.",
+  "flag.plainOpt": "Same flag as the opponent: show theirs as plain stones",
+  "flag.plainHint": "The opponent appears in plain black or white, on your screen only. In a game, the ◐ button at the top right does the same.",
+  "flag.plainBtn": "Opponent as plain stones",
+  "flag.plainOn": "Opponent shown as plain stones",
+  "flag.plainOff": "Opponent shown with their flag"
 });
 </script>
 <script id="src-lang-es">
@@ -4007,7 +4819,121 @@ I18N.add('es', {
   "on.friendlyEnd": "Partida amistosa: tu clasificación no cambia.",
   "on.rematch": "REVANCHA",
   "line.friendly": "Partida amistosa",
-  "line.friendlyCap": "Recompensas amistosas: límite diario de {n} partidas alcanzado"
+  "line.friendlyCap": "Recompensas amistosas: límite diario de {n} partidas alcanzado",
+  "acc.moved": "Esta cuenta se recuperó en otro teléfono. Usa tu código para recuperarla aquí o crea una cuenta nueva.",
+  "acc.lost": "La sesión de tu cuenta ha caducado. Introduce tu nombre y tu código de recuperación para recuperarla.",
+  "acc.hasCode": "🔑 Cuenta protegida con código de recuperación",
+  "acc.noCode": "⚠️ Sin código, puedes perder tu cuenta (teléfono nuevo, datos borrados).",
+  "acc.newCode": "Nuevo código",
+  "acc.makeCode": "Crear mi código",
+  "acc.replaceWarn": "Un código nuevo reemplazará al anterior, que dejará de funcionar.",
+  "acc.haveAccount": "Ya tengo una cuenta",
+  "acc.recoverIntro": "Recupera tu cuenta, tus amigos y tu progreso con tu nombre y tu código de recuperación.",
+  "acc.recover": "Recuperar mi cuenta",
+  "acc.switchWarn": "Este teléfono ya usa la cuenta «{name}». Se desconectará (guarda su código si quieres volver).",
+  "acc.switch": "Cambiar de cuenta",
+  "acc.locked": "Demasiados intentos. Inténtalo dentro de una hora.",
+  "acc.badCode": "Nombre o código incorrecto.",
+  "acc.recovered": "¡Bienvenido de nuevo, {name}!",
+  "acc.newAccount": "Crear una cuenta nueva",
+  "acc.code": "Código de recuperación",
+  "acc.copy": "Copiar",
+  "acc.copied": "Código copiado",
+  "acc.codeHelp": "Apunta este código o haz una captura. Si olvidas tu contraseña, te permite elegir otra y recuperar tu cuenta, amigos y progreso. No lo compartas.",
+  "acc.firstTitle": "Tu código de recuperación",
+  "acc.codeTitle": "Nuevo código de recuperación",
+  "acc.noted": "Anotado",
+  "acc.restoreTitle": "¿Recuperar tu progreso?",
+  "acc.restoreText": "Tu cuenta tiene una copia: nivel {level}, {coins} monedas, {wins} victorias. Reemplazará el progreso de este teléfono.",
+  "acc.restore": "Recuperar",
+  "acc.restored": "¡Progreso recuperado!",
+  "label.flags": "Piedras bandera",
+  "flag.info": "Tus piedras: {me} · rival: {opp}. El anillo negro o blanco indica el color.",
+  "flag.classic": "piedras clásicas",
+  "flag.free": "Elige tu primera bandera: ¡es gratis! Las siguientes cuestan 400 monedas.",
+  "flag.region.eu": "Europa",
+  "flag.region.as": "Asia",
+  "flag.region.ca": "Caribe y Antillas",
+  "flag.mine": "Mis piedras",
+  "flag.opp": "Rival",
+  "flag.freeTag": "Gratis",
+  "flag.off": "Dejar de usar banderas",
+  "flag.useMine": "Para mis piedras",
+  "flag.useOpp": "Para el rival",
+  "flag.unsetOpp": "Quitar del rival",
+  "flag.oppHelp": "«Rival»: la bandera de las piedras de la IA o del rival. Si no eliges, tendrá piedras clásicas.",
+  "flag.freeText": "Tu primera bandera es gratis. Podrás comprar más con tus monedas.",
+  "flag.take": "Tomarla",
+  "club.name": "Club del Maestro",
+  "club.discover": "Descubre el Club del Maestro",
+  "club.perk.style": "Ficha de estilo",
+  "club.perk.style.d": "Tu estilo analizado y mostrado a tus rivales, sin revelar nunca tu estrategia.",
+  "club.perk.gold": "Nombre dorado ★",
+  "club.perk.gold.d": "Tu nombre en oro con una estrella, en la clasificación y las listas.",
+  "club.perk.items": "Tablero y piedras exclusivos",
+  "club.perk.items.d": "Laca imperial y jade imperial, solo para miembros.",
+  "club.perk.coins": "Monedas ×1,5",
+  "club.perk.coins.d": "50 % más de monedas en cada partida para desbloquear antes.",
+  "club.member": "Miembro del Club hasta el {date}",
+  "club.memberShort": "Miembro · hasta el {date}",
+  "club.best": "−37 %",
+  "club.yearly": "1 año",
+  "club.monthly": "1 mes",
+  "club.priceYear": "14,99 € / año",
+  "club.priceMonth": "1,99 € / mes",
+  "club.restore": "Restaurar mi suscripción",
+  "club.playOnly": "La suscripción está disponible en la app instalada desde Google Play, en cuanto el juego salga en Play Store.",
+  "club.manage": "Gestionar o cancelar mi suscripción en Google Play",
+  "club.legal": "Suscripción con renovación automática pagada mediante Google Play. Cancélala cuando quieras en Google Play > Pagos y suscripciones; sigue activa hasta el final del periodo pagado. El juego es totalmente jugable sin suscripción.",
+  "club.needAccount": "Primero crea tu cuenta en línea (pestaña En línea): la suscripción va vinculada a ella.",
+  "club.err.no_account": "No se encontró cuenta en línea. Créala primero en la pestaña En línea.",
+  "club.err.token_used": "Esta suscripción ya está vinculada a otra cuenta del juego.",
+  "club.err.expired": "Esta suscripción ya no está activa.",
+  "club.err.server": "No se puede verificar ahora. Inténtalo más tarde con «Restaurar mi suscripción».",
+  "club.err.invalid_purchase": "Compra no encontrada en Google Play.",
+  "club.err.not_signed_in": "No se puede acceder a tu cuenta. Abre la pestaña En línea y reinténtalo.",
+  "club.err.bad_request": "Compra no reconocida.",
+  "club.welcome": "¡Bienvenido al Club!",
+  "club.welcomeText": "Tus ventajas están activas hasta el {date}: ficha de estilo, nombre dorado, tablero y piedras exclusivos (en la Tienda), monedas ×1,5.",
+  "club.nothing": "No se encontró suscripción en esta cuenta de Google.",
+  "club.restored": "¡Suscripción restaurada!",
+  "line.club": "Bonus del Club",
+  "board.imperial": "Laca imperial",
+  "stones.imperial": "Jade imperial",
+  "flag.region.af": "África",
+  "flag.region.am": "Américas",
+  "flag.region.oc": "Oceanía",
+  "pw.show": "Mostrar contraseña",
+  "pw.short": "La contraseña debe tener al menos 8 caracteres.",
+  "pw.long": "Contraseña demasiado larga (máximo 72).",
+  "pw.badLogin": "Nombre o contraseña incorrectos.",
+  "pw.locked": "Demasiados intentos: acceso bloqueado 15 minutos. Si olvidaste tu contraseña, usa «¿Olvidaste tu contraseña?».",
+  "pw.noPassword": "Esta cuenta aún no tiene contraseña. Usa «¿Olvidaste tu contraseña?» con tu código de recuperación.",
+  "pw.badCurrent": "Contraseña actual incorrecta.",
+  "pw.mismatch": "Las dos contraseñas no coinciden.",
+  "pw.new": "Nueva contraseña",
+  "pw.confirm": "Confirma la contraseña",
+  "pw.label": "Contraseña",
+  "pw.current": "Contraseña actual",
+  "pw.rules": "Al menos 8 caracteres. Elige una que no uses en otro sitio.",
+  "pw.login": "Iniciar sesión",
+  "pw.loginIntro": "Inicia sesión con tu nombre y contraseña para recuperar tu cuenta, amigos y progreso.",
+  "pw.forgot": "¿Olvidaste tu contraseña?",
+  "pw.forgotIntro": "Introduce tu nombre, tu código de recuperación y elige una nueva contraseña. Los demás teléfonos conectados se desconectarán.",
+  "pw.resetGo": "Cambiar contraseña y entrar",
+  "pw.backLogin": "Volver a iniciar sesión",
+  "pw.noCodeHelp": "¿Sin contraseña ni código? Escribe al soporte del juego (dirección en la ficha de Google Play) con tu nombre.",
+  "pw.changed": "Contraseña guardada",
+  "pw.kickInfo": "Los demás teléfonos conectados a tu cuenta se desconectarán.",
+  "pw.change": "Cambiar contraseña",
+  "pw.add": "Añadir contraseña",
+  "pw.hasPassword": "🔒 Cuenta protegida con contraseña",
+  "pw.noPasswordYet": "⚠️ Aún sin contraseña: añade una para proteger tu cuenta.",
+  "flag.plainOpt": "Misma bandera que el rival: mostrar sus piedras lisas",
+  "flag.plainHint": "El rival aparece en negro o blanco liso, solo en tu pantalla. En partida, el botón ◐ arriba a la derecha hace lo mismo.",
+  "flag.plainBtn": "Rival con piedras lisas",
+  "flag.plainOn": "Rival mostrado con piedras lisas",
+  "flag.plainOff": "Rival mostrado con su bandera"
 });
 </script>
 <script id="src-lang-pt">
@@ -4327,7 +5253,121 @@ I18N.add('pt', {
   "on.friendlyEnd": "Partida amistosa: seu ranking não muda.",
   "on.rematch": "REVANCHE",
   "line.friendly": "Partida amistosa",
-  "line.friendlyCap": "Recompensas amistosas: limite diário de {n} partidas atingido"
+  "line.friendlyCap": "Recompensas amistosas: limite diário de {n} partidas atingido",
+  "acc.moved": "Esta conta foi recuperada em outro telefone. Use seu código para recuperá-la aqui ou crie uma nova conta.",
+  "acc.lost": "A sessão da sua conta expirou. Digite seu nome e seu código de recuperação para recuperá-la.",
+  "acc.hasCode": "🔑 Conta protegida por código de recuperação",
+  "acc.noCode": "⚠️ Sem código, sua conta pode ser perdida (novo telefone, dados apagados).",
+  "acc.newCode": "Novo código",
+  "acc.makeCode": "Criar meu código",
+  "acc.replaceWarn": "Um novo código substituirá o antigo, que deixará de funcionar.",
+  "acc.haveAccount": "Já tenho uma conta",
+  "acc.recoverIntro": "Recupere sua conta, amigos e progresso com seu nome e código de recuperação.",
+  "acc.recover": "Recuperar minha conta",
+  "acc.switchWarn": "Este telefone já usa a conta “{name}”. Ela será desconectada (guarde o código se quiser voltar).",
+  "acc.switch": "Trocar de conta",
+  "acc.locked": "Tentativas demais. Tente de novo em uma hora.",
+  "acc.badCode": "Nome ou código incorreto.",
+  "acc.recovered": "Bem-vindo de volta, {name}!",
+  "acc.newAccount": "Criar uma nova conta",
+  "acc.code": "Código de recuperação",
+  "acc.copy": "Copiar",
+  "acc.copied": "Código copiado",
+  "acc.codeHelp": "Anote este código ou tire um print. Se esquecer a senha, ele permite escolher outra e recuperar conta, amigos e progresso. Não o compartilhe.",
+  "acc.firstTitle": "Seu código de recuperação",
+  "acc.codeTitle": "Novo código de recuperação",
+  "acc.noted": "Anotado",
+  "acc.restoreTitle": "Recuperar seu progresso?",
+  "acc.restoreText": "Sua conta tem um backup: nível {level}, {coins} moedas, {wins} vitórias. Ele substituirá o progresso deste telefone.",
+  "acc.restore": "Recuperar",
+  "acc.restored": "Progresso recuperado!",
+  "label.flags": "Pedras de bandeira",
+  "flag.info": "Suas pedras: {me} · adversário: {opp}. O anel preto ou branco indica a cor.",
+  "flag.classic": "pedras clássicas",
+  "flag.free": "Escolha sua primeira bandeira: é grátis! As próximas custam 400 moedas.",
+  "flag.region.eu": "Europa",
+  "flag.region.as": "Ásia",
+  "flag.region.ca": "Caribe e Antilhas",
+  "flag.mine": "Minhas pedras",
+  "flag.opp": "Adversário",
+  "flag.freeTag": "Grátis",
+  "flag.off": "Parar de usar bandeiras",
+  "flag.useMine": "Para minhas pedras",
+  "flag.useOpp": "Para o adversário",
+  "flag.unsetOpp": "Remover do adversário",
+  "flag.oppHelp": "“Adversário”: a bandeira nas pedras da IA ou do adversário. Sem escolha, ele usa pedras clássicas.",
+  "flag.freeText": "Sua primeira bandeira é grátis. Você poderá comprar outras com suas moedas.",
+  "flag.take": "Pegar",
+  "club.name": "Clube do Mestre",
+  "club.discover": "Conheça o Clube do Mestre",
+  "club.perk.style": "Ficha de estilo",
+  "club.perk.style.d": "Seu estilo analisado e mostrado aos adversários, sem nunca revelar sua estratégia.",
+  "club.perk.gold": "Nome dourado ★",
+  "club.perk.gold.d": "Seu nome em dourado com estrela, no ranking e nas listas.",
+  "club.perk.items": "Tabuleiro e pedras exclusivos",
+  "club.perk.items.d": "Laca imperial e jade imperial, só para membros.",
+  "club.perk.coins": "Moedas ×1,5",
+  "club.perk.coins.d": "50% mais moedas a cada partida para desbloquear mais rápido.",
+  "club.member": "Membro do Clube até {date}",
+  "club.memberShort": "Membro · até {date}",
+  "club.best": "−37%",
+  "club.yearly": "1 ano",
+  "club.monthly": "1 mês",
+  "club.priceYear": "€ 14,99 / ano",
+  "club.priceMonth": "€ 1,99 / mês",
+  "club.restore": "Restaurar minha assinatura",
+  "club.playOnly": "A assinatura fica disponível no app instalado pelo Google Play, assim que o jogo sair na Play Store.",
+  "club.manage": "Gerenciar ou cancelar minha assinatura no Google Play",
+  "club.legal": "Assinatura com renovação automática paga pelo Google Play. Cancele quando quiser em Google Play > Pagamentos e assinaturas; ela continua ativa até o fim do período pago. O jogo é totalmente jogável sem assinatura.",
+  "club.needAccount": "Primeiro crie sua conta online (aba Online): a assinatura fica ligada a ela.",
+  "club.err.no_account": "Nenhuma conta online encontrada. Crie-a primeiro na aba Online.",
+  "club.err.token_used": "Esta assinatura já está ligada a outra conta do jogo.",
+  "club.err.expired": "Esta assinatura não está mais ativa.",
+  "club.err.server": "Não foi possível verificar agora. Tente mais tarde com “Restaurar minha assinatura”.",
+  "club.err.invalid_purchase": "Compra não encontrada no Google Play.",
+  "club.err.not_signed_in": "Não foi possível acessar sua conta. Abra a aba Online e tente de novo.",
+  "club.err.bad_request": "Compra não reconhecida.",
+  "club.welcome": "Bem-vindo ao Clube!",
+  "club.welcomeText": "Seus benefícios estão ativos até {date}: ficha de estilo, nome dourado, tabuleiro e pedras exclusivos (na Loja), moedas ×1,5.",
+  "club.nothing": "Nenhuma assinatura encontrada nesta conta Google.",
+  "club.restored": "Assinatura restaurada!",
+  "line.club": "Bônus do Clube",
+  "board.imperial": "Laca imperial",
+  "stones.imperial": "Jade imperial",
+  "flag.region.af": "África",
+  "flag.region.am": "Américas",
+  "flag.region.oc": "Oceania",
+  "pw.show": "Mostrar senha",
+  "pw.short": "A senha deve ter pelo menos 8 caracteres.",
+  "pw.long": "Senha longa demais (máximo 72).",
+  "pw.badLogin": "Nome ou senha incorretos.",
+  "pw.locked": "Tentativas demais: login bloqueado por 15 minutos. Se esqueceu a senha, use “Esqueceu a senha?”.",
+  "pw.noPassword": "Esta conta ainda não tem senha. Use “Esqueceu a senha?” com seu código de recuperação.",
+  "pw.badCurrent": "Senha atual incorreta.",
+  "pw.mismatch": "As duas senhas não coincidem.",
+  "pw.new": "Nova senha",
+  "pw.confirm": "Confirme a senha",
+  "pw.label": "Senha",
+  "pw.current": "Senha atual",
+  "pw.rules": "Pelo menos 8 caracteres. Escolha uma que não use em outro lugar.",
+  "pw.login": "Entrar",
+  "pw.loginIntro": "Entre com seu nome e senha para recuperar conta, amigos e progresso.",
+  "pw.forgot": "Esqueceu a senha?",
+  "pw.forgotIntro": "Digite seu nome, seu código de recuperação e escolha uma nova senha. Os outros telefones conectados serão desconectados.",
+  "pw.resetGo": "Trocar senha e entrar",
+  "pw.backLogin": "Voltar para entrar",
+  "pw.noCodeHelp": "Sem senha nem código? Escreva ao suporte do jogo (endereço na página do Google Play) com seu nome.",
+  "pw.changed": "Senha salva",
+  "pw.kickInfo": "Os outros telefones conectados à sua conta serão desconectados.",
+  "pw.change": "Trocar senha",
+  "pw.add": "Adicionar senha",
+  "pw.hasPassword": "🔒 Conta protegida por senha",
+  "pw.noPasswordYet": "⚠️ Ainda sem senha: adicione uma para proteger sua conta.",
+  "flag.plainOpt": "Mesma bandeira do adversário: mostrar as pedras dele lisas",
+  "flag.plainHint": "O adversário aparece em preto ou branco liso, só na sua tela. Na partida, o botão ◐ no canto superior direito faz o mesmo.",
+  "flag.plainBtn": "Adversário com pedras lisas",
+  "flag.plainOn": "Adversário mostrado com pedras lisas",
+  "flag.plainOff": "Adversário mostrado com a bandeira"
 });
 </script>
 <script id="src-lang-de">
@@ -4647,7 +5687,121 @@ I18N.add('de', {
   "on.friendlyEnd": "Freundschaftspartie: deine Wertung ändert sich nicht.",
   "on.rematch": "REVANCHE",
   "line.friendly": "Freundschaftspartie",
-  "line.friendlyCap": "Freundschaftsbelohnungen: Tageslimit von {n} Partien erreicht"
+  "line.friendlyCap": "Freundschaftsbelohnungen: Tageslimit von {n} Partien erreicht",
+  "acc.moved": "Dieses Konto wurde auf einem anderen Handy wiederhergestellt. Hol es mit deinem Code hierher zurück oder erstelle ein neues Konto.",
+  "acc.lost": "Die Sitzung deines Kontos ist abgelaufen. Gib Namen und Wiederherstellungscode ein, um es zurückzuholen.",
+  "acc.hasCode": "🔑 Konto durch Wiederherstellungscode geschützt",
+  "acc.noCode": "⚠️ Ohne Code kann dein Konto verloren gehen (neues Handy, gelöschte Daten).",
+  "acc.newCode": "Neuer Code",
+  "acc.makeCode": "Code erstellen",
+  "acc.replaceWarn": "Ein neuer Code ersetzt den alten, der dann nicht mehr funktioniert.",
+  "acc.haveAccount": "Ich habe schon ein Konto",
+  "acc.recoverIntro": "Hol dir Konto, Freunde und Fortschritt mit Namen und Wiederherstellungscode zurück.",
+  "acc.recover": "Konto wiederherstellen",
+  "acc.switchWarn": "Dieses Handy nutzt bereits das Konto „{name}“. Es wird abgemeldet (behalte seinen Code, falls du zurückwillst).",
+  "acc.switch": "Konto wechseln",
+  "acc.locked": "Zu viele Versuche. Versuche es in einer Stunde erneut.",
+  "acc.badCode": "Name oder Code falsch.",
+  "acc.recovered": "Willkommen zurück, {name}!",
+  "acc.newAccount": "Neues Konto erstellen",
+  "acc.code": "Wiederherstellungscode",
+  "acc.copy": "Kopieren",
+  "acc.copied": "Code kopiert",
+  "acc.codeHelp": "Schreib diesen Code auf oder mach einen Screenshot. Wenn du dein Passwort vergisst, kannst du damit ein neues wählen und Konto, Freunde und Fortschritt zurückholen. Gib ihn niemandem.",
+  "acc.firstTitle": "Dein Wiederherstellungscode",
+  "acc.codeTitle": "Neuer Wiederherstellungscode",
+  "acc.noted": "Notiert",
+  "acc.restoreTitle": "Fortschritt übernehmen?",
+  "acc.restoreText": "Dein Konto hat eine Sicherung: Stufe {level}, {coins} Münzen, {wins} Siege. Sie ersetzt den Fortschritt auf diesem Handy.",
+  "acc.restore": "Übernehmen",
+  "acc.restored": "Fortschritt wiederhergestellt!",
+  "label.flags": "Flaggensteine",
+  "flag.info": "Deine Steine: {me} · Gegner: {opp}. Der schwarze oder weiße Ring zeigt die Farbe.",
+  "flag.classic": "klassische Steine",
+  "flag.free": "Wähle deine erste Flagge: sie ist gratis! Weitere kosten 400 Münzen.",
+  "flag.region.eu": "Europa",
+  "flag.region.as": "Asien",
+  "flag.region.ca": "Karibik & Antillen",
+  "flag.mine": "Meine Steine",
+  "flag.opp": "Gegner",
+  "flag.freeTag": "Gratis",
+  "flag.off": "Flaggen nicht mehr verwenden",
+  "flag.useMine": "Für meine Steine",
+  "flag.useOpp": "Für den Gegner",
+  "flag.unsetOpp": "Beim Gegner entfernen",
+  "flag.oppHelp": "„Gegner“: die Flagge auf den Steinen der KI oder des Gegners. Ohne Wahl hat er klassische Steine.",
+  "flag.freeText": "Deine erste Flagge ist gratis. Weitere kannst du mit Münzen kaufen.",
+  "flag.take": "Nehmen",
+  "club.name": "Meisterclub",
+  "club.discover": "Den Meisterclub entdecken",
+  "club.perk.style": "Stilkarte",
+  "club.perk.style.d": "Dein Spielstil, analysiert und Gegnern gezeigt, ohne deine Strategie zu verraten.",
+  "club.perk.gold": "Goldener Name ★",
+  "club.perk.gold.d": "Dein Name in Gold mit Stern, in Rangliste und Spielerlisten.",
+  "club.perk.items": "Exklusives Brett und Steine",
+  "club.perk.items.d": "Kaiserlicher Lack und kaiserliche Jade, nur für Mitglieder.",
+  "club.perk.coins": "Münzen ×1,5",
+  "club.perk.coins.d": "50 % mehr Münzen pro Partie, um Kosmetik schneller freizuschalten.",
+  "club.member": "Clubmitglied bis {date}",
+  "club.memberShort": "Mitglied · bis {date}",
+  "club.best": "−37 %",
+  "club.yearly": "1 Jahr",
+  "club.monthly": "1 Monat",
+  "club.priceYear": "14,99 € / Jahr",
+  "club.priceMonth": "1,99 € / Monat",
+  "club.restore": "Abo wiederherstellen",
+  "club.playOnly": "Das Abo gibt es in der App aus Google Play, sobald das Spiel im Play Store erscheint.",
+  "club.manage": "Abo bei Google Play verwalten oder kündigen",
+  "club.legal": "Automatisch verlängertes Abo über Google Play. Jederzeit kündbar unter Google Play > Zahlungen & Abos; aktiv bis zum Ende des bezahlten Zeitraums. Das Spiel ist ohne Abo voll spielbar.",
+  "club.needAccount": "Erstelle zuerst dein Online-Konto (Tab Online): das Abo ist daran gebunden.",
+  "club.err.no_account": "Kein Online-Konto gefunden. Erstelle es zuerst im Tab Online.",
+  "club.err.token_used": "Dieses Abo ist bereits mit einem anderen Spielkonto verbunden.",
+  "club.err.expired": "Dieses Abo ist nicht mehr aktiv.",
+  "club.err.server": "Überprüfung gerade nicht möglich. Versuche es später mit „Abo wiederherstellen“.",
+  "club.err.invalid_purchase": "Kauf bei Google Play nicht gefunden.",
+  "club.err.not_signed_in": "Konto nicht erreichbar. Öffne den Tab Online und versuche es erneut.",
+  "club.err.bad_request": "Kauf nicht erkannt.",
+  "club.welcome": "Willkommen im Club!",
+  "club.welcomeText": "Deine Vorteile sind bis {date} aktiv: Stilkarte, goldener Name, exklusives Brett und Steine (im Shop), Münzen ×1,5.",
+  "club.nothing": "Kein Abo in diesem Google-Konto gefunden.",
+  "club.restored": "Abo wiederhergestellt!",
+  "line.club": "Meisterclub-Bonus",
+  "board.imperial": "Kaiserlicher Lack",
+  "stones.imperial": "Kaiserliche Jade",
+  "flag.region.af": "Afrika",
+  "flag.region.am": "Amerika",
+  "flag.region.oc": "Ozeanien",
+  "pw.show": "Passwort anzeigen",
+  "pw.short": "Das Passwort muss mindestens 8 Zeichen haben.",
+  "pw.long": "Passwort zu lang (max. 72 Zeichen).",
+  "pw.badLogin": "Name oder Passwort falsch.",
+  "pw.locked": "Zu viele Versuche: Anmeldung 15 Minuten gesperrt. Passwort vergessen? Nutze „Passwort vergessen?“.",
+  "pw.noPassword": "Dieses Konto hat noch kein Passwort. Nutze „Passwort vergessen?“ mit deinem Wiederherstellungscode.",
+  "pw.badCurrent": "Aktuelles Passwort falsch.",
+  "pw.mismatch": "Die beiden Passwörter stimmen nicht überein.",
+  "pw.new": "Neues Passwort",
+  "pw.confirm": "Passwort bestätigen",
+  "pw.label": "Passwort",
+  "pw.current": "Aktuelles Passwort",
+  "pw.rules": "Mindestens 8 Zeichen. Wähle eines, das du nirgendwo sonst nutzt.",
+  "pw.login": "Anmelden",
+  "pw.loginIntro": "Melde dich mit Namen und Passwort an, um Konto, Freunde und Fortschritt zurückzuholen.",
+  "pw.forgot": "Passwort vergessen?",
+  "pw.forgotIntro": "Gib Namen und Wiederherstellungscode ein und wähle ein neues Passwort. Andere angemeldete Handys werden abgemeldet.",
+  "pw.resetGo": "Passwort ändern und anmelden",
+  "pw.backLogin": "Zurück zur Anmeldung",
+  "pw.noCodeHelp": "Kein Passwort und kein Code? Schreib dem Support (Adresse auf der Google-Play-Seite) mit deinem Namen.",
+  "pw.changed": "Passwort gespeichert",
+  "pw.kickInfo": "Andere angemeldete Handys werden abgemeldet.",
+  "pw.change": "Passwort ändern",
+  "pw.add": "Passwort hinzufügen",
+  "pw.hasPassword": "🔒 Konto durch Passwort geschützt",
+  "pw.noPasswordYet": "⚠️ Noch kein Passwort: füge eins hinzu, um dein Konto zu schützen.",
+  "flag.plainOpt": "Gleiche Flagge wie der Gegner: seine Steine einfarbig zeigen",
+  "flag.plainHint": "Der Gegner erscheint einfarbig schwarz oder weiß, nur auf deinem Bildschirm. In der Partie macht der Knopf ◐ oben rechts dasselbe.",
+  "flag.plainBtn": "Gegner einfarbig",
+  "flag.plainOn": "Gegner wird einfarbig angezeigt",
+  "flag.plainOff": "Gegner wird mit Flagge angezeigt"
 });
 </script>
 <script id="src-lang-ja">
@@ -4967,7 +6121,121 @@ I18N.add('ja', {
   "on.friendlyEnd": "フレンド戦：ランキングは変わりません。",
   "on.rematch": "リベンジ",
   "line.friendly": "フレンド戦",
-  "line.friendlyCap": "フレンド戦の報酬：1日{n}局の上限に達しました"
+  "line.friendlyCap": "フレンド戦の報酬：1日{n}局の上限に達しました",
+  "acc.moved": "このアカウントは別の端末で復元されました。コードを使ってこちらに戻すか、新しいアカウントを作成してください。",
+  "acc.lost": "アカウントの接続が切れました。名前と復元コードを入力して取り戻してください。",
+  "acc.hasCode": "🔑 復元コードで保護されています",
+  "acc.noCode": "⚠️ コードがないと、機種変更やデータ削除でアカウントを失う可能性があります。",
+  "acc.newCode": "新しいコード",
+  "acc.makeCode": "コードを作成",
+  "acc.replaceWarn": "新しいコードを作ると、古いコードは使えなくなります。",
+  "acc.haveAccount": "すでにアカウントがあります",
+  "acc.recoverIntro": "名前と復元コードで、アカウント・フレンド・進行状況を取り戻せます。",
+  "acc.recover": "アカウントを復元",
+  "acc.switchWarn": "この端末はすでに「{name}」を使用しています。ログアウトされます（戻る場合はそのコードを保管してください）。",
+  "acc.switch": "アカウントを切り替える",
+  "acc.locked": "試行回数が多すぎます。1時間後にもう一度お試しください。",
+  "acc.badCode": "名前またはコードが正しくありません。",
+  "acc.recovered": "おかえりなさい、{name}さん！",
+  "acc.newAccount": "新しいアカウントを作成",
+  "acc.code": "復元コード",
+  "acc.copy": "コピー",
+  "acc.copied": "コピーしました",
+  "acc.codeHelp": "このコードを書き留めるかスクリーンショットを撮ってください。パスワードを忘れたとき、新しいパスワードを設定してアカウント・フレンド・進行状況を取り戻せます。誰にも教えないでください。",
+  "acc.firstTitle": "あなたの復元コード",
+  "acc.codeTitle": "新しい復元コード",
+  "acc.noted": "メモしました",
+  "acc.restoreTitle": "進行状況を復元しますか？",
+  "acc.restoreText": "バックアップがあります：レベル{level}、コイン{coins}、{wins}勝。この端末の進行状況は置き換えられます。",
+  "acc.restore": "復元する",
+  "acc.restored": "進行状況を復元しました！",
+  "label.flags": "国旗の石",
+  "flag.info": "自分：{me}・相手：{opp}。黒または白の縁で色がわかります。",
+  "flag.classic": "通常の石",
+  "flag.free": "最初の国旗は無料！2つ目からは400コインです。",
+  "flag.region.eu": "ヨーロッパ",
+  "flag.region.as": "アジア",
+  "flag.region.ca": "カリブ",
+  "flag.mine": "自分の石",
+  "flag.opp": "相手",
+  "flag.freeTag": "無料",
+  "flag.off": "国旗の石を使わない",
+  "flag.useMine": "自分の石に",
+  "flag.useOpp": "相手の石に",
+  "flag.unsetOpp": "相手の石から外す",
+  "flag.oppHelp": "「相手」：AIや相手の石に表示する国旗。未選択なら通常の石になります。",
+  "flag.freeText": "最初の国旗は無料です。ほかの国旗はコインで購入できます。",
+  "flag.take": "受け取る",
+  "club.name": "マスタークラブ",
+  "club.discover": "マスタークラブを見る",
+  "club.perk.style": "スタイルカード",
+  "club.perk.style.d": "あなたの棋風を分析して相手に表示。戦略は決して明かしません。",
+  "club.perk.gold": "金色の名前 ★",
+  "club.perk.gold.d": "ランキングやプレイヤー一覧で、名前が金色＋星に。",
+  "club.perk.items": "限定の盤と石",
+  "club.perk.items.d": "会員限定の「皇室の漆」と「皇室の翡翠」。",
+  "club.perk.coins": "コイン×1.5",
+  "club.perk.coins.d": "毎局コイン50%増し。見た目アイテムを早く解放できます。",
+  "club.member": "{date}まで会員",
+  "club.memberShort": "会員・{date}まで",
+  "club.best": "37%お得",
+  "club.yearly": "1年",
+  "club.monthly": "1か月",
+  "club.priceYear": "14.99ユーロ / 年",
+  "club.priceMonth": "1.99ユーロ / 月",
+  "club.restore": "購読を復元",
+  "club.playOnly": "購読はGoogle Playからインストールしたアプリで利用できます（Playストア公開後）。",
+  "club.manage": "Google Playで購読を管理・解約",
+  "club.legal": "Google Playで支払う自動更新の購読です。Google Play＞お支払いと定期購入からいつでも解約でき、支払済み期間の終了まで有効です。購読なしでもすべて遊べます。",
+  "club.needAccount": "まずオンラインアカウントを作成してください（オンラインタブ）。購読はそこに紐づきます。",
+  "club.err.no_account": "オンラインアカウントがありません。先にオンラインタブで作成してください。",
+  "club.err.token_used": "この購読はすでに別のゲームアカウントに紐づいています。",
+  "club.err.expired": "この購読は有効ではありません。",
+  "club.err.server": "現在確認できません。後で「購読を復元」からお試しください。",
+  "club.err.invalid_purchase": "Google Playで購入が見つかりません。",
+  "club.err.not_signed_in": "アカウントに接続できません。オンラインタブを開いて再試行してください。",
+  "club.err.bad_request": "購入を認識できません。",
+  "club.welcome": "クラブへようこそ！",
+  "club.welcomeText": "{date}まで特典が有効です：スタイルカード、金色の名前、限定の盤と石（ショップ）、コイン×1.5。",
+  "club.nothing": "このGoogleアカウントに購読はありません。",
+  "club.restored": "購読を復元しました！",
+  "line.club": "マスタークラブ特典",
+  "board.imperial": "皇室の漆",
+  "stones.imperial": "皇室の翡翠",
+  "flag.region.af": "アフリカ",
+  "flag.region.am": "アメリカ大陸",
+  "flag.region.oc": "オセアニア",
+  "pw.show": "パスワードを表示",
+  "pw.short": "パスワードは8文字以上にしてください。",
+  "pw.long": "パスワードが長すぎます（最大72文字）。",
+  "pw.badLogin": "名前またはパスワードが正しくありません。",
+  "pw.locked": "試行回数が多すぎます。15分間ログインできません。パスワードを忘れた場合は「パスワードを忘れた？」へ。",
+  "pw.noPassword": "このアカウントにはまだパスワードがありません。復元コードで「パスワードを忘れた？」を使ってください。",
+  "pw.badCurrent": "現在のパスワードが正しくありません。",
+  "pw.mismatch": "2つのパスワードが一致しません。",
+  "pw.new": "新しいパスワード",
+  "pw.confirm": "パスワードを再入力",
+  "pw.label": "パスワード",
+  "pw.current": "現在のパスワード",
+  "pw.rules": "8文字以上。ほかで使っていないものにしてください。",
+  "pw.login": "ログイン",
+  "pw.loginIntro": "名前とパスワードでログインして、アカウント・フレンド・進行状況を取り戻しましょう。",
+  "pw.forgot": "パスワードを忘れた？",
+  "pw.forgotIntro": "名前と復元コードを入力し、新しいパスワードを決めてください。このアカウントにログイン中のほかの端末はログアウトされます。",
+  "pw.resetGo": "パスワードを変更してログイン",
+  "pw.backLogin": "ログインに戻る",
+  "pw.noCodeHelp": "パスワードもコードもない場合は、名前を添えてサポート（Google Playページに記載）へ連絡してください。",
+  "pw.changed": "パスワードを保存しました",
+  "pw.kickInfo": "ほかの端末はログアウトされます。",
+  "pw.change": "パスワードを変更",
+  "pw.add": "パスワードを設定",
+  "pw.hasPassword": "🔒 パスワードで保護されています",
+  "pw.noPasswordYet": "⚠️ パスワード未設定：アカウントを守るために設定してください。",
+  "flag.plainOpt": "相手と同じ国旗のとき：相手の石を無地で表示",
+  "flag.plainHint": "相手は黒または白の無地で表示されます（自分の画面のみ）。対局中は右上の◐ボタンでも切り替えられます。",
+  "flag.plainBtn": "相手を無地の石で表示",
+  "flag.plainOn": "相手を無地で表示中",
+  "flag.plainOff": "相手を国旗で表示中"
 });
 </script>
 <script id="src-lang-zh">
@@ -5287,7 +6555,121 @@ I18N.add('zh', {
   "on.friendlyEnd": "友谊赛：你的排名不变。",
   "on.rematch": "再战",
   "line.friendly": "友谊赛",
-  "line.friendlyCap": "友谊赛奖励：已达每日{n}局上限"
+  "line.friendlyCap": "友谊赛奖励：已达每日{n}局上限",
+  "acc.moved": "此账号已在另一部手机上恢复。使用恢复码将其转回此设备，或创建新账号。",
+  "acc.lost": "账号连接已过期。输入昵称和恢复码即可找回。",
+  "acc.hasCode": "🔑 账号已受恢复码保护",
+  "acc.noCode": "⚠️ 没有恢复码，换手机或清除数据后账号可能丢失。",
+  "acc.newCode": "新的恢复码",
+  "acc.makeCode": "生成恢复码",
+  "acc.replaceWarn": "新恢复码将替换旧码，旧码将失效。",
+  "acc.haveAccount": "我已有账号",
+  "acc.recoverIntro": "使用昵称和恢复码找回账号、好友和进度。",
+  "acc.recover": "找回账号",
+  "acc.switchWarn": "此手机已在使用账号“{name}”，它将被登出（如需切回，请保留其恢复码）。",
+  "acc.switch": "切换账号",
+  "acc.locked": "尝试次数过多，请一小时后再试。",
+  "acc.badCode": "昵称或恢复码错误。",
+  "acc.recovered": "欢迎回来，{name}！",
+  "acc.newAccount": "创建新账号",
+  "acc.code": "恢复码",
+  "acc.copy": "复制",
+  "acc.copied": "已复制",
+  "acc.codeHelp": "请抄下此码或截图保存。忘记密码时，可用它设置新密码并找回账号、好友和进度。请勿告诉他人。",
+  "acc.firstTitle": "你的恢复码",
+  "acc.codeTitle": "新的恢复码",
+  "acc.noted": "已记下",
+  "acc.restoreTitle": "恢复你的进度？",
+  "acc.restoreText": "账号有备份：等级{level}，{coins}金币，{wins}胜。将替换此手机上的进度。",
+  "acc.restore": "恢复",
+  "acc.restored": "进度已恢复！",
+  "label.flags": "国旗棋子",
+  "flag.info": "我的棋子：{me} · 对手：{opp}。黑色或白色外圈表示颜色。",
+  "flag.classic": "经典棋子",
+  "flag.free": "第一面国旗免费！之后每面400金币。",
+  "flag.region.eu": "欧洲",
+  "flag.region.as": "亚洲",
+  "flag.region.ca": "加勒比",
+  "flag.mine": "我的棋子",
+  "flag.opp": "对手",
+  "flag.freeTag": "免费",
+  "flag.off": "不再使用国旗棋子",
+  "flag.useMine": "用于我的棋子",
+  "flag.useOpp": "用于对手",
+  "flag.unsetOpp": "从对手移除",
+  "flag.oppHelp": "“对手”：显示在AI或对手棋子上的国旗。未选择时使用经典棋子。",
+  "flag.freeText": "第一面国旗免费，之后可用金币购买更多。",
+  "flag.take": "领取",
+  "club.name": "大师俱乐部",
+  "club.discover": "了解大师俱乐部",
+  "club.perk.style": "风格卡",
+  "club.perk.style.d": "分析你的棋风并展示给对手，绝不泄露策略。",
+  "club.perk.gold": "金色昵称 ★",
+  "club.perk.gold.d": "在排行榜和玩家列表中显示金色昵称和星标。",
+  "club.perk.items": "专属棋盘和棋子",
+  "club.perk.items.d": "会员专属：皇家漆器棋盘与皇家翡翠棋子。",
+  "club.perk.coins": "金币×1.5",
+  "club.perk.coins.d": "每局多得50%金币，更快解锁外观。",
+  "club.member": "会员有效期至{date}",
+  "club.memberShort": "会员 · 至{date}",
+  "club.best": "省37%",
+  "club.yearly": "1年",
+  "club.monthly": "1个月",
+  "club.priceYear": "14.99欧元 / 年",
+  "club.priceMonth": "1.99欧元 / 月",
+  "club.restore": "恢复订阅",
+  "club.playOnly": "订阅需在从Google Play安装的应用中购买，游戏上架后即可使用。",
+  "club.manage": "在Google Play管理或取消订阅",
+  "club.legal": "通过Google Play付费的自动续订。可随时在Google Play >“付款和订阅”中取消，有效期持续到已付周期结束。不订阅也能完整游玩。",
+  "club.needAccount": "请先创建在线账号（在线标签），订阅将绑定到该账号。",
+  "club.err.no_account": "未找到在线账号，请先在在线标签中创建。",
+  "club.err.token_used": "该订阅已绑定到另一个游戏账号。",
+  "club.err.expired": "该订阅已失效。",
+  "club.err.server": "暂时无法验证，请稍后通过“恢复订阅”重试。",
+  "club.err.invalid_purchase": "在Google Play中找不到该购买。",
+  "club.err.not_signed_in": "无法连接账号，请打开在线标签后重试。",
+  "club.err.bad_request": "无法识别该购买。",
+  "club.welcome": "欢迎加入俱乐部！",
+  "club.welcomeText": "特权有效期至{date}：风格卡、金色昵称、专属棋盘与棋子（商店中）、金币×1.5。",
+  "club.nothing": "此Google账号下没有订阅。",
+  "club.restored": "订阅已恢复！",
+  "line.club": "大师俱乐部加成",
+  "board.imperial": "皇家漆器",
+  "stones.imperial": "皇家翡翠",
+  "flag.region.af": "非洲",
+  "flag.region.am": "美洲",
+  "flag.region.oc": "大洋洲",
+  "pw.show": "显示密码",
+  "pw.short": "密码至少需要8个字符。",
+  "pw.long": "密码过长（最多72个字符）。",
+  "pw.badLogin": "昵称或密码错误。",
+  "pw.locked": "尝试次数过多，登录已锁定15分钟。忘记密码请使用“忘记密码？”。",
+  "pw.noPassword": "此账号尚未设置密码。请用恢复码通过“忘记密码？”设置。",
+  "pw.badCurrent": "当前密码错误。",
+  "pw.mismatch": "两次输入的密码不一致。",
+  "pw.new": "新密码",
+  "pw.confirm": "确认密码",
+  "pw.label": "密码",
+  "pw.current": "当前密码",
+  "pw.rules": "至少8个字符，请勿与其他网站相同。",
+  "pw.login": "登录",
+  "pw.loginIntro": "使用昵称和密码登录，找回账号、好友和进度。",
+  "pw.forgot": "忘记密码？",
+  "pw.forgotIntro": "输入昵称和恢复码，并设置新密码。登录此账号的其他手机将被登出。",
+  "pw.resetGo": "修改密码并登录",
+  "pw.backLogin": "返回登录",
+  "pw.noCodeHelp": "密码和恢复码都没有了？请带上昵称联系游戏客服（地址见Google Play页面）。",
+  "pw.changed": "密码已保存",
+  "pw.kickInfo": "其他已登录的手机将被登出。",
+  "pw.change": "修改密码",
+  "pw.add": "设置密码",
+  "pw.hasPassword": "🔒 账号已设置密码",
+  "pw.noPasswordYet": "⚠️ 尚未设置密码：请设置以保护账号。",
+  "flag.plainOpt": "与对手国旗相同时：对手显示为纯色棋子",
+  "flag.plainHint": "对手将显示为纯黑或纯白，仅在你的屏幕上。对局中右上角的◐按钮也可切换。",
+  "flag.plainBtn": "对手显示为纯色",
+  "flag.plainOn": "对手已显示为纯色",
+  "flag.plainOff": "对手显示国旗"
 });
 </script>
 <script id="src-lang-ko">
@@ -5607,7 +6989,121 @@ I18N.add('ko', {
   "on.friendlyEnd": "친선전: 랭킹은 바뀌지 않습니다.",
   "on.rematch": "재대결",
   "line.friendly": "친선전",
-  "line.friendlyCap": "친선전 보상: 하루 {n}판 한도에 도달했습니다"
+  "line.friendlyCap": "친선전 보상: 하루 {n}판 한도에 도달했습니다",
+  "acc.moved": "이 계정은 다른 휴대폰에서 복구되었습니다. 코드로 이 기기로 되찾거나 새 계정을 만드세요.",
+  "acc.lost": "계정 연결이 만료되었습니다. 이름과 복구 코드를 입력해 되찾으세요.",
+  "acc.hasCode": "🔑 복구 코드로 보호된 계정",
+  "acc.noCode": "⚠️ 코드가 없으면 기기 변경이나 데이터 삭제 시 계정을 잃을 수 있습니다.",
+  "acc.newCode": "새 코드",
+  "acc.makeCode": "코드 만들기",
+  "acc.replaceWarn": "새 코드를 만들면 이전 코드는 더 이상 작동하지 않습니다.",
+  "acc.haveAccount": "이미 계정이 있어요",
+  "acc.recoverIntro": "이름과 복구 코드로 계정, 친구, 진행 상황을 되찾으세요.",
+  "acc.recover": "계정 복구",
+  "acc.switchWarn": "이 휴대폰은 이미 ‘{name}’ 계정을 사용 중입니다. 로그아웃됩니다(돌아오려면 그 코드를 보관하세요).",
+  "acc.switch": "계정 전환",
+  "acc.locked": "시도 횟수가 너무 많습니다. 1시간 후 다시 시도하세요.",
+  "acc.badCode": "이름 또는 코드가 올바르지 않습니다.",
+  "acc.recovered": "다시 오신 걸 환영해요, {name} 님!",
+  "acc.newAccount": "새 계정 만들기",
+  "acc.code": "복구 코드",
+  "acc.copy": "복사",
+  "acc.copied": "복사됨",
+  "acc.codeHelp": "이 코드를 적어 두거나 화면을 캡처하세요. 비밀번호를 잊었을 때 새 비밀번호를 정하고 계정, 친구, 진행 상황을 되찾을 수 있습니다. 누구에게도 알려주지 마세요.",
+  "acc.firstTitle": "내 복구 코드",
+  "acc.codeTitle": "새 복구 코드",
+  "acc.noted": "기록했어요",
+  "acc.restoreTitle": "진행 상황을 복원할까요?",
+  "acc.restoreText": "백업이 있습니다: 레벨 {level}, 코인 {coins}, {wins}승. 이 휴대폰의 진행 상황을 대체합니다.",
+  "acc.restore": "복원",
+  "acc.restored": "진행 상황이 복원되었습니다!",
+  "label.flags": "국기 돌",
+  "flag.info": "내 돌: {me} · 상대: {opp}. 검은색 또는 흰색 테두리로 색을 구분합니다.",
+  "flag.classic": "기본 돌",
+  "flag.free": "첫 국기는 무료! 이후는 400코인입니다.",
+  "flag.region.eu": "유럽",
+  "flag.region.as": "아시아",
+  "flag.region.ca": "카리브",
+  "flag.mine": "내 돌",
+  "flag.opp": "상대",
+  "flag.freeTag": "무료",
+  "flag.off": "국기 돌 사용 안 함",
+  "flag.useMine": "내 돌로 사용",
+  "flag.useOpp": "상대 돌로 사용",
+  "flag.unsetOpp": "상대 돌에서 해제",
+  "flag.oppHelp": "‘상대’: AI나 상대 돌에 표시할 국기입니다. 선택하지 않으면 기본 돌입니다.",
+  "flag.freeText": "첫 국기는 무료입니다. 다른 국기는 코인으로 살 수 있어요.",
+  "flag.take": "받기",
+  "club.name": "마스터 클럽",
+  "club.discover": "마스터 클럽 알아보기",
+  "club.perk.style": "스타일 카드",
+  "club.perk.style.d": "플레이 스타일을 분석해 상대에게 보여 줍니다. 전략은 절대 공개하지 않아요.",
+  "club.perk.gold": "황금 이름 ★",
+  "club.perk.gold.d": "순위표와 플레이어 목록에서 이름이 금색과 별로 표시됩니다.",
+  "club.perk.items": "전용 바둑판과 돌",
+  "club.perk.items.d": "회원 전용 ‘황실 칠기’와 ‘황실 옥’.",
+  "club.perk.coins": "코인 ×1.5",
+  "club.perk.coins.d": "매 대국 코인 50% 추가로 꾸미기 아이템을 더 빨리 해제하세요.",
+  "club.member": "{date}까지 회원",
+  "club.memberShort": "회원 · {date}까지",
+  "club.best": "37% 할인",
+  "club.yearly": "1년",
+  "club.monthly": "1개월",
+  "club.priceYear": "14.99유로 / 년",
+  "club.priceMonth": "1.99유로 / 월",
+  "club.restore": "구독 복원",
+  "club.playOnly": "구독은 Google Play에서 설치한 앱에서 가능하며, 게임 출시 후 이용할 수 있습니다.",
+  "club.manage": "Google Play에서 구독 관리 또는 해지",
+  "club.legal": "Google Play로 결제되는 자동 갱신 구독입니다. Google Play > 결제 및 정기 결제에서 언제든 해지할 수 있으며, 결제한 기간이 끝날 때까지 유지됩니다. 구독 없이도 게임 전체를 즐길 수 있습니다.",
+  "club.needAccount": "먼저 온라인 계정을 만드세요(온라인 탭). 구독은 계정에 연결됩니다.",
+  "club.err.no_account": "온라인 계정이 없습니다. 먼저 온라인 탭에서 만드세요.",
+  "club.err.token_used": "이 구독은 이미 다른 게임 계정에 연결되어 있습니다.",
+  "club.err.expired": "이 구독은 더 이상 활성 상태가 아닙니다.",
+  "club.err.server": "지금은 확인할 수 없습니다. 나중에 ‘구독 복원’으로 다시 시도하세요.",
+  "club.err.invalid_purchase": "Google Play에서 구매 내역을 찾을 수 없습니다.",
+  "club.err.not_signed_in": "계정에 연결할 수 없습니다. 온라인 탭을 연 뒤 다시 시도하세요.",
+  "club.err.bad_request": "구매를 인식할 수 없습니다.",
+  "club.welcome": "클럽에 오신 걸 환영해요!",
+  "club.welcomeText": "{date}까지 혜택이 적용됩니다: 스타일 카드, 황금 이름, 전용 바둑판과 돌(상점), 코인 ×1.5.",
+  "club.nothing": "이 Google 계정에서 구독을 찾을 수 없습니다.",
+  "club.restored": "구독이 복원되었습니다!",
+  "line.club": "마스터 클럽 보너스",
+  "board.imperial": "황실 칠기",
+  "stones.imperial": "황실 옥",
+  "flag.region.af": "아프리카",
+  "flag.region.am": "아메리카",
+  "flag.region.oc": "오세아니아",
+  "pw.show": "비밀번호 보기",
+  "pw.short": "비밀번호는 8자 이상이어야 합니다.",
+  "pw.long": "비밀번호가 너무 깁니다(최대 72자).",
+  "pw.badLogin": "이름 또는 비밀번호가 올바르지 않습니다.",
+  "pw.locked": "시도 횟수가 너무 많아 15분간 로그인이 잠깁니다. 비밀번호를 잊었다면 ‘비밀번호를 잊으셨나요?’를 이용하세요.",
+  "pw.noPassword": "이 계정에는 아직 비밀번호가 없습니다. 복구 코드로 ‘비밀번호를 잊으셨나요?’를 이용하세요.",
+  "pw.badCurrent": "현재 비밀번호가 올바르지 않습니다.",
+  "pw.mismatch": "두 비밀번호가 일치하지 않습니다.",
+  "pw.new": "새 비밀번호",
+  "pw.confirm": "비밀번호 확인",
+  "pw.label": "비밀번호",
+  "pw.current": "현재 비밀번호",
+  "pw.rules": "8자 이상. 다른 곳에서 쓰지 않는 비밀번호를 고르세요.",
+  "pw.login": "로그인",
+  "pw.loginIntro": "이름과 비밀번호로 로그인해 계정, 친구, 진행 상황을 되찾으세요.",
+  "pw.forgot": "비밀번호를 잊으셨나요?",
+  "pw.forgotIntro": "이름과 복구 코드를 입력하고 새 비밀번호를 정하세요. 이 계정에 로그인된 다른 휴대폰은 로그아웃됩니다.",
+  "pw.resetGo": "비밀번호 변경 후 로그인",
+  "pw.backLogin": "로그인으로 돌아가기",
+  "pw.noCodeHelp": "비밀번호도 코드도 없나요? 이름과 함께 게임 고객지원(Google Play 페이지에 주소 있음)으로 연락하세요.",
+  "pw.changed": "비밀번호가 저장되었습니다",
+  "pw.kickInfo": "다른 휴대폰은 로그아웃됩니다.",
+  "pw.change": "비밀번호 변경",
+  "pw.add": "비밀번호 추가",
+  "pw.hasPassword": "🔒 비밀번호로 보호된 계정",
+  "pw.noPasswordYet": "⚠️ 아직 비밀번호가 없습니다. 계정을 보호하려면 추가하세요.",
+  "flag.plainOpt": "상대와 같은 국기일 때: 상대 돌을 단색으로 표시",
+  "flag.plainHint": "상대가 단색 흑 또는 백으로 보입니다(내 화면에서만). 대국 중에는 오른쪽 위 ◐ 버튼으로도 바꿀 수 있어요.",
+  "flag.plainBtn": "상대를 단색 돌로",
+  "flag.plainOn": "상대를 단색으로 표시합니다",
+  "flag.plainOff": "상대를 국기로 표시합니다"
 });
 </script>
 <script id="src-lang-vi">
@@ -5927,7 +7423,121 @@ I18N.add('vi', {
   "on.friendlyEnd": "Ván giao hữu: thứ hạng của bạn không đổi.",
   "on.rematch": "TÁI ĐẤU",
   "line.friendly": "Ván giao hữu",
-  "line.friendlyCap": "Thưởng giao hữu: đã đạt giới hạn {n} ván mỗi ngày"
+  "line.friendlyCap": "Thưởng giao hữu: đã đạt giới hạn {n} ván mỗi ngày",
+  "acc.moved": "Tài khoản này đã được khôi phục trên điện thoại khác. Dùng mã của bạn để lấy lại tại đây, hoặc tạo tài khoản mới.",
+  "acc.lost": "Phiên đăng nhập đã hết hạn. Nhập tên và mã khôi phục để lấy lại tài khoản.",
+  "acc.hasCode": "🔑 Tài khoản đã được bảo vệ bằng mã khôi phục",
+  "acc.noCode": "⚠️ Không có mã, bạn có thể mất tài khoản (đổi điện thoại, xóa dữ liệu).",
+  "acc.newCode": "Mã mới",
+  "acc.makeCode": "Tạo mã",
+  "acc.replaceWarn": "Mã mới sẽ thay thế mã cũ, mã cũ sẽ không còn dùng được.",
+  "acc.haveAccount": "Tôi đã có tài khoản",
+  "acc.recoverIntro": "Lấy lại tài khoản, bạn bè và tiến trình bằng tên và mã khôi phục.",
+  "acc.recover": "Khôi phục tài khoản",
+  "acc.switchWarn": "Điện thoại này đang dùng tài khoản “{name}”. Tài khoản đó sẽ bị đăng xuất (giữ mã của nó nếu muốn quay lại).",
+  "acc.switch": "Đổi tài khoản",
+  "acc.locked": "Quá nhiều lần thử. Hãy thử lại sau một giờ.",
+  "acc.badCode": "Tên hoặc mã không đúng.",
+  "acc.recovered": "Chào mừng trở lại, {name}!",
+  "acc.newAccount": "Tạo tài khoản mới",
+  "acc.code": "Mã khôi phục",
+  "acc.copy": "Sao chép",
+  "acc.copied": "Đã sao chép",
+  "acc.codeHelp": "Hãy ghi lại mã này hoặc chụp màn hình. Nếu quên mật khẩu, mã giúp bạn đặt mật khẩu mới và lấy lại tài khoản, bạn bè, tiến trình. Đừng chia sẻ cho ai.",
+  "acc.firstTitle": "Mã khôi phục của bạn",
+  "acc.codeTitle": "Mã khôi phục mới",
+  "acc.noted": "Đã ghi lại",
+  "acc.restoreTitle": "Khôi phục tiến trình?",
+  "acc.restoreText": "Tài khoản có bản sao lưu: cấp {level}, {coins} xu, {wins} trận thắng. Nó sẽ thay thế tiến trình trên điện thoại này.",
+  "acc.restore": "Khôi phục",
+  "acc.restored": "Đã khôi phục tiến trình!",
+  "label.flags": "Quân cờ cờ quốc gia",
+  "flag.info": "Quân của bạn: {me} · đối thủ: {opp}. Viền đen hoặc trắng cho biết màu.",
+  "flag.classic": "quân cổ điển",
+  "flag.free": "Chọn lá cờ đầu tiên: miễn phí! Các lá sau giá 400 xu.",
+  "flag.region.eu": "Châu Âu",
+  "flag.region.as": "Châu Á",
+  "flag.region.ca": "Caribe & Antilles",
+  "flag.mine": "Quân của tôi",
+  "flag.opp": "Đối thủ",
+  "flag.freeTag": "Miễn phí",
+  "flag.off": "Không dùng cờ nữa",
+  "flag.useMine": "Cho quân của tôi",
+  "flag.useOpp": "Cho đối thủ",
+  "flag.unsetOpp": "Bỏ khỏi đối thủ",
+  "flag.oppHelp": "“Đối thủ”: cờ hiển thị trên quân của AI hoặc đối thủ. Nếu không chọn, họ dùng quân cổ điển.",
+  "flag.freeText": "Lá cờ đầu tiên miễn phí. Bạn có thể mua thêm bằng xu.",
+  "flag.take": "Nhận",
+  "club.name": "Câu lạc bộ Cao thủ",
+  "club.discover": "Khám phá Câu lạc bộ Cao thủ",
+  "club.perk.style": "Thẻ phong cách",
+  "club.perk.style.d": "Phong cách chơi được phân tích và hiển thị cho đối thủ, không bao giờ lộ chiến thuật.",
+  "club.perk.gold": "Tên vàng ★",
+  "club.perk.gold.d": "Tên màu vàng kèm ngôi sao trên bảng xếp hạng và danh sách người chơi.",
+  "club.perk.items": "Bàn cờ và quân độc quyền",
+  "club.perk.items.d": "Sơn mài hoàng gia và ngọc bích hoàng gia, chỉ dành cho thành viên.",
+  "club.perk.coins": "Xu ×1,5",
+  "club.perk.coins.d": "Thêm 50% xu mỗi ván để mở khóa vật phẩm nhanh hơn.",
+  "club.member": "Thành viên đến {date}",
+  "club.memberShort": "Thành viên · đến {date}",
+  "club.best": "−37%",
+  "club.yearly": "1 năm",
+  "club.monthly": "1 tháng",
+  "club.priceYear": "14,99 € / năm",
+  "club.priceMonth": "1,99 € / tháng",
+  "club.restore": "Khôi phục gói đăng ký",
+  "club.playOnly": "Gói đăng ký có trong ứng dụng cài từ Google Play, ngay khi trò chơi phát hành trên Play Store.",
+  "club.manage": "Quản lý hoặc hủy gói trên Google Play",
+  "club.legal": "Gói tự động gia hạn, thanh toán qua Google Play. Có thể hủy bất cứ lúc nào trong Google Play > Thanh toán và gói đăng ký; vẫn hoạt động đến hết kỳ đã trả. Trò chơi vẫn chơi đầy đủ khi không đăng ký.",
+  "club.needAccount": "Hãy tạo tài khoản trực tuyến trước (thẻ Trực tuyến): gói đăng ký gắn với tài khoản đó.",
+  "club.err.no_account": "Không tìm thấy tài khoản trực tuyến. Hãy tạo trong thẻ Trực tuyến.",
+  "club.err.token_used": "Gói này đã gắn với một tài khoản trò chơi khác.",
+  "club.err.expired": "Gói đăng ký này không còn hiệu lực.",
+  "club.err.server": "Hiện chưa xác minh được. Hãy thử lại sau với “Khôi phục gói đăng ký”.",
+  "club.err.invalid_purchase": "Không tìm thấy giao dịch trên Google Play.",
+  "club.err.not_signed_in": "Không kết nối được tài khoản. Mở thẻ Trực tuyến rồi thử lại.",
+  "club.err.bad_request": "Không nhận diện được giao dịch.",
+  "club.welcome": "Chào mừng đến Câu lạc bộ!",
+  "club.welcomeText": "Quyền lợi có hiệu lực đến {date}: thẻ phong cách, tên vàng, bàn cờ và quân độc quyền (trong Cửa hàng), xu ×1,5.",
+  "club.nothing": "Không tìm thấy gói đăng ký trên tài khoản Google này.",
+  "club.restored": "Đã khôi phục gói đăng ký!",
+  "line.club": "Thưởng Câu lạc bộ",
+  "board.imperial": "Sơn mài hoàng gia",
+  "stones.imperial": "Ngọc hoàng gia",
+  "flag.region.af": "Châu Phi",
+  "flag.region.am": "Châu Mỹ",
+  "flag.region.oc": "Châu Đại Dương",
+  "pw.show": "Hiện mật khẩu",
+  "pw.short": "Mật khẩu phải có ít nhất 8 ký tự.",
+  "pw.long": "Mật khẩu quá dài (tối đa 72 ký tự).",
+  "pw.badLogin": "Tên hoặc mật khẩu không đúng.",
+  "pw.locked": "Quá nhiều lần thử: đăng nhập bị khóa 15 phút. Nếu quên mật khẩu, hãy dùng “Quên mật khẩu?”.",
+  "pw.noPassword": "Tài khoản này chưa có mật khẩu. Hãy dùng “Quên mật khẩu?” với mã khôi phục.",
+  "pw.badCurrent": "Mật khẩu hiện tại không đúng.",
+  "pw.mismatch": "Hai mật khẩu không khớp.",
+  "pw.new": "Mật khẩu mới",
+  "pw.confirm": "Nhập lại mật khẩu",
+  "pw.label": "Mật khẩu",
+  "pw.current": "Mật khẩu hiện tại",
+  "pw.rules": "Ít nhất 8 ký tự. Hãy chọn mật khẩu không dùng ở nơi khác.",
+  "pw.login": "Đăng nhập",
+  "pw.loginIntro": "Đăng nhập bằng tên và mật khẩu để lấy lại tài khoản, bạn bè và tiến trình.",
+  "pw.forgot": "Quên mật khẩu?",
+  "pw.forgotIntro": "Nhập tên, mã khôi phục và chọn mật khẩu mới. Các điện thoại khác đang đăng nhập sẽ bị đăng xuất.",
+  "pw.resetGo": "Đổi mật khẩu và đăng nhập",
+  "pw.backLogin": "Quay lại đăng nhập",
+  "pw.noCodeHelp": "Mất cả mật khẩu và mã? Hãy viết cho bộ phận hỗ trợ (địa chỉ trên trang Google Play) kèm tên của bạn.",
+  "pw.changed": "Đã lưu mật khẩu",
+  "pw.kickInfo": "Các điện thoại khác sẽ bị đăng xuất.",
+  "pw.change": "Đổi mật khẩu",
+  "pw.add": "Thêm mật khẩu",
+  "pw.hasPassword": "🔒 Tài khoản đã có mật khẩu",
+  "pw.noPasswordYet": "⚠️ Chưa có mật khẩu: hãy thêm để bảo vệ tài khoản.",
+  "flag.plainOpt": "Cùng cờ với đối thủ: hiện quân đối thủ màu trơn",
+  "flag.plainHint": "Đối thủ hiện màu đen hoặc trắng trơn, chỉ trên màn hình của bạn. Trong ván, nút ◐ ở góc trên phải cũng làm vậy.",
+  "flag.plainBtn": "Đối thủ quân trơn",
+  "flag.plainOn": "Đối thủ hiện quân trơn",
+  "flag.plainOff": "Đối thủ hiện cờ"
 });
 </script>
 <script id="src-main">
@@ -5954,15 +7564,44 @@ I18N.add('vi', {
   const settings = { ...defaults, ...(load(KEY) || {}) };
   let profile = Progress.sanitize(load(PKEY));
   const save = () => store(KEY, settings);
-  const saveProfile = () => store(PKEY, profile);
+  const saveProfile = () => { store(PKEY, profile); scheduleCloudSave(); };
 
-  const owns = (type, k) => profile.owned.includes(type + ':' + k);
+  const owns = (type, k) => profile.owned.includes(type + ':' + k)
+    || !!(Progress.SHOP[type + ':' + k] && Progress.SHOP[type + ':' + k].club && Progress.clubActive(profile));
   function fixEquipped() {
     if (!Themes.boards[settings.board] || !owns('board', settings.board)) settings.board = defaults.board;
-    if (!Themes.stones[settings.stones] || !owns('stones', settings.stones)) settings.stones = defaults.stones;
+    if (settings.flag && !owns('flag', settings.flag)) settings.flag = null;
+    if (settings.flag2 && !owns('flag', settings.flag2)) settings.flag2 = null;
+    if (settings.stones === 'drapeaux') { if (!settings.flag) settings.stones = defaults.stones; }
+    else if (!Themes.stones[settings.stones] || !owns('stones', settings.stones)) settings.stones = defaults.stones;
     if (!Progress.levelUnlocked(profile, settings.level)) settings.level = 1;
   }
   fixEquipped();
+  // Pierres à afficher : drapeaux (le mien pour ma couleur, celui de l'adversaire pour l'autre) ou thème classique
+  function stoneThemeFor(c, myColor) {
+    if (settings.stones !== 'drapeaux') return Themes.stones[settings.stones] || Themes.stones.classique;
+    const me = myColor || (c && c.mode === 'ai' ? c.humanColor : 1);
+    // Même drapeau des deux côtés + option cochée : l'adversaire en pierres unies (noires ou blanches)
+    const theirs = settings.flag2 && settings.flag2 === settings.flag && settings.plainSame ? null : settings.flag2;
+    return me === 1 ? flagTheme(settings.flag, theirs) : flagTheme(theirs, settings.flag);
+  }
+  // Bouton ◐ en partie : visible seulement si les deux joueurs ont le même drapeau
+  let gameMyColor = 1;
+  function sameFlags() { return settings.stones === 'drapeaux' && !!settings.flag && settings.flag === settings.flag2; }
+  function refreshPlainBtn() {
+    const b = document.getElementById('btn-plain');
+    if (!b) return;
+    b.hidden = !sameFlags();
+    b.classList.toggle('on', !!settings.plainSame);
+    b.setAttribute('aria-label', I18N.t('flag.plainBtn'));
+    b.title = I18N.t('flag.plainBtn');
+  }
+  function togglePlain() {
+    settings.plainSame = !settings.plainSame; save();
+    renderer.stoneTheme = stoneThemeFor(cfg && cfg.online ? null : cfg, gameMyColor);
+    renderer.invalidate(); refreshPlainBtn();
+    toast(I18N.t(settings.plainSame ? 'flag.plainOn' : 'flag.plainOff'));
+  }
   I18N.set(settings.lang);
   const t = I18N.t;
   Sound.setEnabled(settings.sound);
@@ -6014,6 +7653,7 @@ self.onmessage = (e) => {
   })();
 
   const renderer = new Renderer($('#board'));
+  $('#btn-plain').onclick = () => { Sound.tap(); togglePlain(); };
   const fx = new Fx($('#fx'));
   let game = null, cfg = null, aiTimer = 0, msgTimer = 0, undoUsed = false, clock = null;
   const aiColor = () => (cfg && cfg.mode === 'ai' ? Gomoku.other(cfg.humanColor) : 0);
@@ -6227,8 +7867,9 @@ self.onmessage = (e) => {
 
   /* ---------- Onglet Boutique ---------- */
   function renderShop() {
-    shopGrid($('#shop-boards'), 'board', Themes.boards, (k) => [Themes.boards[k], Themes.stones[settings.stones]]);
+    shopGrid($('#shop-boards'), 'board', Themes.boards, (k) => [Themes.boards[k], stoneThemeFor(null)]);
     shopGrid($('#shop-stones'), 'stones', Themes.stones, (k) => [Themes.boards[settings.board], Themes.stones[k]]);
+    renderFlagShop();
   }
   // Les objets s'affichent dans l'ordre de la boutique : du plus commun au plus rare.
   const shopKeys = (type, themes) => Object.keys(Progress.SHOP)
@@ -6250,8 +7891,10 @@ self.onmessage = (e) => {
       else if (st.state === 'owned') tag.textContent = t('shop.owned');
       else if (st.state === 'title') tag.textContent = `🔒 ${titleName(st.title)}`;
       else if (st.state === 'boss') tag.textContent = `🔒 ${bossName(st.boss.id)}`;
+      else if (st.state === 'club') tag.textContent = '★ ' + t('club.name');
       else { tag.innerHTML = '<i class="coin"></i>'; tag.append(fmt(st.price)); }
       if (st.state === 'expensive' || st.state === 'title' || st.state === 'boss') tag.classList.add('dim');
+      if (st.state === 'club') tag.classList.add('club-tag');
       const label = t(`${type}.${k}`);
       b.append(cv, el('span', 'name', label), el('span', 'rarity', rarityName(st.rarity)), tag);
       b.onclick = () => shopClick(type, k, label, st, pair);
@@ -6269,6 +7912,7 @@ self.onmessage = (e) => {
     }
     if (st.state === 'title') { toast(t('toast.titleReq', { title: titleName(st.title) })); return; }
     if (st.state === 'boss') { toast(t('toast.bossItem', { name: bossName(st.boss.id) })); return; }
+    if (st.state === 'club') { showClub(); return; }
     if (st.state === 'expensive') { toast(t('toast.missing', { n: fmt(st.missing) })); return; }
     const cv = el('canvas', 'modal-canvas');
     requestAnimationFrame(() => drawPreview(cv, ...pair(k)));
@@ -6287,9 +7931,212 @@ self.onmessage = (e) => {
     });
   }
 
+  /* ---------- Pierres drapeaux ---------- */
+  // Case à cocher « même drapeau : adversaire en pierres unies »
+  function plainSameToggle() {
+    const lab = el('label', 'toggle plain-toggle');
+    const txt = el('span'); txt.append(el('span', '', t('flag.plainOpt')), el('small', '', t('flag.plainHint')));
+    const box = el('input'); box.type = 'checkbox'; box.checked = !!settings.plainSame;
+    box.onchange = () => { settings.plainSame = box.checked; save(); Sound.tap(); };
+    lab.append(txt, box);
+    return lab;
+  }
+  const FLAG_PRICE = 400;
+  const ownedFlags = () => profile.owned.filter((k) => k.startsWith('flag:')).map((k) => k.slice(5));
+  const flagName = (id) => Flags.name(id, I18N.lang);
+  function flagStonePreview(cv, id, id2) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 64, h = cv.clientHeight || w;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (id2 === undefined) { Flags.paintFlagStone(x, w / 2, h / 2, Math.min(w, h) * 0.4, 1, id); return; }
+    paintBoard(x, w, 4, Themes.boards[settings.board]);
+    const cell = w / 5;
+    paintStone(x, cell * 2, cell * 2, cell * 0.46, 1, flagTheme(id, id2), 1, 1);
+    paintStone(x, cell * 3, cell * 3, cell * 0.46, 2, flagTheme(id, id2), 1, 2);
+    paintStone(x, cell * 3, cell * 2, cell * 0.46, 1, flagTheme(id, id2), 1, 3);
+    paintStone(x, cell * 2, cell * 3, cell * 0.46, 2, flagTheme(id, id2), 1, 4);
+  }
+  let flagRegion = 'eu';
+  function renderFlagShop() {
+    const box = $('#shop-flags');
+    if (!box) return;
+    box.innerHTML = '';
+    const mine = ownedFlags();
+    const info = el('p', 'muted small', mine.length ? t('flag.info', { me: settings.flag ? flagName(settings.flag) : '—',
+      opp: settings.flag2 ? flagName(settings.flag2) : t('flag.classic') }) : t('flag.free'));
+    const seg = el('div', 'seg');
+    for (const r of Flags.REGIONS) {
+      const b = el('button', r === flagRegion ? 'on' : '', t('flag.region.' + r)); b.type = 'button';
+      b.onclick = () => { flagRegion = r; Sound.tap(); renderFlagShop(); };
+      seg.appendChild(b);
+    }
+    const grid = el('div', 'flag-grid');
+    for (const f of Flags.LIST.filter((x) => x.r === flagRegion)) {
+      const owned = mine.includes(f.id);
+      const on = settings.stones === 'drapeaux' && settings.flag === f.id;
+      const b = el('button', 'flag-tile' + (on ? ' on' : '') + (owned ? '' : ' locked') + (settings.flag2 === f.id ? ' opp' : ''));
+      b.type = 'button';
+      const cv = el('canvas');
+      const tag = el('span', 'tag');
+      if (on) tag.textContent = t('flag.mine');
+      else if (settings.flag2 === f.id) tag.textContent = t('flag.opp');
+      else if (owned) tag.textContent = t('shop.owned');
+      else if (!mine.length) tag.textContent = t('flag.freeTag');
+      else { tag.innerHTML = '<i class="coin"></i>'; tag.append(fmt(FLAG_PRICE)); }
+      b.append(cv, el('span', 'name', flagName(f.id)), tag);
+      b.onclick = () => flagClick(f.id);
+      grid.appendChild(b);
+      requestAnimationFrame(() => flagStonePreview(cv, f.id));
+    }
+    const off = el('button', 'btn ghost small', t('flag.off'));
+    off.hidden = settings.stones !== 'drapeaux';
+    off.onclick = () => { settings.stones = 'classique'; save(); renderShop(); toast(t('toast.equipped', { name: t('stones.classique') })); };
+    box.append(info, seg, grid);
+    if (mine.length) box.appendChild(plainSameToggle());
+    box.appendChild(off);
+  }
+  function flagClick(id) {
+    Sound.tap();
+    const name = flagName(id), mine = ownedFlags(), owned = mine.includes(id);
+    const cv = el('canvas', 'modal-canvas');
+    requestAnimationFrame(() => flagStonePreview(cv, id, settings.flag2 && settings.flag2 !== id ? settings.flag2 : (settings.flag && settings.flag !== id ? settings.flag : null)));
+    const wrap = el('div', 'player-sheet'); wrap.appendChild(cv);
+    const equipMine = () => { settings.flag = id; settings.stones = 'drapeaux'; if (settings.flag2 === id) settings.flag2 = null; save(); saveProfile(); renderShop(); toast(t('toast.equipped', { name })); };
+    const equipOpp = () => { settings.flag2 = settings.flag2 === id ? null : id; save(); saveProfile(); renderShop(); };
+    if (owned) {
+      const acts = el('div', 'sheet-acts');
+      const b1 = el('button', 'btn', t('flag.useMine')); b1.onclick = () => { $('#modal').hidden = true; equipMine(); };
+      const b2 = el('button', 'btn ghost', settings.flag2 === id ? t('flag.unsetOpp') : t('flag.useOpp'));
+      b2.onclick = () => { $('#modal').hidden = true; equipOpp(); };
+      acts.append(b1, b2); wrap.appendChild(acts);
+      wrap.appendChild(el('p', 'muted small', t('flag.oppHelp')));
+      return modal({ title: name, text: '', preview: wrap, ok: t('btn.ok'), cancel: '' });
+    }
+    if (!mine.length) {   // premier drapeau : gratuit
+      return modal({ title: name, text: t('flag.freeText'), preview: wrap, ok: t('flag.take'), onOk: () => {
+        profile.owned.push('flag:' + id); Sound.win(); toast(t('toast.unlocked', { name }), 'gold'); equipMine(); } });
+    }
+    if (profile.coins < FLAG_PRICE) { toast(t('toast.missing', { n: fmt(FLAG_PRICE - profile.coins) })); return; }
+    modal({ title: name, text: t('buy.text', { price: fmt(FLAG_PRICE), rest: fmt(profile.coins - FLAG_PRICE) }), preview: wrap,
+      ok: t('buy.ok'), onOk: () => {
+        if (profile.coins < FLAG_PRICE || profile.owned.includes('flag:' + id)) return;
+        profile.coins -= FLAG_PRICE; profile.owned.push('flag:' + id);
+        Sound.win(); toast(t('toast.unlocked', { name }), 'gold'); equipMine(); renderHome();
+      } });
+  }
+
+
+  /* ---------- Club du Maître (abonnement Google Play) ---------- */
+  const CLUB_SKUS = { monthly: 'club_mensuel', yearly: 'club_annuel' };
+  const PLAY_BILLING = 'https://play.google.com/billing';
+  async function billing() {
+    if (!('getDigitalGoodsService' in window)) return null;     // uniquement dans l'application installée depuis Google Play
+    try { return await window.getDigitalGoodsService(PLAY_BILLING); } catch (e) { return null; }
+  }
+  function syncClub(me) {
+    const until = (me && me.premium && me.premium_until) || '';
+    if ((profile.clubUntil || '') !== until) { profile.clubUntil = until; saveProfile(); fixEquipped(); }
+  }
+  function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(I18N.lang, { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } }
+
+  async function showClub() {
+    Sound.tap();
+    const wrap = el('div', 'club-sheet');
+    wrap.appendChild(el('div', 'club-crown', '★'));
+    const perks = el('ul', 'club-perks');
+    for (const k of ['style', 'gold', 'items', 'coins']) {
+      const li = el('li');
+      li.append(el('b', '', t('club.perk.' + k)), el('small', '', t('club.perk.' + k + '.d')));
+      perks.appendChild(li);
+    }
+    wrap.appendChild(perks);
+    const active = Progress.clubActive(profile);
+    if (active) wrap.appendChild(el('p', 'club-status', t('club.member', { date: fmtDate(profile.clubUntil) })));
+    const svc = await billing();
+    const buttons = el('div', 'club-buy');
+    if (svc || api.kind === 'demo') {
+      let prices = {};
+      if (svc) {
+        try {
+          for (const d of await svc.getDetails(Object.values(CLUB_SKUS))) {
+            prices[d.itemId] = new Intl.NumberFormat(I18N.lang, { style: 'currency', currency: d.price.currency }).format(d.price.value);
+          }
+        } catch (e) {}
+      }
+      const mk = (sku, label, price, best) => {
+        const b = el('button', 'btn' + (best ? '' : ' ghost'));
+        b.type = 'button';
+        b.append(el('span', '', label), el('small', '', price));
+        if (best) b.appendChild(el('em', 'club-best', t('club.best')));
+        b.onclick = () => { $('#modal').hidden = true; buyClub(sku); };
+        buttons.appendChild(b);
+      };
+      mk(CLUB_SKUS.yearly, t('club.yearly'), prices[CLUB_SKUS.yearly] || t('club.priceYear'), true);
+      mk(CLUB_SKUS.monthly, t('club.monthly'), prices[CLUB_SKUS.monthly] || t('club.priceMonth'), false);
+      const rs = el('button', 'btn ghost small', t('club.restore'));
+      rs.onclick = () => { $('#modal').hidden = true; restoreClub(true); };
+      buttons.appendChild(rs);
+    } else {
+      buttons.appendChild(el('p', 'notice', t('club.playOnly')));
+    }
+    wrap.appendChild(buttons);
+    if (active) {
+      const a = el('a', 'club-manage', t('club.manage'));
+      a.href = 'https://play.google.com/store/account/subscriptions'; a.target = '_blank'; a.rel = 'noopener';
+      wrap.appendChild(a);
+    }
+    wrap.appendChild(el('p', 'muted small club-legal', t('club.legal')));
+    modal({ title: t('club.name'), text: '', preview: wrap, ok: t('btn.ok'), cancel: '' });
+  }
+
+  async function buyClub(sku) {
+    if (!onl.me && api.configured() && api.hasSession()) onl.me = await api.me().catch(() => null);
+    if (!onl.me) { toast(t('club.needAccount')); return showTab('tab-online'); }
+    const svc = await billing();
+    let token = sku + '-demo-' + Date.now(), response = null;
+    if (svc) {
+      try {
+        const req = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku } }],
+          { total: { label: 'Total', amount: { currency: 'EUR', value: '0' } } });
+        response = await req.show();
+        token = response.details.purchaseToken;
+      } catch (e) { return; }                       // achat annulé par le joueur
+    } else if (api.kind !== 'demo') { toast(t('club.playOnly')); return; }
+    const v = await safe(() => api.verifyPurchase(token, sku), null);
+    if (response) { try { await response.complete(v && v.ok ? 'success' : 'fail'); } catch (e) {} }
+    if (!v || !v.ok) { toast(t('club.err.' + ((v && v.error) || 'server'))); return; }
+    profile.clubUntil = v.premium_until; saveProfile(); fixEquipped();
+    Sound.win(); buzz([40, 60, 40]);
+    modal({ title: '★ ' + t('club.welcome'), text: t('club.welcomeText', { date: fmtDate(v.premium_until) }), ok: t('btn.ok'), cancel: '' });
+    renderHome();
+  }
+
+  // Retrouve un abonnement déjà payé (nouveau téléphone, renouvellement mensuel…)
+  async function restoreClub(verbose) {
+    const svc = await billing();
+    if (!svc || !onl.me && !api.hasSession()) { if (verbose) toast(t('club.playOnly')); return; }
+    let list = [];
+    try { list = await svc.listPurchases(); } catch (e) {}
+    const mine = list.filter((p) => Object.values(CLUB_SKUS).includes(p.itemId));
+    if (!mine.length) { if (verbose) toast(t('club.nothing')); return; }
+    for (const p of mine) {
+      const v = await api.verifyPurchase(p.purchaseToken, p.itemId).catch(() => null);
+      if (v && v.ok) { profile.clubUntil = v.premium_until; saveProfile(); fixEquipped(); if (verbose) toast(t('club.restored')); return; }
+      if (v && verbose) toast(t('club.err.' + (v.error || 'server')));
+    }
+  }
+  // Au démarrage : si l'abonnement arrive à échéance, on vérifie s'il a été renouvelé
+  setTimeout(() => {
+    const until = profile.clubUntil ? Date.parse(profile.clubUntil) : 0;
+    if (until && until - Date.now() < 2 * 864e5 && localStorage.getItem(REG_KEY)) restoreClub(false);
+  }, 4000);
+
   /* ---------- Onglet Profil ---------- */
   function renderProfile() {
     $('#in-name').value = playerName();
+    const cbtn = $('#btn-club');
+    cbtn.textContent = Progress.clubActive(profile) ? '★ ' + t('club.memberShort', { date: fmtDate(profile.clubUntil) }) : '★ ' + t('club.discover');
+    cbtn.onclick = () => showClub();
     const nt = Progress.nextTitleProgress(profile), box = $('#next-title');
     box.innerHTML = '';
     if (!nt) box.appendChild(el('p', 'muted', t('profile.legend')));
@@ -6411,7 +8258,9 @@ self.onmessage = (e) => {
     undoUsed = false;
     game = new Gomoku.Game({ variant: cfg.variant, size: cfg.size });
     renderer.boardTheme = Themes.boards[settings.board];
-    renderer.stoneTheme = Themes.stones[settings.stones];
+    gameMyColor = cfg.mode === 'ai' ? cfg.humanColor : 1;
+    renderer.stoneTheme = cfg.boss ? Themes.stones[settings.stones] || stoneThemeFor(cfg) : stoneThemeFor(cfg);
+    refreshPlainBtn();
     I18N.apply();
     $('#title').textContent = variantName(cfg.variant);
     $('#cap-1').hidden = $('#cap-2').hidden = !game.variant.captures;
@@ -6718,8 +8567,14 @@ self.onmessage = (e) => {
     $('#on-demo').hidden = api.kind !== 'demo';
     if (!api.configured()) { body.appendChild(el('p', 'muted', t('on.unavailable'))); return; }
     body.appendChild(el('p', 'muted', t('on.loading')));
-    const me = await safe(() => api.me(), undefined);
+    let meErr = null;
+    const me = await api.me().catch((e) => { meErr = e; return undefined; });
     body.innerHTML = '';
+    if (meErr && (meErr.accountMoved || meErr.sessionLost)) {
+      api.forgetSession();   // l'inscription ou la récupération repartira d'une session neuve
+      onl.me = null;
+      return renderRegister(body, t(meErr.accountMoved ? 'acc.moved' : 'acc.lost'), true);
+    }
     if (me === undefined) {
       const retry = el('button', 'btn ghost', t('on.retry'));
       retry.onclick = renderOnline;
@@ -6729,14 +8584,33 @@ self.onmessage = (e) => {
     onl.me = me;
     if (!me) return renderRegister(body);
     try { localStorage.setItem(REG_KEY, '1'); } catch (e) {}
+    syncClub(me);
     startSocial();
+    scheduleCloudSave();
+    // Mot de passe : protège le compte (connexion sur un autre téléphone)
+    const pwRow = el('div', 'key-row' + (me.has_password ? '' : ' warn'));
+    pwRow.appendChild(el('span', 'small', me.has_password ? t('pw.hasPassword') : t('pw.noPasswordYet')));
+    const pb = el('button', 'btn small ' + (me.has_password ? 'ghost' : ''), '🔒 ' + t(me.has_password ? 'pw.change' : 'pw.add'));
+    pb.type = 'button'; pb.onclick = () => passwordDialog(!!me.has_password);
+    pwRow.appendChild(pb);
+    body.appendChild(pwRow);
+    // Code de récupération : indispensable pour ne jamais perdre son compte
+    const keyRow = el('div', 'key-row' + (me.has_code ? '' : ' warn'));
+    keyRow.appendChild(el('span', 'small', me.has_code ? t('acc.hasCode') : t('acc.noCode')));
+    const kb = el('button', 'btn small ' + (me.has_code ? 'ghost' : ''), '🔑 ' + t(me.has_code ? 'acc.newCode' : 'acc.makeCode'));
+    kb.type = 'button';
+    kb.onclick = () => (me.has_code
+      ? modal({ title: t('acc.newCode'), text: t('acc.replaceWarn'), ok: t('acc.makeCode'), onOk: () => showRecoveryCode() })
+      : showRecoveryCode());
+    keyRow.appendChild(kb);
+    body.appendChild(keyRow);
 
     // Carte de grade
     const card = el('div', 'rank-card');
     const k = rankFromPlayer(me);
     card.style.setProperty('--c', k ? TIER_COLORS[Rating.tier(k.index)] : '#777');
     const info = el('div', 'rank-info');
-    info.append(el('strong', '', me.pseudo), el('span', 'rank-name', rankLabel(me)));
+    info.append(el('strong', me.premium ? 'gold' : '', me.pseudo + (me.premium ? ' ★' : '')), el('span', 'rank-name', rankLabel(me)));
     if (k) {
       const pr = Rating.progress(me.r);
       const bar = el('div', 'xpbar'); const f = el('span'); f.style.width = (pr.pct * 100) + '%'; bar.appendChild(f);
@@ -6772,6 +8646,7 @@ self.onmessage = (e) => {
     }
     range.appendChild(seg);
     body.append(range, el('p', 'muted small', t('on.rules', { s: Rating.C.MOVE_S })));
+    if (settings.stones === 'drapeaux') body.appendChild(plainSameToggle());
 
     // Défis et demandes d'amis en attente
     const alerts = el('div', 'on-alerts'); alerts.id = 'on-alerts';
@@ -6808,24 +8683,171 @@ self.onmessage = (e) => {
     body.appendChild(del);
   }
 
-  function renderRegister(body) {
+  // Champ mot de passe avec bouton « afficher »
+  function passField(placeholder, autocomplete) {
+    const wrap = el('div', 'pass-field');
+    const input = el('input', 'input'); input.type = 'password'; input.maxLength = 72;
+    input.placeholder = placeholder; input.autocomplete = autocomplete; input.autocapitalize = 'none'; input.spellcheck = false;
+    const eye = el('button', 'pass-eye', '👁'); eye.type = 'button'; eye.setAttribute('aria-label', t('pw.show'));
+    eye.onclick = () => { input.type = input.type === 'password' ? 'text' : 'password'; eye.classList.toggle('on', input.type === 'text'); };
+    wrap.append(input, eye);
+    wrap.input = input;
+    return wrap;
+  }
+  const pwError = (e) => t({ pass_short: 'pw.short', pass_long: 'pw.long', bad_login: 'pw.badLogin', locked_pass: 'pw.locked',
+    no_password: 'pw.noPassword', bad_current: 'pw.badCurrent', bad_code: 'acc.badCode', locked: 'acc.locked' }[e] || 'on.netError');
+  function checkNew(a, b) {
+    if (a.length < 8) return t('pw.short');
+    if (a !== b) return t('pw.mismatch');
+    return '';
+  }
+  // Connexion réussie (mot de passe ou code) : on reprend la progression et on affiche le compte
+  function signedIn(r) {
+    try { localStorage.setItem(REG_KEY, '1'); localStorage.removeItem('gomoku.online.session.lost'); } catch (e) {}
+    Sound.win(); toast(t('acc.recovered', { name: r.me.pseudo }));
+    offerRestore(r.save);
+    renderOnline();
+  }
+
+  function renderRegister(body, notice, loginFirst) {
     const g = el('div', 'group');
-    g.append(el('p', '', t('on.intro')));
-    const input = el('input', 'input'); input.maxLength = 16; input.value = playerName();
+    if (notice) g.appendChild(el('p', 'notice', notice));
+    const fNew = el('form', 'acc-form'), fLogin = el('form', 'acc-form'), fForgot = el('form', 'acc-form');
+    const show = (f) => { for (const x of [fNew, fLogin, fForgot]) x.hidden = x !== f; };
+    const link = (label, f) => { const b = el('button', 'btn ghost', label); b.type = 'button'; b.onclick = () => show(f); return b; };
+    const pseudoInput = (v) => { const x = el('input', 'input'); x.maxLength = 16; x.value = v || ''; x.autocomplete = 'username'; x.autocapitalize = 'none'; x.spellcheck = false; return x; };
+
+    // --- Nouveau compte : pseudo + mot de passe ×2
+    const nName = pseudoInput(playerName()), nP1 = passField(t('pw.new'), 'new-password'), nP2 = passField(t('pw.confirm'), 'new-password');
+    const nErr = el('p', 'warn-text'), nGo = el('button', 'btn', t('on.create')); nGo.type = 'submit';
+    fNew.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = nName.value.trim();
+      if (name.length < 3) { nErr.textContent = t('on.pseudoInvalid'); return; }
+      const bad = checkNew(nP1.input.value, nP2.input.value);
+      if (bad) { nErr.textContent = bad; return; }
+      nGo.disabled = true;
+      const r = await safe(() => api.register(name, nP1.input.value), null);
+      nGo.disabled = false;
+      if (!r) return;
+      if (!r.ok) { nErr.textContent = r.error === 'pseudo_taken' ? t('on.pseudoTaken') : r.error === 'pseudo_invalid' ? t('on.pseudoInvalid') : pwError(r.error); return; }
+      Sound.win();
+      try { localStorage.setItem(REG_KEY, '1'); } catch (e2) {}
+      await renderOnline();
+      showRecoveryCode(true);                       // le code sert en cas d'oubli du mot de passe
+    };
+    fNew.append(el('p', '', t('on.intro')), el('span', 'label', t('on.pseudo')), nName, el('span', 'label', t('pw.label')), nP1, nP2,
+      el('p', 'muted small', t('pw.rules')), nErr, nGo, link(t('acc.haveAccount'), fLogin), el('p', 'muted small', t('on.privacy')));
+
+    // --- Se connecter : pseudo + mot de passe
+    const lName = pseudoInput(''), lP = passField(t('pw.label'), 'current-password');
+    const lErr = el('p', 'warn-text'), lGo = el('button', 'btn', t('pw.login')); lGo.type = 'submit';
+    const doLogin = async (sw) => {
+      lGo.disabled = true;
+      const r = await safe(() => api.login(lName.value.trim(), lP.input.value, sw), null);
+      lGo.disabled = false;
+      if (!r) return;
+      if (!r.ok) {
+        if (r.error === 'has_account') return modal({ title: t('pw.login'), text: t('acc.switchWarn', { name: r.pseudo }), ok: t('acc.switch'), onOk: () => doLogin(true) });
+        lErr.textContent = pwError(r.error); return;
+      }
+      signedIn(r);
+    };
+    fLogin.onsubmit = (e) => { e.preventDefault(); doLogin(false); };
+    fLogin.append(el('p', '', t('pw.loginIntro')), el('span', 'label', t('on.pseudo')), lName, el('span', 'label', t('pw.label')), lP, lErr, lGo,
+      link(t('pw.forgot'), fForgot), link(t('acc.newAccount'), fNew));
+
+    // --- Mot de passe oublié : pseudo + code + nouveau mot de passe ×2
+    const fName = pseudoInput(''), fCode = el('input', 'input code-input'); fCode.maxLength = 24; fCode.placeholder = 'XXXX-XXXX-XXXX-XXXX';
+    fCode.autocapitalize = 'characters'; fCode.autocomplete = 'off'; fCode.spellcheck = false;
+    const fP1 = passField(t('pw.new'), 'new-password'), fP2 = passField(t('pw.confirm'), 'new-password');
+    const fErr = el('p', 'warn-text'), fGo = el('button', 'btn', t('pw.resetGo')); fGo.type = 'submit';
+    const doReset = async (sw) => {
+      const bad = checkNew(fP1.input.value, fP2.input.value);
+      if (bad) { fErr.textContent = bad; return; }
+      fGo.disabled = true;
+      const r = await safe(() => api.resetPassword(fName.value.trim(), fCode.value.trim(), fP1.input.value, sw), null);
+      fGo.disabled = false;
+      if (!r) return;
+      if (!r.ok) {
+        if (r.error === 'has_account') return modal({ title: t('pw.forgot'), text: t('acc.switchWarn', { name: r.pseudo }), ok: t('acc.switch'), onOk: () => doReset(true) });
+        fErr.textContent = pwError(r.error); return;
+      }
+      toast(t('pw.changed'));
+      signedIn(r);
+    };
+    fForgot.onsubmit = (e) => { e.preventDefault(); doReset(false); };
+    fForgot.append(el('p', '', t('pw.forgotIntro')), el('span', 'label', t('on.pseudo')), fName, el('span', 'label', t('acc.code')), fCode,
+      el('span', 'label', t('pw.new')), fP1, fP2, fErr, fGo, link(t('pw.backLogin'), fLogin),
+      el('p', 'muted small', t('pw.noCodeHelp')));
+
+    show(loginFirst ? fLogin : fNew);
+    g.append(fNew, fLogin, fForgot);
+    body.appendChild(g);
+  }
+
+  // Ajouter ou changer le mot de passe (onglet En ligne)
+  function passwordDialog(has) {
+    const wrap = el('form', 'acc-form');
+    const cur = passField(t('pw.current'), 'current-password'), p1 = passField(t('pw.new'), 'new-password'), p2 = passField(t('pw.confirm'), 'new-password');
     const err = el('p', 'warn-text');
-    const go = el('button', 'btn', t('on.create'));
-    go.onclick = async () => {
-      const name = input.value.trim();
-      if (name.length < 3) { err.textContent = t('on.pseudoInvalid'); return; }
+    if (has) wrap.append(el('span', 'label', t('pw.current')), cur);
+    wrap.append(el('span', 'label', t('pw.new')), p1, p2, el('p', 'muted small', t('pw.rules') + (has ? ' ' + t('pw.kickInfo') : '')), err);
+    const go = el('button', 'btn', t(has ? 'pw.change' : 'pw.add')); go.type = 'submit';
+    wrap.appendChild(go);
+    wrap.onsubmit = async (e) => {
+      e.preventDefault();
+      const bad = checkNew(p1.input.value, p2.input.value);
+      if (bad) { err.textContent = bad; return; }
       go.disabled = true;
-      const r = await safe(() => api.register(name), null);
+      const r = await safe(() => api.setPassword(has ? cur.input.value : null, p1.input.value), null);
       go.disabled = false;
       if (!r) return;
-      if (!r.ok) { err.textContent = t(r.error === 'pseudo_taken' ? 'on.pseudoTaken' : 'on.pseudoInvalid'); return; }
-      Sound.win(); renderOnline();
+      if (!r.ok) { err.textContent = pwError(r.error); return; }
+      $('#modal').hidden = true;
+      Sound.win(); toast(t('pw.changed'));
+      renderOnline();
     };
-    g.append(el('span', 'label', t('on.pseudo')), input, err, go, el('p', 'muted small', t('on.privacy')));
-    body.appendChild(g);
+    modal({ title: '🔒 ' + t(has ? 'pw.change' : 'pw.add'), text: '', preview: wrap, ok: t('btn.cancel'), cancel: '' });
+  }
+
+  // Affiche un nouveau code de récupération (une seule fois)
+  async function showRecoveryCode(first) {
+    const r = await safe(() => api.recoveryCode(), null);
+    if (!r || !r.ok) return;
+    if (onl.me) onl.me.has_code = true;
+    const wrap = el('div', 'code-box');
+    const code = el('div', 'code-big', r.code);
+    const copy = el('button', 'btn ghost small', t('acc.copy'));
+    copy.type = 'button';
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(r.code); toast(t('acc.copied')); } catch (e) {} };
+    wrap.append(code, copy, el('p', 'muted small', t('acc.codeHelp')));
+    modal({ title: '🔑 ' + t(first ? 'acc.firstTitle' : 'acc.codeTitle'), text: '', preview: wrap, ok: t('acc.noted'), cancel: '',
+      onOk: () => renderOnline() });
+  }
+
+  // Propose de reprendre la progression sauvegardée avec le compte
+  function offerRestore(saved) {
+    const p = saved && saved.profile;
+    if (!p || typeof p.xp !== 'number') return;
+    if (p.xp <= profile.xp && (p.coins || 0) <= profile.coins) return;   // la progression de ce téléphone est déjà meilleure
+    const lv = Progress.levelInfo ? Progress.levelInfo(p.xp).level : '';
+    modal({ title: t('acc.restoreTitle'), text: t('acc.restoreText', { level: lv, coins: fmt(p.coins || 0), wins: fmt(p.wins || 0) }),
+      ok: t('acc.restore'), onOk: () => {
+        profile = Progress.sanitize(p); saveProfile();
+        if (saved.equip) Object.assign(settings, saved.equip);
+        fixEquipped(); save(); renderHome(); toast(t('acc.restored'));
+      } });
+  }
+
+  // Sauvegarde automatique de la progression avec le compte en ligne (quelques secondes après un changement)
+  let cloudTimer = 0;
+  function scheduleCloudSave() { clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudSave, 5000); }
+  async function cloudSave() {
+    try {
+      if (!api.configured() || !api.hasSession() || !localStorage.getItem(REG_KEY)) return;
+      await api.saveProgress({ v: 1, at: Date.now(), profile, equip: { board: settings.board, stones: settings.stones, flag: settings.flag, flag2: settings.flag2 } });
+    } catch (e) { /* hors ligne : on réessaiera au prochain changement */ }
   }
 
   function renderLeaderboard(list, rows, me) {
@@ -6836,7 +8858,7 @@ self.onmessage = (e) => {
       row.type = 'button';
       const pos = el('span', 'lb-pos', p.pos === 1 ? '👑' : p.pos === 2 ? '🥈' : p.pos === 3 ? '🥉' : String(p.pos));
       const name = el('span', 'lb-name');
-      name.append(el('strong', '', p.pseudo));
+      name.append(el('strong', p.premium ? 'gold' : '', p.pseudo));
       const badge2 = p.pos === 1 ? t('on.meijin') : p.pos <= 10 ? t('on.top10') : '';
       name.append(el('small', '', [rankLabel(p), badge2].filter(Boolean).join(' · ')));
       row.append(pos, emblem(p, 'sm'), name, el('span', 'lb-r', fmt(p.r)));
@@ -6861,7 +8883,7 @@ self.onmessage = (e) => {
     const row = el('div', 'pl-row');
     const who = el('button', 'pl-who'); who.type = 'button';
     const name = el('span', 'pl-name');
-    const top = el('strong', '', p.pseudo);
+    const top = el('strong', p.premium ? 'gold' : '', p.pseudo + (p.premium ? ' ★' : ''));
     if (p.online) top.prepend(el('i', 'online-dot'));
     name.append(top, el('small', '', [rankLabel(p), h2hText(p.h2h), opts.sub].filter(Boolean).join(' · ')));
     who.append(emblem(p, 'sm'), name);
@@ -7159,6 +9181,9 @@ self.onmessage = (e) => {
       const teaser = el('div', 'style-teaser');
       teaser.append(el('span', 'sc-kanji', '?'), el('p', '', t('on.styleLocked')));
       sec.appendChild(teaser);
+      const cb = el('button', 'btn club-btn', '★ ' + t('club.discover'));
+      cb.onclick = () => showClub();
+      sec.appendChild(cb);
       if (api.kind === 'demo') {
         const b = el('button', 'btn ghost small', t('on.demoPremium'));
         b.onclick = () => { api.setPremium(true); renderOnline(); };
@@ -7242,7 +9267,9 @@ self.onmessage = (e) => {
     undoUsed = false;
     game = new Gomoku.Game({ variant: 'freestyle', size: 15 });
     renderer.boardTheme = Themes.boards[settings.board];
-    renderer.stoneTheme = Themes.stones[settings.stones];
+    gameMyColor = st.you;
+    renderer.stoneTheme = stoneThemeFor(null, st.you);
+    refreshPlainBtn();
     I18N.apply();
     $('#title').textContent = t(st.ranked === false ? 'on.friendly' : 'on.ranked');
     $('#cap-1').hidden = $('#cap-2').hidden = true;
