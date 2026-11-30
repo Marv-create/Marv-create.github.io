@@ -457,11 +457,11 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .vault-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .vault-tile { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 7px; border-radius: 12px; background: var(--panel2);
   border: 2px solid transparent; color: inherit; font: inherit; cursor: pointer; }
-.vault-tile canvas { width: 58px; height: 58px; border-radius: 8px; }
+.vault-tile canvas { width: 66px; height: 66px; border-radius: 8px; }
 .vault-tile .name { font-size: 10.5px; line-height: 1.15; text-align: center; min-height: 2.3em; display: flex; align-items: center; }
 .vault-tile .tag { font-size: 10.5px; color: var(--muted); }
 .vault-tile.owned .tag { color: #f2c641; }
-.vault-tile.locked canvas { filter: grayscale(.85) brightness(.55); }
+.vault-tile.locked canvas { filter: grayscale(.35) brightness(.7); }
 .vault-tile.now { border-color: rgba(242,198,65,.55); }
 .vault-tile.now .tag { color: #f2c641; }
 .vault-tile.on { border-color: var(--accent); }
@@ -10301,14 +10301,20 @@ self.onmessage = (e) => {
   }
   const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
+  /* Aperçu d'un objet, toujours sur fond neutre pour bien les distinguer :
+     un plateau avec les pierres classiques, une pierre en grand sur le bois standard. */
+  function previewItem(cv, type, k) {
+    if (type === 'board') drawPreview(cv, Themes.boards[k], Themes.stones.classique);
+    else drawPair(cv, Themes.boards.kaya, Themes.stones[k]);
+  }
   function drawPair(cv, boardTheme, stoneTheme) {
     const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 160;
     cv.width = cv.height = Math.round(w * dpr);
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     paintBoard(x, w, 3, boardTheme);
     const cell = w / 4;
-    paintStone(x, cell * 1, cell * 2, cell * 0.62, 1, stoneTheme, 1, 3);   // ma pierre
-    paintStone(x, cell * 3, cell * 2, cell * 0.62, 2, stoneTheme, 1, 8);   // celle de l'adversaire
+    paintStone(x, cell * 1.1, cell * 2, cell * 0.82, 1, stoneTheme, 1, 3);   // ma pierre
+    paintStone(x, cell * 2.9, cell * 2, cell * 0.82, 2, stoneTheme, 1, 8);   // celle de l'adversaire
   }
 
   /* Bloc « Choisis ta pierre » (carrousel de paires) + « Choisis ton plateau » (rangée).
@@ -10513,7 +10519,7 @@ self.onmessage = (e) => {
       const cv = el('canvas', 'mini');
       rw.append(cv, el('span', '', t('boss.reward', { stone: stoneName(b.stone) })));
       body.appendChild(rw);
-      requestAnimationFrame(() => drawPreview(cv, Themes.boards[settings.board], Themes.stones[b.stone]));
+      requestAnimationFrame(() => previewItem(cv, 'stones', b.stone));
       if (!open) body.appendChild(el('small', 'boss-lock',
         i === 0 ? t('boss.locked1') : t('boss.lockedN', { name: bossName(Progress.BOSSES[i - 1].id) })));
       else if (wins) body.appendChild(el('small', 'boss-wins', t('boss.beaten', { n: wins })));
@@ -10660,7 +10666,7 @@ self.onmessage = (e) => {
       // Pierres : la paire en grand, pour bien voir la matière et les symboles
       if (type === 'stones' && Themes.stones[k].kind === 'legend') b.classList.add('legend');
       node.appendChild(b);
-      requestAnimationFrame(() => (type === 'stones' ? drawPair(cv, ...pair(k)) : drawPreview(cv, ...pair(k))));
+      requestAnimationFrame(() => previewItem(cv, type, k));
     }
   }
 
@@ -10677,7 +10683,7 @@ self.onmessage = (e) => {
     if (st.state === 'club') { showClub(); return; }
     if (st.state === 'expensive') { toast(t('toast.missing', { n: fmt(st.missing) })); return; }
     const cv = el('canvas', 'modal-canvas');
-    requestAnimationFrame(() => (type === 'stones' ? drawPair(cv, ...pair(k)) : drawPreview(cv, ...pair(k))));
+    requestAnimationFrame(() => previewItem(cv, type, k));
     modal({
       title: label, text: t('buy.text', { price: fmt(st.price), rest: fmt(profile.coins - st.price) }),
       ok: t('buy.ok'), cancel: t('btn.cancel'), preview: cv,
@@ -10851,8 +10857,8 @@ self.onmessage = (e) => {
       };
       grid.appendChild(b);
       requestAnimationFrame(() => (type === 'board'
-        ? drawPreview(cv, Themes.boards[k], Themes.stones.imperial)
-        : drawPreview(cv, Themes.boards[settings.board], Themes.stones[k])));
+        ? previewItem(cv, 'board', k)
+        : previewItem(cv, 'stones', k)));
     };
     tile('board:imperial', t('board.imperial'), owned('board:imperial') ? t('shop.owned') : t('vault.gift'), owned('board:imperial'), false);
     tile('stones:imperial', t('stones.imperial'), owned('stones:imperial') ? t('shop.owned') : t('vault.gift'), owned('stones:imperial'), false);
@@ -10901,7 +10907,7 @@ self.onmessage = (e) => {
       v.append(cv, el('small', '', label));
       keep.appendChild(v);
       const [type, k] = key.split(':');
-      requestAnimationFrame(() => (type === 'board' ? drawPreview(cv, Themes.boards[k], Themes.stones.imperial) : drawPreview(cv, Themes.boards.kaya, Themes.stones[k])));
+      requestAnimationFrame(() => previewItem(cv, type, k));
     }
     body.append(keep, el('p', 'muted small', t('cs.keepMore')));
     // 3. Tant que tu es membre
@@ -11093,7 +11099,7 @@ self.onmessage = (e) => {
       const c = el('div', 'showcase-item'); c.style.setProperty('--rc', Progress.RARITY_COLORS[Progress.SHOP[key].rarity]);
       const cv = el('canvas'); c.append(cv, el('small', '', t(type + '.' + k)));
       row.appendChild(c);
-      requestAnimationFrame(() => (type === 'board' ? drawPreview(cv, Themes.boards[k], stoneThemeFor(null)) : drawPreview(cv, Themes.boards[settings.board], Themes.stones[k])));
+      requestAnimationFrame(() => previewItem(cv, type, k));
     }
     box.append(el('span', 'label', t('profile.showcase')), row);
   }
@@ -11438,7 +11444,7 @@ self.onmessage = (e) => {
     if (rec.unlockedLevel) add('lvl', [el('span', 'hl-ico', '🔓'), el('span', '', t('hl.unlock', { n: rec.unlockedLevel, name: lvlName(rec.unlockedLevel) }))]);
     if (rec.boss && rec.boss.stone) {          // pierre mythique gagnée
       const cv = el('canvas', 'mini');
-      requestAnimationFrame(() => drawPreview(cv, Themes.boards[settings.board], Themes.stones[rec.boss.stone]));
+      requestAnimationFrame(() => previewItem(cv, 'stones', rec.boss.stone));
       add('mythic', [cv, el('span', '', t('hl.mythic', { name: stoneName(rec.boss.stone) }))]);
       setTimeout(() => Sound.win(), 1200);
     }
