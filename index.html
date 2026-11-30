@@ -1847,14 +1847,19 @@ function stone(x, cx, cy, r, color, S, seed) {
   x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
   x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip();
   texture(x, cx, cy, r, S.tex, dark, rand(seed * 7 + 3));
-  // motif (espace unitaire, rayon 1 = 0,62 r)
-  x.save(); x.translate(cx, cy); x.scale(r * .62, r * .62);
+  if (typeof Legendes !== 'undefined') Legendes.clubBezel(x, cx, cy, r, dark);   // signature du Club
+  // motif (espace unitaire, rayon 1 = 0,6 r)
+  x.save(); x.translate(cx, cy); x.scale(r * .6, r * .6);
+  // Relief en métal poli : argent clair sur pierre sombre, argent noirci sur pierre claire
+  const metal = x.createLinearGradient(-1, -1, 1, 1);
+  (dark ? ['#ffffff', '#d9dee6', '#8d96a2', '#eef2f6', '#5a626d'] : ['#8a929c', '#4c535c', '#1d2228', '#6a727c', '#14181d'])
+    .forEach((c, i, a) => metal.addColorStop(i / (a.length - 1), c));
   const P = {
     dark, acc: S.acc,
-    relief: dark ? 'rgba(255,255,255,0.20)' : 'rgba(40,28,18,0.38)',
-    deep: dark ? 'rgba(0,0,0,0.65)' : 'rgba(30,20,10,0.55)',
-    hi: dark ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.75)',
-    lw: 1 / (r * .62), blur: Math.max(2, r * .36),
+    relief: metal,
+    deep: dark ? 'rgba(0,0,0,0.8)' : 'rgba(30,20,10,0.6)',
+    hi: dark ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.95)',
+    lw: 1 / (r * .6), blur: Math.max(2, r * .36),
   };
   S.m(x, P);
   x.restore();
@@ -2174,8 +2179,8 @@ const Legendes = (() => {
     phenix: {  // obsidienne braise (Noir) · ivoire chaud (Blanc), Phénix de feu
       N: ['#4a1a12', '#080202'], B: ['#fff8ec', '#ecd2ae'], tex: 'embers', metal: ['feu', 'feu'], m: phoenix, ring: 'or'
     },
-    imperial: { // laque noire (Noir) · ivoire (Blanc), chrysanthème impérial
-      N: ['#3a1210', '#050101'], B: ['#fffdf6', '#e8dcc0'], tex: 'laque', metal: ['or', 'vermeil'], m: chrysanthemum, ring: null
+    imperial: { // Club : opale noire aux reflets irisés (Noir) · nacre (Blanc), chrysanthème impérial en or
+      N: ['#1c2440', '#020308'], B: ['#ffffff', '#e6e2ee'], tex: 'opale', metal: ['or', 'or'], m: chrysanthemum, ring: 'club'
     }
   };
 
@@ -2234,7 +2239,8 @@ const Legendes = (() => {
     x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip();
     texture(x, cx, cy, r, S.tex, dark, rand(seed * 31 + 7));
     // anneau de métal précieux sur le bord
-    if (S.ring) {
+    if (S.ring === 'club') clubBezel(x, cx, cy, r, dark);
+    else if (S.ring) {
       const M = METAL[S.ring];
       const rg = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
       rg.addColorStop(0, M.g[0]); rg.addColorStop(.5, M.g[1]); rg.addColorStop(1, M.g[2]);
@@ -2255,8 +2261,45 @@ const Legendes = (() => {
     x.restore(); x.restore();
   }
 
+  /* Lunette du Club du Maître : double anneau d'or gravé de 48 crans.
+     Signature commune à toutes les pierres du Club (Ténèbres et cadeau de bienvenue). */
+  function clubBezel(x, cx, cy, r, dark) {
+    x.save();
+    const g = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    ['#fff6c4', '#f2c641', '#a8730e', '#ffe58a', '#7a4e06'].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
+    x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = r * .15;
+    x.beginPath(); x.arc(cx, cy, r * .9, 0, TAU); x.stroke();
+    x.strokeStyle = g; x.lineWidth = r * .11;
+    x.beginPath(); x.arc(cx, cy, r * .9, 0, TAU); x.stroke();
+    // crans gravés
+    x.strokeStyle = 'rgba(70,40,0,.55)'; x.lineWidth = r * .012;
+    for (let i = 0; i < 48; i++) {
+      const a = i / 48 * TAU, c = Math.cos(a), s = Math.sin(a);
+      x.beginPath(); x.moveTo(cx + c * r * .86, cy + s * r * .86); x.lineTo(cx + c * r * .94, cy + s * r * .94); x.stroke();
+    }
+    // filets intérieur et extérieur
+    x.strokeStyle = 'rgba(255,250,220,.75)'; x.lineWidth = r * .012;
+    x.beginPath(); x.arc(cx, cy, r * .955, Math.PI * .9, Math.PI * 1.6); x.stroke();
+    x.strokeStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(90,60,10,.45)'; x.lineWidth = r * .014;
+    x.beginPath(); x.arc(cx, cy, r * .835, 0, TAU); x.stroke();
+    x.restore();
+  }
+
   function texture(x, cx, cy, r, tex, dark, R) {
     x.save();
+    if (tex === 'opale') {   // jeu de couleurs irisées (opale noire) ou nacre
+      x.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+      for (let i = 0; i < 26; i++) {
+        const hue = [150, 175, 200, 260, 290, 320, 40][Math.floor(R() * 7)];
+        const px = cx - r + R() * 2 * r, py = cy - r + R() * 2 * r, rr = r * (.12 + R() * .28);
+        const g = x.createRadialGradient(px, py, 0, px, py, rr);
+        g.addColorStop(0, dark ? `hsla(${hue},95%,58%,.42)` : `hsla(${hue},80%,82%,.38)`); g.addColorStop(1, `hsla(${hue},90%,60%,0)`);
+        x.fillStyle = g; x.beginPath(); x.ellipse(px, py, rr, rr * (.5 + R() * .5), R() * 3, 0, TAU); x.fill();
+      }
+      x.globalCompositeOperation = 'source-over';
+      if (!dark) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = r * .02;
+        for (let i = 1; i < 5; i++) { x.beginPath(); x.ellipse(cx + r * .1, cy + r * .1, r * i * .2, r * i * .15, .4, 0, TAU); x.stroke(); } }
+    }
     if (tex === 'lapis') {            // paillettes de pyrite (Noir) ou veines d'albâtre (Blanc)
       if (dark) {
         for (let i = 0; i < 70; i++) {
@@ -2421,7 +2464,9 @@ const Legendes = (() => {
     const S = STONES[id];
     if (S) stone(ctx, cx, cy, r, color, S, (id.length * 97) + color);
   }
-  return { STONES, paint };
+  // Symboles seuls (remplis avec le fillStyle courant), pour les effets de victoire
+  const SYMBOLS = { horus, pegase: pegasus, phenix: phoenix };
+  return { STONES, paint, clubBezel, SYMBOLS };
 })();
 
 if (typeof module !== 'undefined') module.exports = Legendes;
@@ -2936,11 +2981,211 @@ class Renderer {
     this.forbidden = [];
     this.bg = null; this.bgKey = '';
     this.raf = 0; this.winStart = 0;
+    this.vfx = null;             // effet de victoire d'une pierre légendaire
   }
 
   setGame(game) {
     this.game = game; this.anims.clear(); this.ripples = []; this.fading = [];
-    this.ghost = null; this.winStart = 0; this.resize();
+    this.ghost = null; this.winStart = 0; this.vfx = null; this.resize();
+  }
+
+  /* ---------- Effets de victoire des pierres légendaires ----------
+     phenix : les pierres adverses s'embrasent et finissent en cendres.
+     pegase : Pégase traverse le ciel ; sur son passage, les pierres adverses
+              se changent en étoiles qui s'envolent.
+     horus  : l'Œil d'Horus s'ouvre au-dessus du plateau ; les pierres adverses
+              se pétrifient en grès puis s'écroulent en sable. */
+  victory(kind, loser, delay = 450) {
+    const g = this.game, n = g.size, wl = g.winLine || [];
+    const cx = wl.length ? wl.reduce((a, [x]) => a + x, 0) / wl.length : (n - 1) / 2;
+    const cy = wl.length ? wl.reduce((a, [, y]) => a + y, 0) / wl.length : (n - 1) / 2;
+    let seed = 1234567;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const list = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (g.get(x, y) === loser) list.push({ x, y, d: Math.hypot(x - cx, y - cy) });
+    const maxD = Math.max(1, ...list.map((s) => s.d));
+    const stones = new Map();
+    for (const s of list) {
+      const parts = [];
+      for (let i = 0; i < 12; i++) parts.push({ a: rnd() * Math.PI * 2, v: .4 + rnd() * .8, s: .5 + rnd() * .8, w: rnd() });
+      const del = kind === 'pegase' ? (s.x + 1) / (n + 1) * .62 : s.d / maxD * .4;
+      stones.set(s.y * n + s.x, { ...s, delay: del, parts });
+    }
+    const trail = [];
+    for (let i = 0; i < 90; i++) trail.push({ s: rnd(), o: (rnd() - .5) * .12, z: .4 + rnd() * .8 });
+    this.vfx = { kind, loser, t0: performance.now() + delay, D: kind === 'horus' ? 3200 : kind === 'phenix' ? 3000 : 2800, stones, cx, cy, trail };
+    this.invalidate();
+    return delay + this.vfx.D;
+  }
+
+  // Dessin d'une pierre perdante pendant (ou après) l'effet. Renvoie true si l'animation continue.
+  vfxStone(ctx, v, s, px, py, R, st, t, now) {
+    const u = Math.max(0, Math.min(1, (t - s.delay) / (v.kind === 'pegase' ? .32 : .5)));
+    const color = v.loser, seed = s.x * 31 + s.y * 17;
+    const TAU = Math.PI * 2;
+    if (v.kind === 'phenix') {
+      if (u < .8) {
+        const k = u < .45 ? 1 : 1 - (u - .45) / .35 * .55, a = u < .45 ? 1 : 1 - (u - .45) / .35;
+        paintStone(ctx, px, py, R * k, color, st, a, seed);
+        // la pierre se carbonise, des braises la fendillent
+        ctx.save(); ctx.globalAlpha = a;
+        ctx.fillStyle = `rgba(18,8,4,${Math.min(.88, u / .45 * .88)})`;
+        ctx.beginPath(); ctx.arc(px, py, R * k, 0, TAU); ctx.fill();
+        if (u > .2) {
+          ctx.strokeStyle = `rgba(255,${120 + 80 * Math.sin(now / 90 + seed) | 0},30,${Math.min(1, (u - .2) * 3)})`;
+          ctx.lineWidth = Math.max(1, R * .07);
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) { const p0 = s.parts[i]; ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(p0.a) * R * k * .85, py + Math.sin(p0.a) * R * k * .85); }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // flammes
+      const fl = Math.sin(Math.PI * Math.min(1, u / .75));
+      if (fl > 0.02 && u < 1) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 5; i++) {
+          const p0 = s.parts[i], ox = (i - 2) * R * .32, h = R * (1.2 + p0.s * 1.1) * fl * (.8 + .2 * Math.sin(now / (70 + i * 13) + seed));
+          const g = ctx.createLinearGradient(px, py + R * .5, px, py + R * .5 - h);
+          g.addColorStop(0, 'rgba(255,90,10,.85)'); g.addColorStop(.5, 'rgba(255,180,40,.6)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.moveTo(px + ox - R * .32, py + R * .5);
+          ctx.quadraticCurveTo(px + ox - R * .3, py + R * .5 - h * .6, px + ox + Math.sin(now / 120 + i) * R * .15, py + R * .5 - h);
+          ctx.quadraticCurveTo(px + ox + R * .3, py + R * .5 - h * .6, px + ox + R * .32, py + R * .5);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+      // cendres qui s'envolent
+      if (u > .45) {
+        const q = (u - .45) / .55;
+        ctx.save();
+        for (const p0 of s.parts) {
+          ctx.fillStyle = `rgba(${90 + p0.w * 60 | 0},${85 + p0.w * 55 | 0},${80 + p0.w * 50 | 0},${(1 - q) * .9})`;
+          const ax = px + Math.cos(p0.a) * R * .5 + Math.sin(q * 6 + p0.a) * R * .3, ay = py - q * R * 2.6 * p0.v;
+          ctx.fillRect(ax, ay, R * .12 * p0.s, R * .08 * p0.s);
+        }
+        ctx.restore();
+      }
+      // reste : un petit tas de cendres
+      if (u > .7) {
+        const a = Math.min(1, (u - .7) / .3);
+        ctx.save(); ctx.globalAlpha = a;
+        const g = ctx.createRadialGradient(px, py + R * .15, R * .05, px, py + R * .15, R * .8);
+        g.addColorStop(0, 'rgba(38,34,31,.95)'); g.addColorStop(.55, 'rgba(70,66,61,.75)'); g.addColorStop(1, 'rgba(90,86,80,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py + R * .15, R * .8, R * .5, 0, 0, TAU); ctx.fill();
+        for (let i = 0; i < 9; i++) { const p0 = s.parts[i];
+          ctx.fillStyle = i < 2 && u < 1 ? `rgba(255,120,30,${(1 - a) * .9 + .2})` : 'rgba(150,145,138,.8)';
+          ctx.beginPath(); ctx.arc(px + Math.cos(p0.a) * R * .5 * p0.w, py + R * .15 + Math.sin(p0.a) * R * .28 * p0.w, R * .06 * p0.s, 0, TAU); ctx.fill(); }
+        ctx.restore();
+      }
+    } else if (v.kind === 'pegase') {
+      if (u < .55) {
+        const a = u < .25 ? 1 : 1 - (u - .25) / .3;
+        paintStone(ctx, px, py, R, color, st, Math.max(0, a), seed);
+        if (u > 0) { const g = ctx.createRadialGradient(px, py, 0, px, py, R * 1.4);
+          g.addColorStop(0, `rgba(255,255,255,${Math.min(.95, u * 4)})`); g.addColorStop(1, 'rgba(190,220,255,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, R * 1.4, 0, TAU); ctx.fill(); }
+      }
+      // étoiles qui s'envolent
+      if (u > .15) {
+        const q = (u - .15) / .85;
+        for (const p0 of s.parts.slice(0, 7)) {
+          const sx = px + Math.cos(p0.a) * R * q * 1.2 * p0.v, sy = py - q * R * 3.2 * p0.v + Math.sin(p0.a) * R * .4;
+          star(ctx, sx, sy, R * .28 * p0.s * (1 - q * .5) * (.75 + .25 * Math.sin(now / 80 + p0.a * 5)), `rgba(255,250,220,${1 - q})`);
+        }
+      }
+      // reste : une petite étoile qui scintille doucement
+      if (u > .5) star(ctx, px, py, R * .22 * (u < 1 ? .8 + .2 * Math.sin(now / 400 + seed) : 1), `rgba(255,248,210,${Math.min(.75, (u - .5) * 2)})`);
+    } else if (v.kind === 'horus') {
+      if (u < .75) {
+        const a = u < .4 ? 1 : 1 - (u - .4) / .35;
+        paintStone(ctx, px, py, R, color, st, Math.max(0, a), seed);
+        // pétrification : la pierre devient du grès
+        ctx.save(); ctx.globalAlpha = Math.max(0, a);
+        const g = ctx.createRadialGradient(px - R * .3, py - R * .35, R * .1, px, py, R);
+        g.addColorStop(0, `rgba(240,214,160,${Math.min(1, u / .4)})`); g.addColorStop(1, `rgba(170,128,70,${Math.min(1, u / .4)})`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, R, 0, TAU); ctx.fill();
+        if (u > .25) { ctx.strokeStyle = `rgba(110,75,30,${Math.min(.8, (u - .25) * 4)})`; ctx.lineWidth = Math.max(1, R * .05); ctx.beginPath();
+          for (let i = 0; i < 5; i++) { const p0 = s.parts[i]; ctx.moveTo(px + Math.cos(p0.a) * R * .2, py + Math.sin(p0.a) * R * .2); ctx.lineTo(px + Math.cos(p0.a + .3) * R * .95, py + Math.sin(p0.a + .3) * R * .95); }
+          ctx.stroke(); }
+        ctx.restore();
+      }
+      // le sable s'écoule et forme un petit tas
+      if (u > .4) {
+        const q = (u - .4) / .6;
+        ctx.save();
+        for (const p0 of s.parts) {
+          const sx = px + Math.cos(p0.a) * R * .7 * (1 - q * .3), sy = py + Math.sin(p0.a) * R * .5 + q * q * R * 1.1 * p0.v;
+          if (sy < py + R * .7) { ctx.fillStyle = `rgba(222,186,120,${1 - q * .6})`; ctx.fillRect(sx, sy, R * .09, R * .09); }
+        }
+        ctx.restore();
+        const a = Math.min(1, q * 1.4);
+        ctx.save(); ctx.globalAlpha = a;
+        const g = ctx.createRadialGradient(px, py + R * .45, R * .05, px, py + R * .45, R * .75);
+        g.addColorStop(0, 'rgba(250,226,160,1)'); g.addColorStop(.6, 'rgba(206,160,80,.95)'); g.addColorStop(1, 'rgba(150,104,40,.9)');
+        const pw = R * .8 * Math.min(1, .4 + q), ph = R * .42 * Math.min(1, .3 + q);
+        ctx.fillStyle = 'rgba(60,35,10,.45)'; ctx.beginPath(); ctx.ellipse(px + R * .05, py + R * .5, pw * 1.05, R * .12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px, py + R * .45, pw, ph, 0, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = 'rgba(110,70,20,.7)'; ctx.lineWidth = Math.max(1, R * .05); ctx.stroke();
+        ctx.fillStyle = 'rgba(150,110,60,.6)';
+        for (let i = 0; i < 8; i++) { const p0 = s.parts[i]; ctx.fillRect(px + (p0.w - .5) * R * 1.1, py + R * .45 - p0.s * R * .15, R * .05, R * .05); }
+        ctx.restore();
+      }
+    }
+    return u < 1;
+  }
+
+  // Grand symbole et ambiance par-dessus le plateau
+  vfxOverlay(ctx, v, t, now) {
+    const w = this.px, p = (i) => this.cell + i * this.cell, sym = typeof Legendes !== 'undefined' && Legendes.SYMBOLS[v.kind];
+    if (!sym || t >= 1) return;
+    const ease = (a) => a * a * (3 - 2 * a);
+    ctx.save();
+    if (v.kind === 'phenix') {
+      // le Phénix renaît des flammes au centre de la ligne et s'élève
+      const q = Math.min(1, t / .7), a = Math.sin(Math.PI * q);
+      ctx.translate(p(v.cx), p(v.cy) - ease(q) * w * .28); ctx.scale(w * .16 * (.6 + q * .7), w * .16 * (.6 + q * .7));
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .9;
+      const g = ctx.createLinearGradient(0, -1, 0, 1); g.addColorStop(0, '#fff3b0'); g.addColorStop(.5, '#ff9a1e'); g.addColorStop(1, '#c0280c');
+      ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = w * .06; ctx.fillStyle = g; sym(ctx);
+    } else if (v.kind === 'pegase') {
+      // voile de nuit, traîne d'étoiles, Pégase qui traverse le plateau
+      ctx.fillStyle = `rgba(8,16,44,${.38 * Math.sin(Math.PI * t)})`; ctx.fillRect(0, 0, w, w);
+      const path = (q) => [-.18 * w + q * 1.36 * w, w * .55 - Math.sin(Math.PI * q) * w * .32];
+      const q = Math.min(1, t / .8);
+      for (const d of v.trail) {
+        if (d.s > q) continue;
+        const [tx, ty] = path(d.s), age = (q - d.s) / .35;
+        if (age > 1) continue;
+        star(ctx, tx, ty + d.o * w, w * .012 * d.z * (1 - age * .5), `rgba(255,250,225,${(1 - age) * .9})`);
+      }
+      if (q < 1) {
+        const [hx, hy] = path(q);
+        ctx.save(); ctx.translate(hx, hy); ctx.scale(w * .14, w * .14); ctx.rotate(-Math.cos(Math.PI * q) * .25);
+        ctx.shadowColor = '#cfe4ff'; ctx.shadowBlur = w * .05; ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * q) * 2.5);
+        const g = ctx.createLinearGradient(-1, -1, 1, 1); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#a9c6f2');
+        ctx.fillStyle = g; sym(ctx); ctx.restore();
+      }
+    } else if (v.kind === 'horus') {
+      // l'Œil s'ouvre au-dessus du plateau, rayons de soleil
+      const a = t < .25 ? ease(t / .25) : t > .8 ? 1 - ease((t - .8) / .2) : 1;
+      ctx.translate(w / 2, Math.max(w * .22, p(v.cy) - w * .22));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.save(); ctx.rotate(now / 4000);
+      for (let i = 0; i < 16; i++) {
+        ctx.rotate(Math.PI / 8);
+        const g = ctx.createLinearGradient(0, 0, w * .7, 0); g.addColorStop(0, `rgba(255,214,100,${.28 * a})`); g.addColorStop(1, 'rgba(255,214,100,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w * .7, -w * .04); ctx.lineTo(w * .7, w * .04); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.scale(w * .2 * (.85 + .15 * a), w * .2 * (.85 + .15 * a)); ctx.globalAlpha = a * .92;
+      ctx.shadowColor = '#ffcf4a'; ctx.shadowBlur = w * .05;
+      const g = ctx.createLinearGradient(-1, -1, 1, 1); g.addColorStop(0, '#fff6c0'); g.addColorStop(.5, '#f2c033'); g.addColorStop(1, '#9a6608');
+      ctx.fillStyle = g; sym(ctx);
+    }
+    ctx.restore();
   }
 
   resize() {
@@ -3035,11 +3280,17 @@ class Renderer {
       game.winLine.forEach(([x, y], i) => winSet.set(y * n + x, i));
     } else this.winStart = 0;
 
+    const v = this.vfx, vt = v ? Math.min(1, Math.max(0, (now - v.t0) / v.D)) : 0;
+    if (v && vt < 1) animating = true;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const c = game.get(x, y);
       if (!c) continue;
       const idx = y * n + x;
       this.anims.delete(idx);
+      if (v && c === v.loser && v.stones.has(idx)) {
+        if (this.vfxStone(ctx, v, v.stones.get(idx), p(x), p(y), R, st, vt, now)) animating = true;
+        continue;
+      }
       // Ligne gagnante : chaque pierre s'éclaire à son tour (80 ms d'écart), sans bouger
       if (winSet.has(idx)) {
         const k = Math.max(0, Math.min(1, (now - this.winStart - winSet.get(idx) * 80) / 200));
@@ -3089,8 +3340,18 @@ class Renderer {
       animating = true;
     }
 
+    if (v) this.vfxOverlay(ctx, v, vt, now);
+
     if (animating) this.invalidate();
   }
+}
+
+// Petite étoile à quatre branches
+function star(ctx, x, y, r, color) {
+  if (r <= 0) return;
+  ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill(); ctx.restore();
 }
 
 /* ---------- Effets plein écran : pluie de pétales et d'étincelles ---------- */
@@ -3257,8 +3518,26 @@ const Sound = (() => {
     noise(c.currentTime, 0.015, 2400, 1, 0.2);
   }
 
+  // Effets de victoire des pierres légendaires
+  function legend(kind) {
+    const c = ac(); if (!c) return;
+    const t = c.currentTime + 0.05;
+    if (kind === 'phenix') {            // souffle du feu puis crépitements
+      noise(t, 0.9, 600, 0.6, 0.5); noise(t + 0.25, 1.2, 380, 0.5, 0.45);
+      for (let i = 0; i < 14; i++) noise(t + 0.4 + Math.random() * 1.6, 0.03, 2500 + Math.random() * 2500, 2, 0.35);
+      tone(t, 110, 'sawtooth', 0.05, 1.6, 55);
+    } else if (kind === 'pegase') {     // envol : arpège céleste qui monte
+      [0, 2, 3, 5, 7, 7].forEach((n, i) => { tone(t + i * 0.13, MIYAKO[n] * 2, 'sine', 0.12, 1.1); tone(t + i * 0.13, MIYAKO[n] * 4.01, 'sine', 0.03, 0.6); });
+      noise(t, 1.4, 5000, 0.4, 0.15);
+    } else if (kind === 'horus') {      // gong grave puis scintillement doré
+      tone(t, 98, 'sine', 0.5, 3.2, 92, 0.01); tone(t, 196.5, 'sine', 0.18, 2.4, null, 0.01); tone(t, 262, 'triangle', 0.06, 2.0, null, 0.02);
+      for (let i = 0; i < 8; i++) tone(t + 0.6 + i * 0.12, MIYAKO[(i * 3) % 8] * 2, 'sine', 0.05, 0.7);
+      noise(t + 1.2, 1.4, 1800, 0.5, 0.12);   // le sable qui s'écoule
+    }
+  }
+
   return {
-    stone, capture, win, lose, forbidden, tap,
+    stone, capture, win, lose, forbidden, tap, legend,
     setEnabled(v) { enabled = !!v; },
     unlock() { ac(); }                    // à appeler sur un premier toucher
   };
@@ -3325,9 +3604,10 @@ const Progress = (() => {
     'stones:perle':      { price: 2600, rarity: 'epic', title: 'expert' },
     'stones:diamant':    { price: 3500, rarity: 'legendary', title: 'maitre' },
     // Légendes : symboles en or, à débloquer avec des pièces
-    'stones:pegase':     { price: 6000,  rarity: 'legendary' },
-    'stones:phenix':     { price: 6000,  rarity: 'legendary' },
-    'stones:horus':      { price: 10000, rarity: 'legendary' },
+    // (achetables seulement après avoir battu le Maître, IA niveau 7)
+    'stones:pegase':     { price: 6000,  rarity: 'legendary', beat: 7 },
+    'stones:phenix':     { price: 6000,  rarity: 'legendary', beat: 7 },
+    'stones:horus':      { price: 10000, rarity: 'legendary', beat: 7 },
     'stones:imperial':   { club: true, rarity: 'legendary' },     // cadeau de bienvenue du Club (gardé à vie)
     // Collection « Ténèbres » : une pierre par mois d'abonnement, gardée à vie (inscrite par le serveur)
     'stones:ten01':     { vault: 1, rarity: 'legendary' },
@@ -3539,6 +3819,7 @@ const Progress = (() => {
     if (it.club) return { state: clubActive(s) ? 'owned' : 'club', rarity: it.rarity };
     if (it.vault) return { state: 'vault', rarity: it.rarity, month: it.vault };
     if (it.boss) return { state: 'boss', rarity: it.rarity, boss: bossById(it.boss) };
+    if (it.beat && maxBeaten(s) < it.beat) return { state: 'beat', price: it.price, rarity: it.rarity, level: it.beat };
     if (it.title && titleIndex(s) < titleRank(it.title))
       return { state: 'title', price: it.price, rarity: it.rarity, title: TITLES[titleRank(it.title)] };
     return { state: s.coins >= it.price ? 'buyable' : 'expensive', price: it.price, rarity: it.rarity,
@@ -4923,7 +5204,7 @@ I18N.add('fr', {
   "club.perk.gold": "Nom doré ★",
   "club.perk.gold.d": "Ton pseudo en or avec une étoile, dans le classement et les listes de joueurs.",
   "club.perk.items": "Pierres gardées à vie",
-  "club.perk.items.d": "Cadeau de bienvenue (plateau Laque impériale et pierres Sceau impérial), puis une pierre de la collection Ténèbres chaque mois. Tout reste à toi, même après l'abonnement.",
+  "club.perk.items.d": "Cadeau de bienvenue (plateau Laque impériale et pierres Opale impériale), puis une pierre de la collection Ténèbres chaque mois. Tout reste à toi, même après l'abonnement.",
   "club.perk.coins": "Pièces ×1,5",
   "club.perk.coins.d": "50 % de pièces en plus à chaque partie, pour débloquer plus vite les cosmétiques.",
   "club.member": "Membre du Club jusqu'au {date}",
@@ -4951,7 +5232,7 @@ I18N.add('fr', {
   "club.restored": "Abonnement retrouvé !",
   "line.club": "Bonus Club du Maître",
   "board.imperial": "Laque impériale",
-  "stones.imperial": "Sceau impérial",
+  "stones.imperial": "Opale impériale",
   "flag.region.af": "Afrique",
   "flag.region.am": "Amériques",
   "flag.region.oc": "Océanie",
@@ -5123,7 +5404,10 @@ I18N.add('fr', {
   "stones.pegase": "Pégase",
   "stones.phenix": "Phénix",
   "pick.stone": "Choisis ta pierre",
-  "pick.board": "Choisis ton plateau"
+  "pick.board": "Choisis ton plateau",
+  "shop.beat": "Battre le {name}",
+  "toast.beatItem": "Bats d'abord l'IA {name} (niveau 7) pour débloquer cette pierre, puis achète-la pour {price} pièces.",
+  "toast.legendsOpen": "Tu as battu le Maître : les pierres Légendes (Pégase, Phénix, Œil d'Horus) sont débloquées dans la Collection !"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -5497,7 +5781,7 @@ I18N.add('en', {
   "club.perk.gold": "Golden name ★",
   "club.perk.gold.d": "Your name in gold with a star, in the leaderboard and player lists.",
   "club.perk.items": "Stones kept forever",
-  "club.perk.items.d": "Welcome gift (Imperial lacquer board and Imperial seal stones), then one Darkness stone every month. Everything stays yours, even after the subscription.",
+  "club.perk.items.d": "Welcome gift (Imperial lacquer board and Imperial opal stones), then one Darkness stone every month. Everything stays yours, even after the subscription.",
   "club.perk.coins": "Coins ×1.5",
   "club.perk.coins.d": "50% more coins every game, to unlock cosmetics faster.",
   "club.member": "Club member until {date}",
@@ -5525,7 +5809,7 @@ I18N.add('en', {
   "club.restored": "Subscription restored!",
   "line.club": "Master's Club bonus",
   "board.imperial": "Imperial lacquer",
-  "stones.imperial": "Imperial seal",
+  "stones.imperial": "Imperial opal",
   "flag.region.af": "Africa",
   "flag.region.am": "Americas",
   "flag.region.oc": "Oceania",
@@ -5697,7 +5981,10 @@ I18N.add('en', {
   "stones.pegase": "Pegasus",
   "stones.phenix": "Phoenix",
   "pick.stone": "Choose your stone",
-  "pick.board": "Choose your board"
+  "pick.board": "Choose your board",
+  "shop.beat": "Beat the {name}",
+  "toast.beatItem": "First beat the {name} AI (level 7) to unlock this stone, then buy it for {price} coins.",
+  "toast.legendsOpen": "You beat the Master: the Legend stones (Pegasus, Phoenix, Eye of Horus) are now unlocked in the Collection!"
 });
 </script>
 <script id="src-lang-es">
@@ -6069,7 +6356,7 @@ I18N.add('es', {
   "club.perk.gold": "Nombre dorado ★",
   "club.perk.gold.d": "Tu nombre en oro con una estrella, en la clasificación y las listas.",
   "club.perk.items": "Piedras para siempre",
-  "club.perk.items.d": "Regalo de bienvenida (tablero Laca imperial y piedras Sello imperial) y una piedra Tinieblas cada mes. Todo es tuyo para siempre, incluso tras la suscripción.",
+  "club.perk.items.d": "Regalo de bienvenida (tablero Laca imperial y piedras Ópalo imperial) y una piedra Tinieblas cada mes. Todo es tuyo para siempre, incluso tras la suscripción.",
   "club.perk.coins": "Monedas ×1,5",
   "club.perk.coins.d": "50 % más de monedas en cada partida para desbloquear antes.",
   "club.member": "Miembro del Club hasta el {date}",
@@ -6097,7 +6384,7 @@ I18N.add('es', {
   "club.restored": "¡Suscripción restaurada!",
   "line.club": "Bonus del Club",
   "board.imperial": "Laca imperial",
-  "stones.imperial": "Sello imperial",
+  "stones.imperial": "Ópalo imperial",
   "flag.region.af": "África",
   "flag.region.am": "Américas",
   "flag.region.oc": "Oceanía",
@@ -6269,7 +6556,10 @@ I18N.add('es', {
   "stones.pegase": "Pegaso",
   "stones.phenix": "Fénix",
   "pick.stone": "Elige tu piedra",
-  "pick.board": "Elige tu tablero"
+  "pick.board": "Elige tu tablero",
+  "shop.beat": "Vence al {name}",
+  "toast.beatItem": "Primero vence a la IA {name} (nivel 7) para desbloquear esta piedra y luego cómprala por {price} monedas.",
+  "toast.legendsOpen": "¡Has vencido al Maestro: las piedras Leyenda (Pegaso, Fénix, Ojo de Horus) ya están en la Colección!"
 });
 </script>
 <script id="src-lang-pt">
@@ -6641,7 +6931,7 @@ I18N.add('pt', {
   "club.perk.gold": "Nome dourado ★",
   "club.perk.gold.d": "Seu nome em dourado com estrela, no ranking e nas listas.",
   "club.perk.items": "Pedras para sempre",
-  "club.perk.items.d": "Presente de boas-vindas (tabuleiro Laca imperial e pedras Selo imperial) e uma pedra Trevas por mês. Tudo fica com você, mesmo após a assinatura.",
+  "club.perk.items.d": "Presente de boas-vindas (tabuleiro Laca imperial e pedras Opala imperial) e uma pedra Trevas por mês. Tudo fica com você, mesmo após a assinatura.",
   "club.perk.coins": "Moedas ×1,5",
   "club.perk.coins.d": "50% mais moedas a cada partida para desbloquear mais rápido.",
   "club.member": "Membro do Clube até {date}",
@@ -6669,7 +6959,7 @@ I18N.add('pt', {
   "club.restored": "Assinatura restaurada!",
   "line.club": "Bônus do Clube",
   "board.imperial": "Laca imperial",
-  "stones.imperial": "Selo imperial",
+  "stones.imperial": "Opala imperial",
   "flag.region.af": "África",
   "flag.region.am": "Américas",
   "flag.region.oc": "Oceania",
@@ -6841,7 +7131,10 @@ I18N.add('pt', {
   "stones.pegase": "Pégaso",
   "stones.phenix": "Fênix",
   "pick.stone": "Escolha sua pedra",
-  "pick.board": "Escolha seu tabuleiro"
+  "pick.board": "Escolha seu tabuleiro",
+  "shop.beat": "Vença o {name}",
+  "toast.beatItem": "Primeiro vença a IA {name} (nível 7) para desbloquear esta pedra e depois compre-a por {price} moedas.",
+  "toast.legendsOpen": "Você venceu o Mestre: as pedras Lenda (Pégaso, Fênix, Olho de Hórus) estão liberadas na Coleção!"
 });
 </script>
 <script id="src-lang-de">
@@ -7213,7 +7506,7 @@ I18N.add('de', {
   "club.perk.gold": "Goldener Name ★",
   "club.perk.gold.d": "Dein Name in Gold mit Stern, in Rangliste und Spielerlisten.",
   "club.perk.items": "Steine für immer",
-  "club.perk.items.d": "Willkommensgeschenk (Brett Kaiserlicher Lack und Steine Kaiserliches Siegel), dann jeden Monat ein Finsternis-Stein. Alles bleibt deins, auch nach dem Abo.",
+  "club.perk.items.d": "Willkommensgeschenk (Brett Kaiserlicher Lack und Steine Kaiserlicher Opal), dann jeden Monat ein Finsternis-Stein. Alles bleibt deins, auch nach dem Abo.",
   "club.perk.coins": "Münzen ×1,5",
   "club.perk.coins.d": "50 % mehr Münzen pro Partie, um Kosmetik schneller freizuschalten.",
   "club.member": "Clubmitglied bis {date}",
@@ -7241,7 +7534,7 @@ I18N.add('de', {
   "club.restored": "Abo wiederhergestellt!",
   "line.club": "Meisterclub-Bonus",
   "board.imperial": "Kaiserlicher Lack",
-  "stones.imperial": "Kaiserliches Siegel",
+  "stones.imperial": "Kaiserlicher Opal",
   "flag.region.af": "Afrika",
   "flag.region.am": "Amerika",
   "flag.region.oc": "Ozeanien",
@@ -7413,7 +7706,10 @@ I18N.add('de', {
   "stones.pegase": "Pegasus",
   "stones.phenix": "Phönix",
   "pick.stone": "Wähle deinen Stein",
-  "pick.board": "Wähle dein Brett"
+  "pick.board": "Wähle dein Brett",
+  "shop.beat": "Besiege den {name}",
+  "toast.beatItem": "Besiege zuerst die KI {name} (Stufe 7), um diesen Stein freizuschalten, und kaufe ihn dann für {price} Münzen.",
+  "toast.legendsOpen": "Du hast den Meister besiegt: Die Legenden-Steine (Pegasus, Phönix, Horusauge) sind in der Sammlung freigeschaltet!"
 });
 </script>
 <script id="src-lang-ja">
@@ -7785,7 +8081,7 @@ I18N.add('ja', {
   "club.perk.gold": "金色の名前 ★",
   "club.perk.gold.d": "ランキングやプレイヤー一覧で、名前が金色＋星に。",
   "club.perk.items": "永久に残る石",
-  "club.perk.items.d": "入会特典（皇室の漆の盤と御紋の石）と、毎月1つの闇の石。購読終了後もすべてあなたのものです。",
+  "club.perk.items.d": "入会特典（皇室の漆の盤とオパールの石）と、毎月1つの闇の石。購読終了後もすべてあなたのものです。",
   "club.perk.coins": "コイン×1.5",
   "club.perk.coins.d": "毎局コイン50%増し。見た目アイテムを早く解放できます。",
   "club.member": "{date}まで会員",
@@ -7813,7 +8109,7 @@ I18N.add('ja', {
   "club.restored": "購読を復元しました！",
   "line.club": "マスタークラブ特典",
   "board.imperial": "皇室の漆",
-  "stones.imperial": "皇室の御紋",
+  "stones.imperial": "皇室のオパール",
   "flag.region.af": "アフリカ",
   "flag.region.am": "アメリカ大陸",
   "flag.region.oc": "オセアニア",
@@ -7985,7 +8281,10 @@ I18N.add('ja', {
   "stones.pegase": "ペガサス",
   "stones.phenix": "フェニックス",
   "pick.stone": "石を選ぼう",
-  "pick.board": "盤を選ぼう"
+  "pick.board": "盤を選ぼう",
+  "shop.beat": "{name}に勝つ",
+  "toast.beatItem": "まずAI「{name}」（レベル7）に勝って解放し、{price}コインで購入しよう。",
+  "toast.legendsOpen": "師範に勝利！伝説の石（ペガサス・フェニックス・ホルスの目）がコレクションで解放されました！"
 });
 </script>
 <script id="src-lang-zh">
@@ -8357,7 +8656,7 @@ I18N.add('zh', {
   "club.perk.gold": "金色昵称 ★",
   "club.perk.gold.d": "在排行榜和玩家列表中显示金色昵称和星标。",
   "club.perk.items": "永久保留的棋子",
-  "club.perk.items.d": "入会礼物（皇家漆器棋盘与皇家印章棋子），之后每月一枚暗影棋子。订阅结束后也全部保留。",
+  "club.perk.items.d": "入会礼物（皇家漆器棋盘与皇家欧泊棋子），之后每月一枚暗影棋子。订阅结束后也全部保留。",
   "club.perk.coins": "金币×1.5",
   "club.perk.coins.d": "每局多得50%金币，更快解锁外观。",
   "club.member": "会员有效期至{date}",
@@ -8385,7 +8684,7 @@ I18N.add('zh', {
   "club.restored": "订阅已恢复！",
   "line.club": "大师俱乐部加成",
   "board.imperial": "皇家漆器",
-  "stones.imperial": "皇家印章",
+  "stones.imperial": "皇家欧泊",
   "flag.region.af": "非洲",
   "flag.region.am": "美洲",
   "flag.region.oc": "大洋洲",
@@ -8557,7 +8856,10 @@ I18N.add('zh', {
   "stones.pegase": "飞马",
   "stones.phenix": "凤凰",
   "pick.stone": "选择你的棋子",
-  "pick.board": "选择你的棋盘"
+  "pick.board": "选择你的棋盘",
+  "shop.beat": "击败{name}",
+  "toast.beatItem": "先击败AI「{name}」（7级）解锁此棋子，再用{price}金币购买。",
+  "toast.legendsOpen": "你击败了大师：传说棋子（飞马、凤凰、荷鲁斯之眼）已在收藏中解锁！"
 });
 </script>
 <script id="src-lang-ko">
@@ -8929,7 +9231,7 @@ I18N.add('ko', {
   "club.perk.gold": "황금 이름 ★",
   "club.perk.gold.d": "순위표와 플레이어 목록에서 이름이 금색과 별로 표시됩니다.",
   "club.perk.items": "영구 보관되는 돌",
-  "club.perk.items.d": "가입 선물(황실 칠기 바둑판과 황실 문장 돌) 그리고 매달 어둠의 돌 1개. 구독이 끝나도 모두 당신의 것입니다.",
+  "club.perk.items.d": "가입 선물(황실 칠기 바둑판과 황실 오팔 돌) 그리고 매달 어둠의 돌 1개. 구독이 끝나도 모두 당신의 것입니다.",
   "club.perk.coins": "코인 ×1.5",
   "club.perk.coins.d": "매 대국 코인 50% 추가로 꾸미기 아이템을 더 빨리 해제하세요.",
   "club.member": "{date}까지 회원",
@@ -8957,7 +9259,7 @@ I18N.add('ko', {
   "club.restored": "구독이 복원되었습니다!",
   "line.club": "마스터 클럽 보너스",
   "board.imperial": "황실 칠기",
-  "stones.imperial": "황실 문장",
+  "stones.imperial": "황실 오팔",
   "flag.region.af": "아프리카",
   "flag.region.am": "아메리카",
   "flag.region.oc": "오세아니아",
@@ -9129,7 +9431,10 @@ I18N.add('ko', {
   "stones.pegase": "페가수스",
   "stones.phenix": "불사조",
   "pick.stone": "돌을 고르세요",
-  "pick.board": "바둑판을 고르세요"
+  "pick.board": "바둑판을 고르세요",
+  "shop.beat": "{name} 이기기",
+  "toast.beatItem": "먼저 AI {name}(레벨 7)을 이겨 이 돌을 해제한 뒤 {price} 코인으로 구매하세요.",
+  "toast.legendsOpen": "마스터를 이겼어요! 전설의 돌(페가수스, 불사조, 호루스의 눈)이 컬렉션에서 해제됐어요!"
 });
 </script>
 <script id="src-lang-vi">
@@ -9501,7 +9806,7 @@ I18N.add('vi', {
   "club.perk.gold": "Tên vàng ★",
   "club.perk.gold.d": "Tên màu vàng kèm ngôi sao trên bảng xếp hạng và danh sách người chơi.",
   "club.perk.items": "Quân giữ trọn đời",
-  "club.perk.items.d": "Quà chào mừng (bàn Sơn mài hoàng gia và quân Ấn hoàng gia), rồi mỗi tháng một quân Bóng Tối. Tất cả là của bạn, kể cả sau khi hết gói.",
+  "club.perk.items.d": "Quà chào mừng (bàn Sơn mài hoàng gia và quân Opal hoàng gia), rồi mỗi tháng một quân Bóng Tối. Tất cả là của bạn, kể cả sau khi hết gói.",
   "club.perk.coins": "Xu ×1,5",
   "club.perk.coins.d": "Thêm 50% xu mỗi ván để mở khóa vật phẩm nhanh hơn.",
   "club.member": "Thành viên đến {date}",
@@ -9529,7 +9834,7 @@ I18N.add('vi', {
   "club.restored": "Đã khôi phục gói đăng ký!",
   "line.club": "Thưởng Câu lạc bộ",
   "board.imperial": "Sơn mài hoàng gia",
-  "stones.imperial": "Ấn hoàng gia",
+  "stones.imperial": "Opal hoàng gia",
   "flag.region.af": "Châu Phi",
   "flag.region.am": "Châu Mỹ",
   "flag.region.oc": "Châu Đại Dương",
@@ -9701,7 +10006,10 @@ I18N.add('vi', {
   "stones.pegase": "Pegasus",
   "stones.phenix": "Phượng hoàng",
   "pick.stone": "Chọn quân cờ",
-  "pick.board": "Chọn bàn cờ"
+  "pick.board": "Chọn bàn cờ",
+  "shop.beat": "Thắng {name}",
+  "toast.beatItem": "Hãy thắng AI {name} (cấp 7) để mở khóa quân này, rồi mua với {price} xu.",
+  "toast.legendsOpen": "Bạn đã thắng Bậc thầy: quân Huyền thoại (Pegasus, Phượng hoàng, Mắt Horus) đã mở trong Bộ sưu tập!"
 });
 </script>
 <script id="src-main">
@@ -10341,9 +10649,10 @@ self.onmessage = (e) => {
       else if (st.state === 'owned') tag.textContent = t('shop.owned');
       else if (st.state === 'title') tag.textContent = `🔒 ${titleName(st.title)}`;
       else if (st.state === 'boss') tag.textContent = `🔒 ${bossName(st.boss.id)}`;
+      else if (st.state === 'beat') tag.textContent = `🔒 ${t('shop.beat', { name: lvlName(st.level) })}`;
       else if (st.state === 'club') tag.textContent = '★ ' + t('club.name');
       else { tag.innerHTML = '<i class="coin"></i>'; tag.append(fmt(st.price)); }
-      if (st.state === 'expensive' || st.state === 'title' || st.state === 'boss') tag.classList.add('dim');
+      if (st.state === 'expensive' || st.state === 'title' || st.state === 'boss' || st.state === 'beat') tag.classList.add('dim');
       if (st.state === 'club') tag.classList.add('club-tag');
       const label = t(`${type}.${k}`);
       b.append(cv, el('span', 'name', label), el('span', 'rarity', rarityName(st.rarity)), tag);
@@ -10364,6 +10673,7 @@ self.onmessage = (e) => {
     }
     if (st.state === 'title') { toast(t('toast.titleReq', { title: titleName(st.title) })); return; }
     if (st.state === 'boss') { toast(t('toast.bossItem', { name: bossName(st.boss.id) })); return; }
+    if (st.state === 'beat') { toast(t('toast.beatItem', { name: lvlName(st.level), price: fmt(st.price) })); return; }
     if (st.state === 'club') { showClub(); return; }
     if (st.state === 'expensive') { toast(t('toast.missing', { n: fmt(st.missing) })); return; }
     const cv = el('canvas', 'modal-canvas');
@@ -11062,10 +11372,13 @@ self.onmessage = (e) => {
     });
     saveProfile();
     game.recorded = true;
+    if (result === 'win' && cfg.mode === 'ai' && !cfg.boss && cfg.level >= 7 && profile.winsByLevel[7] + (profile.winsByLevel[8] || 0) === 1)
+      setTimeout(() => toast('✦ ' + t('toast.legendsOpen'), 'gold'), Math.max(1500, 0));
     if (result === 'win' && cfg.mode === 'ai' && (cfg.boss || cfg.level >= 7))
       queueNudge('bigwin', t('nudge.bigWin', { name: cfg.boss ? bossName(cfg.boss.id) : t('who.ai', { name: lvlName(cfg.level) }) }), t('nudge.seeCard'));
 
     const celebrate = !game.draw && (cfg.mode !== 'ai' || result === 'win');
+    const legendMs = celebrate ? legendVictory() : 0;
     if (celebrate) {
       setTimeout(() => {
         Sound.win();
@@ -11074,7 +11387,7 @@ self.onmessage = (e) => {
           ? game.winLine.map(([x, y]) => renderer.toClient(x, y))
           : [{ x: r.left + r.width / 2, y: r.top + r.height / 2 }];
         const hi = renderer.stoneTheme[game.winner === 1 ? 'black' : 'white'][0];
-        fx.burst(origins, ['#ffcf4a', '#ffe9a8', '#f7a8c0', '#ffffff', hi]);
+        if (!legendMs) fx.burst(origins, ['#ffcf4a', '#ffe9a8', '#f7a8c0', '#ffffff', hi]);   // les Légendes ont leur propre effet
       }, 350);
       buzz([40, 60, 40, 60, 120]);
     } else if (game.draw) Sound.tap();
@@ -11083,7 +11396,17 @@ self.onmessage = (e) => {
     $('#end-title').textContent = rec.challenge ? t('end.challenge')
       : rec.boss && !rec.boss.lost ? t('hl.boss', { name: bossName(rec.boss.boss.id) }) : title;
     $('#end-sub').textContent = sub;
-    setTimeout(() => { if (game.over) showRewards(rec); }, 900);
+    setTimeout(() => { if (game.over) showRewards(rec); }, Math.max(900, legendMs + 400));
+  }
+
+  // Pierres légendaires : effet de victoire (Phénix, Pégase, Œil d'Horus). Renvoie sa durée en ms.
+  const LEGEND_FX = ['phenix', 'pegase', 'horus'];
+  function legendVictory() {
+    const st = renderer.stoneTheme;
+    if (!game || !game.winLine || !st || !LEGEND_FX.includes(st.id)) return 0;
+    setTimeout(() => Sound.legend(st.id), 450);
+    buzz([30, 50, 30, 50, 30]);
+    return renderer.victory(st.id, 3 - game.winner);
   }
 
   function showRewards(rec) {
@@ -12095,11 +12418,12 @@ self.onmessage = (e) => {
     else if (me && !friendly && me.rank_index != null && before.rank_index != null && me.rank_index > before.rank_index)
       queueNudge('promo', t('nudge.promo', { rank: rankLabel(me) }), t('nudge.seeClub'));
 
+    const legendMs = result === 'win' ? legendVictory() : 0;
     if (result === 'win') {
       setTimeout(() => {
         Sound.win();
         const origins = game.winLine ? game.winLine.map(([x, y]) => renderer.toClient(x, y)) : [];
-        if (origins.length) fx.burst(origins, ['#ffcf4a', '#ffe9a8', '#ffffff']);
+        if (origins.length && !legendMs) fx.burst(origins, ['#ffcf4a', '#ffe9a8', '#ffffff']);
       }, 350);
       buzz([40, 60, 40, 60, 120]);
     } else if (result === 'loss') setTimeout(() => Sound.lose(), 350);
@@ -12132,7 +12456,7 @@ self.onmessage = (e) => {
       }
       $('#end-replay').textContent = t('on.again');
       $('#end-next').hidden = true; $('#end-replay').hidden = false;
-    }, 900);
+    }, Math.max(900, legendMs + 400));
   }
 
   // « Protège ta progression » : proposé après une victoire, repoussable 3 jours
