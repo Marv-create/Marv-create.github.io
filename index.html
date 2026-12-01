@@ -732,6 +732,26 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 
 .an-who { min-width: 0; }
 .an-who strong { overflow-wrap: anywhere; }
+/* Analyse : l'essentiel d'abord (débutants) */
+.an-keybox { background: linear-gradient(160deg, rgba(224,166,74,.16), rgba(224,166,74,.04)); border: 1px solid rgba(224,166,74,.5); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+.an-head { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.an-tip { display: grid; gap: 4px; }
+.an-tip p { margin: 0; font-size: 14px; line-height: 1.45; }
+.an-tip .btn { justify-self: start; }
+.an-legend-s { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 2px 2px; font-size: 12.5px; color: var(--muted, #bbb); }
+.an-lg-item { display: inline-flex; align-items: center; gap: 6px; }
+.an-legend-s .an-sw { width: 14px; height: 14px; }
+.an-sw.ring { border-color: var(--c, #3ec46d); }
+.an-terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.an-term { border: 1px dashed rgba(224,166,74,.7); background: transparent; color: var(--accent); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.an-tour { background: #2f6fe0; color: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: grid; gap: 6px; }
+.an-tour p { margin: 0; font-size: 14px; line-height: 1.4; }
+.an-tour small { color: rgba(255,255,255,.8); }
+.an-tour .btn { justify-self: end; background: #fff; color: #1d3f86; }
+.an-more-btn { width: 100%; margin-top: 4px; }
+.an-more { display: grid; gap: 8px; }
+.an-pattern { display: block; width: 100%; max-width: 260px; margin: 6px auto; border-radius: 8px; }
+.an-sub { margin: 0; font-size: 14px; color: var(--muted, #bbb); }
 </style>
 </head>
 <body>
@@ -3162,6 +3182,8 @@ const Coach = (() => {
     if (!opening) opening = { end: Math.min(n, 6) - 1 };
     opening.balance = E[Math.min(E.length - 1, opening.end + 1)];
     for (const q of list) {
+      // Une seule explication par idée : si le coup joué est déjà expliqué, pas d'alerte « trois ouvert » en plus
+      if (q.playedFx) q.tags = q.tags.filter((tg) => tg.kind !== 'missedThree');
       q.before = Math.round(q.before * 100); q.after = Math.round(q.after * 100);
       q.loss = Math.round(q.loss * 1000) / 1000;
       delete q.f;
@@ -3846,8 +3868,6 @@ I18N.add('fr', {
   'ch.heading': 'Le chemin du Maître', 'ch.progress': '{n} / {total} défis réussis. Chaque défi réussi ouvre le suivant.',
   'ch.allDone': 'Tous les défis sont réussis. Respect, Maître.', 'ch.noUndo': 'sans annuler',
 'ch.go': 'Relever', 'ch.banner': 'Défi · {name} : {desc}',
-
-
   'profile.heading': 'Profil', 'label.name': "Ton nom", 'label.nextTitle': 'Prochain titre', 'label.titles': 'Titres',
   'label.stats': 'Statistiques', 'ach.count': 'Succès ({n}/{total})', 'label.settings': 'Réglages',
   'opt.confirm': 'Toucher deux fois pour poser', 'opt.confirmHint': 'Évite les erreurs sur petit écran',
@@ -3887,8 +3907,6 @@ I18N.add('fr', {
   'lvl.1': 'Novice', 'lvl.2': 'Apprenti', 'lvl.3': 'Amateur', 'lvl.4': 'Tacticien',
   'lvl.5': 'Stratège', 'lvl.6': 'Expert', 'lvl.7': 'Maître', 'lvl.8': 'Grand Maître',
 
-
-
   'title.apprenti': 'Apprenti', 'title.initie': 'Initié', 'title.tacticien': 'Tacticien', 'title.stratege': 'Stratège',
   'title.expert': 'Expert', 'title.maitre': 'Maître', 'title.grandmaitre': 'Grand Maître', 'title.legende': 'Légende',
   'ach.premiere.n': 'Premier sang', 'ach.premiere.d': 'Gagner une partie contre l\'IA.',
@@ -3927,8 +3945,6 @@ I18N.add('fr', {
   'ch.c16.n': 'Le Grand Maître', 'ch.c16.d': 'Battre le Grand Maître sans annuler.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -4167,19 +4183,13 @@ I18N.add('fr', {
 
 
 
-
-
   "club.name": "Club du Maître",
   "club.discover": "Découvrir le Club du Maître",
 
 
 
-
-
   "club.member": "Membre du Club jusqu'au {date}",
   "club.memberShort": "Membre du Club · jusqu'au {date}",
-
-
   "club.restore": "Restaurer mon abonnement",
   "club.playOnly": "L'abonnement se prend dans l'application installée depuis Google Play. Il sera disponible dès la sortie du jeu sur le Play Store.",
   "club.manage": "Gérer ou résilier mon abonnement sur Google Play",
@@ -4196,8 +4206,6 @@ I18N.add('fr', {
   "club.welcomeText": "Bienvenue dans le Club, jusqu'au {date} : analyse complète de tes parties, tous les problèmes, aides « Menaces » illimitées, statistiques avancées, fiche de style et nom doré.",
   "club.nothing": "Aucun abonnement trouvé sur ce compte Google.",
   "club.restored": "Abonnement retrouvé !",
-
-
 
   "pw.show": "Afficher le mot de passe",
   "pw.short": "Le mot de passe doit faire au moins 8 caractères.",
@@ -4256,15 +4264,11 @@ I18N.add('fr', {
 
 
 
-
-
   "intro.skip": "Passer",
   "intro.title": "Aligne 5 pierres. C'est tout.",
   "intro.sub": "Touche la case dorée pour poser la 5e pierre.",
   "intro.done": "Bravo ! Cinq d'affilée : tu as gagné.",
   "intro.go": "Jouer ma première partie",
-
-
 
 
 
@@ -4295,8 +4299,6 @@ I18N.add('fr', {
 
 
 
-
-
   "cs.yearly": "Annuel — {price} / mois",
   "cs.yearlySub": "{price} facturés par an",
   "cs.monthly": "Mensuel — {price} / mois",
@@ -4307,8 +4309,6 @@ I18N.add('fr', {
   "cs.termsTrial": "Gratuit pendant {n} jours, puis {price} {per}. Renouvellement automatique, résiliable à tout moment dans Google Play. Un rappel s'affiche dans le jeu avant la fin de l'essai.",
   "cs.terms": "{price} {per}. Renouvellement automatique, résiliable à tout moment dans Google Play (Paiements et abonnements → Abonnements).",
   "nudge.later": "Plus tard",
-
-
   "nudge.promo": "{rank} ! Ce grade mérite d'être affiché en or.",
   "nudge.seeClub": "Voir le Club",
   "nudge.styleLink": "Toi aussi, montre ton style",
@@ -4332,11 +4332,7 @@ I18N.add('fr', {
   "start.drawMe": "Tirage au sort : tu commences (Noirs).",
   "start.drawAi": "Tirage au sort : l'IA commence, tu joues les Blancs.",
 
-
-
   "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence.",
-
-
 
 
 
@@ -4430,7 +4426,6 @@ I18N.add('fr', {
   "an.drawn": "Match nul",
   "an.moves": "{n} coups",
   "an.decisive": "Le moment décisif",
-  "an.clean": "Aucune erreur décisive : une partie propre des deux côtés.",
   "an.pos": "Coup {n} / {total}",
   "an.myGames": "Mes dernières parties",
   "an.noGames": "Joue une partie : elle apparaîtra ici pour être analysée.",
@@ -4440,8 +4435,6 @@ I18N.add('fr', {
   "an.r.loss": "Défaite",
   "an.r.draw": "Nul",
   "an.r.local": "Partie à deux",
-
-
 
 
 
@@ -4575,8 +4568,6 @@ I18N.add('fr', {
 
 
 
-
-
   "an.more2": "Avec le Club du Maître : chaque coup noté (de Brillant à Gaffe), la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'IA aurait jouée.",
   "an.curveTitle": "Chance de gagner, coup par coup",
   "an.curveVal": "Après le coup {n} · Noirs {b} % · Blancs {w} %",
@@ -4588,7 +4579,7 @@ I18N.add('fr', {
   "an.bal.clear": "Net avantage à la sortie de l'ouverture : {side} ({p} %).",
   "an.openingNote": "Au Gomoku libre, les Noirs jouent en premier et ont un avantage naturel.",
   "an.openingSee": "Voir la position au coup {n}",
-  "an.turning": "Tournants de la partie",
+  "an.turning": "Les moments qui ont tout changé",
   "an.turnLine": "{cls} ({who}) : chance de gagner {from} % → {to} %",
   "an.turningNone": "Aucune grosse erreur : la partie s'est jouée sur des détails.",
   "an.board": "Rejouer la partie",
@@ -4597,7 +4588,6 @@ I18N.add('fr', {
   "an.moveHead": "Coup {n} · {who} · {cell}",
   "an.lineInfo": "Si {cell} avait été joué (rond bleu), voici comment la partie aurait continué : coups numérotés dans l'ordre.",
   "an.comboInfo": "La combinaison gagnante, coup par coup (chaque coup menace de faire cinq).",
-
   "an.t.missedThree": "Un trois ouvert adverse est resté sans réponse (cercle jaune en pointillés).",
   "an.bestMove": "Meilleur coup : {cell} (rond bleu).",
   "an.backGame": "Revenir à la partie",
@@ -4646,7 +4636,50 @@ I18N.add('fr', {
   "stats.k.allowedWin": "victoire forcée laissée à l'adversaire",
   "stats.k.allowedCombo": "combinaison adverse laissée possible",
   "an.bfx.safe": "Meilleur coup : {cell}, qui ne laissait aucune victoire forcée à l'adversaire.",
-  "an.why.good": "Bon coup : presque aussi fort que le meilleur coup de l'IA (moins de 10 points d'écart)."
+  "an.why.good": "Bon coup : presque aussi fort que le meilleur coup de l'IA (moins de 10 points d'écart).",
+  "an.head.lost": "Ta partie a basculé au coup {n} : il fallait jouer en {cell} (rond bleu « ici »).",
+  "an.head.lostNoBest": "Ta partie a basculé au coup {n}.",
+  "an.head.lostClean": "L'adversaire a très bien joué : aucune grosse erreur de ta part. Rejoue la partie pour voir comment il a construit son attaque.",
+  "an.head.won": "Victoire ! Un seul point à travailler : le coup {n}.",
+  "an.head.wonClean": "Victoire sans grosse erreur. Bravo !",
+  "an.head.drawKey": "Match nul. Le point à travailler : le coup {n}.",
+  "an.head.draw": "Match nul, sans grosse erreur.",
+  "an.head.local": "La partie a basculé au coup {n} ({who}).",
+  "an.head.localClean": "Aucune grosse erreur dans cette partie.",
+  "an.tip.title": "Conseil pour progresser",
+  "an.tip.win": "Avant de défendre, regarde toujours si tu peux aligner 5 toi-même : gagner passe avant tout.",
+  "an.tip.vcf": "Quand tu as plusieurs lignes de 3, enchaîne les « quatre » : chaque quatre oblige l'adversaire à bloquer, jusqu'à ce qu'il ne puisse plus suivre.",
+  "an.tip.five": "Quand l'adversaire a 4 pierres alignées, bloque la case libre tout de suite, avant toute autre idée.",
+  "an.tip.combo": "Avant chaque coup, cherche les lignes de 3 de l'adversaire dont les deux bouts sont libres : ferme-les tout de suite, sinon elles deviennent imparables.",
+  "an.tip.three": "Un « trois ouvert » adverse (3 pierres, deux bouts libres) doit être fermé tout de suite : au coup suivant, il devient un quatre ouvert, impossible à arrêter.",
+  "an.tip.attack": "Pense aussi à attaquer : un coup qui forme un trois ouvert ou un quatre oblige l'adversaire à répondre et te donne l'initiative.",
+  "an.tip.place": "Chaque coup doit servir deux fois : prolonger tes lignes et gêner celles de l'adversaire. Joue au contact des pierres déjà posées.",
+  "an.tip.level": "Belle partie ! Pour progresser, essaie un niveau d'IA plus fort.",
+  "an.train": "▶ S'entraîner : « {cat} »",
+  "an.showAll": "Voir toute l'analyse (courbe, ouverture, tous les coups)",
+  "an.hideAll": "Masquer le détail",
+  "an.here": "ici",
+  "an.lg.s.note": "cercle = note du coup ({cls})",
+  "an.lg.s.best": "« ici » = où il fallait jouer",
+  "an.lg.s.three": "pointillés = trois ouvert adverse à fermer",
+  "an.lg.s.num": "1, 2, 3… = la suite, dans l'ordre",
+  "an.prevMove": "Coup précédent",
+  "an.nextMove": "Coup suivant",
+  "gl.name.three": "Trois ouvert",
+  "gl.name.four": "Quatre",
+  "gl.name.openFour": "Quatre ouvert",
+  "gl.name.forced": "Victoire forcée",
+  "gl.text.three": "3 pierres alignées avec les deux bouts libres. Si on ne ferme pas un bout tout de suite, elles deviennent un quatre ouvert, impossible à arrêter.",
+  "gl.text.four": "4 pierres alignées avec une seule case libre pour faire 5. L'adversaire est obligé de bloquer cette case.",
+  "gl.text.openFour": "4 pierres alignées avec les deux bouts libres : on ne peut bloquer qu'un bout, l'autre fait 5. C'est gagné.",
+  "gl.text.forced": "Une suite de coups qui menacent tous de faire 5 : l'adversaire doit bloquer à chaque fois, jusqu'à une double menace qu'il ne peut plus arrêter. Ici, jouer dans le rond bleu fait deux quatre d'un coup.",
+  "an.tour.1": "La couleur du cercle autour d'une pierre = la note du coup : vert = bien joué, puis jaune, orange et rouge = de moins en moins bon.",
+  "an.tour.2": "Le rond bleu « ici » montre où il fallait jouer. Touche « Rejouer avec le meilleur coup » pour voir la suite.",
+  "an.tour.3": "Touche un moment clé ou ◀ ▶ pour revoir la partie à n'importe quel coup. Les mots entourés en pointillés s'expliquent d'un toucher.",
+  "an.tour.next": "Suivant",
+  "an.tour.done": "J'ai compris",
+
+  "an.head.oppErr": "Le tournant : le coup {n} ({who}). Regarde cette erreur ci-dessous pour savoir la repérer."
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -4663,8 +4696,6 @@ I18N.add('en', {
   'ch.heading': 'The Master\'s Path', 'ch.progress': '{n} / {total} challenges completed. Each one unlocks the next.',
   'ch.allDone': 'All challenges completed. Respect, Master.', 'ch.noUndo': 'no undo',
 'ch.go': 'Start', 'ch.banner': 'Challenge · {name}: {desc}',
-
-
   'profile.heading': 'Profile', 'label.name': "Your name", 'label.nextTitle': 'Next title', 'label.titles': 'Titles',
   'label.stats': 'Statistics', 'ach.count': 'Achievements ({n}/{total})', 'label.settings': 'Settings',
   'opt.confirm': 'Tap twice to place a stone', 'opt.confirmHint': 'Prevents mistakes on small screens',
@@ -4704,8 +4735,6 @@ I18N.add('en', {
   'lvl.1': 'Novice', 'lvl.2': 'Apprentice', 'lvl.3': 'Amateur', 'lvl.4': 'Tactician',
   'lvl.5': 'Strategist', 'lvl.6': 'Expert', 'lvl.7': 'Master', 'lvl.8': 'Grandmaster',
 
-
-
   'title.apprenti': 'Apprentice', 'title.initie': 'Initiate', 'title.tacticien': 'Tactician', 'title.stratege': 'Strategist',
   'title.expert': 'Expert', 'title.maitre': 'Master', 'title.grandmaitre': 'Grandmaster', 'title.legende': 'Legend',
   'ach.premiere.n': 'First blood', 'ach.premiere.d': 'Win a game against the AI.',
@@ -4744,8 +4773,6 @@ I18N.add('en', {
   'ch.c16.n': 'The Grandmaster', 'ch.c16.d': 'Beat the Grandmaster without undoing.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -4984,19 +5011,13 @@ I18N.add('en', {
 
 
 
-
-
   "club.name": "Master's Club",
   "club.discover": "Discover the Master's Club",
 
 
 
-
-
   "club.member": "Club member until {date}",
   "club.memberShort": "Club member · until {date}",
-
-
   "club.restore": "Restore my subscription",
   "club.playOnly": "The subscription is available in the app installed from Google Play, as soon as the game is released on the Play Store.",
   "club.manage": "Manage or cancel my subscription on Google Play",
@@ -5013,8 +5034,6 @@ I18N.add('en', {
   "club.welcomeText": "Welcome to the Club, until {date}: full analysis of your games, all puzzles, unlimited “Threats” hints, advanced stats, style card and golden name.",
   "club.nothing": "No subscription found on this Google account.",
   "club.restored": "Subscription restored!",
-
-
 
   "pw.show": "Show password",
   "pw.short": "The password must be at least 8 characters.",
@@ -5073,15 +5092,11 @@ I18N.add('en', {
 
 
 
-
-
   "intro.skip": "Skip",
   "intro.title": "Line up 5 stones. That's it.",
   "intro.sub": "Tap the golden spot to place the 5th stone.",
   "intro.done": "Well done! Five in a row: you win.",
   "intro.go": "Play my first game",
-
-
 
 
 
@@ -5112,8 +5127,6 @@ I18N.add('en', {
 
 
 
-
-
   "cs.yearly": "Yearly — {price} / month",
   "cs.yearlySub": "{price} billed yearly",
   "cs.monthly": "Monthly — {price} / month",
@@ -5124,8 +5137,6 @@ I18N.add('en', {
   "cs.termsTrial": "Free for {n} days, then {price} {per}. Renews automatically; cancel anytime in Google Play. An in-game reminder appears before the trial ends.",
   "cs.terms": "{price} {per}. Renews automatically; cancel anytime in Google Play (Payments & subscriptions → Subscriptions).",
   "nudge.later": "Later",
-
-
   "nudge.promo": "{rank}! This rank deserves to shine in gold.",
   "nudge.seeClub": "See the Club",
   "nudge.styleLink": "Show your style too",
@@ -5149,11 +5160,7 @@ I18N.add('en', {
   "start.drawMe": "Coin toss: you go first (Black).",
   "start.drawAi": "Coin toss: the AI goes first, you play White.",
 
-
-
   "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first.",
-
-
 
 
 
@@ -5247,7 +5254,6 @@ I18N.add('en', {
   "an.drawn": "Draw",
   "an.moves": "{n} moves",
   "an.decisive": "The decisive moment",
-  "an.clean": "No decisive mistake: a clean game on both sides.",
   "an.pos": "Move {n} / {total}",
   "an.myGames": "My recent games",
   "an.noGames": "Play a game: it will show up here to be analysed.",
@@ -5257,8 +5263,6 @@ I18N.add('en', {
   "an.r.loss": "Loss",
   "an.r.draw": "Draw",
   "an.r.local": "Two-player game",
-
-
 
 
 
@@ -5392,8 +5396,6 @@ I18N.add('en', {
 
 
 
-
-
   "an.more2": "With the Master's Club: every move rated (Brilliant to Blunder), the advantage graph, turning points, missed combinations and the line the AI would have played.",
   "an.curveTitle": "Chance of winning, move by move",
   "an.curveVal": "After move {n} · Black {b}% · White {w}%",
@@ -5405,7 +5407,7 @@ I18N.add('en', {
   "an.bal.clear": "Clear advantage after the opening: {side} ({p}%).",
   "an.openingNote": "In freestyle Gomoku, Black moves first and has a natural advantage.",
   "an.openingSee": "See the position at move {n}",
-  "an.turning": "Turning points",
+  "an.turning": "The moments that changed everything",
   "an.turnLine": "{cls} ({who}): winning chance {from}% → {to}%",
   "an.turningNone": "No big mistake: the game was decided by details.",
   "an.board": "Replay the game",
@@ -5414,7 +5416,6 @@ I18N.add('en', {
   "an.moveHead": "Move {n} · {who} · {cell}",
   "an.lineInfo": "If {cell} had been played (blue circle), here is how the game would have continued: moves numbered in order.",
   "an.comboInfo": "The winning combination, move by move (each move threatens five).",
-
   "an.t.missedThree": "An open three by the opponent was left unanswered (dashed yellow circle).",
   "an.bestMove": "Best move: {cell} (blue circle).",
   "an.backGame": "Back to the game",
@@ -5463,7 +5464,50 @@ I18N.add('en', {
   "stats.k.allowedWin": "forced win left to the opponent",
   "stats.k.allowedCombo": "opponent combination allowed",
   "an.bfx.safe": "Best move: {cell}, which left the opponent no forced win.",
-  "an.why.good": "Good move: almost as strong as the AI's best move (less than 10 points apart)."
+  "an.why.good": "Good move: almost as strong as the AI's best move (less than 10 points apart).",
+  "an.head.lost": "Your game turned at move {n}: you should have played {cell} (blue “here” circle).",
+  "an.head.lostNoBest": "Your game turned at move {n}.",
+  "an.head.lostClean": "Your opponent played very well: no big mistake on your side. Replay the game to see how the attack was built.",
+  "an.head.won": "Victory! Just one thing to work on: move {n}.",
+  "an.head.wonClean": "Victory without any big mistake. Well done!",
+  "an.head.drawKey": "Draw. The thing to work on: move {n}.",
+  "an.head.draw": "Draw, without any big mistake.",
+  "an.head.local": "The game turned at move {n} ({who}).",
+  "an.head.localClean": "No big mistake in this game.",
+  "an.tip.title": "Tip to improve",
+  "an.tip.win": "Before defending, always check whether you can make 5 yourself: winning comes first.",
+  "an.tip.vcf": "When you have several lines of 3, chain “fours”: each four forces a block, until your opponent can't keep up.",
+  "an.tip.five": "When your opponent has 4 in a row, block the free cell right away, before anything else.",
+  "an.tip.combo": "Before each move, look for your opponent's lines of 3 with both ends free: close them right away, or they become unstoppable.",
+  "an.tip.three": "An opponent's “open three” (3 stones, both ends free) must be closed at once: next move it becomes an open four, impossible to stop.",
+  "an.tip.attack": "Think about attacking too: a move that makes an open three or a four forces a reply and gives you the initiative.",
+  "an.tip.place": "Each move should do two things: extend your lines and hinder your opponent's. Play next to the stones already on the board.",
+  "an.tip.level": "Nice game! To improve, try a stronger AI level.",
+  "an.train": "▶ Practice: “{cat}”",
+  "an.showAll": "See the full analysis (graph, opening, all moves)",
+  "an.hideAll": "Hide details",
+  "an.here": "here",
+  "an.lg.s.note": "ring = move rating ({cls})",
+  "an.lg.s.best": "“here” = where to play",
+  "an.lg.s.three": "dashed = opponent's open three to close",
+  "an.lg.s.num": "1, 2, 3… = what follows, in order",
+  "an.prevMove": "Previous move",
+  "an.nextMove": "Next move",
+  "gl.name.three": "Open three",
+  "gl.name.four": "Four",
+  "gl.name.openFour": "Open four",
+  "gl.name.forced": "Forced win",
+  "gl.text.three": "3 stones in a row with both ends free. If one end isn't closed right away, they become an open four, impossible to stop.",
+  "gl.text.four": "4 stones in a row with a single free cell to make 5. The opponent must block that cell.",
+  "gl.text.openFour": "4 stones in a row with both ends free: only one end can be blocked, the other makes 5. It's a win.",
+  "gl.text.forced": "A sequence of moves that all threaten five: the opponent must block every time, until a double threat they can no longer stop. Here, playing in the blue circle makes two fours at once.",
+  "an.tour.1": "The ring color around a stone = the move rating: green = well played, then yellow, orange and red = worse and worse.",
+  "an.tour.2": "The blue “here” circle shows where to play. Tap “Replay with the best move” to see what follows.",
+  "an.tour.3": "Tap a key moment or ◀ ▶ to see the game at any move. Words with a dashed border explain themselves with a tap.",
+  "an.tour.next": "Next",
+  "an.tour.done": "Got it",
+
+  "an.head.oppErr": "The turning point: move {n} ({who}). Look at this mistake below to learn to spot it."
 });
 </script>
 <script id="src-lang-es">
@@ -5478,8 +5522,6 @@ I18N.add('es', {
   'ch.heading': 'El camino del Maestro', 'ch.progress': '{n} / {total} desafíos superados. Cada uno desbloquea el siguiente.',
   'ch.allDone': 'Todos los desafíos superados. Respeto, Maestro.', 'ch.noUndo': 'sin deshacer',
 'ch.go': 'Aceptar', 'ch.banner': 'Desafío · {name}: {desc}',
-
-
   'profile.heading': 'Perfil', 'label.name': "Tu nombre", 'label.nextTitle': 'Próximo título', 'label.titles': 'Títulos',
   'label.stats': 'Estadísticas', 'ach.count': 'Logros ({n}/{total})', 'label.settings': 'Ajustes',
   'opt.confirm': 'Tocar dos veces para colocar', 'opt.confirmHint': 'Evita errores en pantallas pequeñas',
@@ -5519,8 +5561,6 @@ I18N.add('es', {
   'lvl.1': 'Novato', 'lvl.2': 'Aprendiz', 'lvl.3': 'Aficionado', 'lvl.4': 'Táctico',
   'lvl.5': 'Estratega', 'lvl.6': 'Experto', 'lvl.7': 'Maestro', 'lvl.8': 'Gran Maestro',
 
-
-
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Táctico', 'title.stratege': 'Estratega',
   'title.expert': 'Experto', 'title.maitre': 'Maestro', 'title.grandmaitre': 'Gran Maestro', 'title.legende': 'Leyenda',
   'ach.premiere.n': 'Primera sangre', 'ach.premiere.d': 'Gana una partida contra la IA.',
@@ -5559,8 +5599,6 @@ I18N.add('es', {
   'ch.c16.n': 'El Gran Maestro', 'ch.c16.d': 'Vence al Gran Maestro sin deshacer.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -5799,19 +5837,13 @@ I18N.add('es', {
 
 
 
-
-
   "club.name": "Club del Maestro",
   "club.discover": "Descubre el Club del Maestro",
 
 
 
-
-
   "club.member": "Miembro del Club hasta el {date}",
   "club.memberShort": "Miembro · hasta el {date}",
-
-
   "club.restore": "Restaurar mi suscripción",
   "club.playOnly": "La suscripción está disponible en la app instalada desde Google Play, en cuanto el juego salga en Play Store.",
   "club.manage": "Gestionar o cancelar mi suscripción en Google Play",
@@ -5828,8 +5860,6 @@ I18N.add('es', {
   "club.welcomeText": "Bienvenido al Club, hasta el {date}: análisis completo de tus partidas, todos los problemas, ayudas «Amenazas» ilimitadas, estadísticas avanzadas, ficha de estilo y nombre dorado.",
   "club.nothing": "No se encontró suscripción en esta cuenta de Google.",
   "club.restored": "¡Suscripción restaurada!",
-
-
 
   "pw.show": "Mostrar contraseña",
   "pw.short": "La contraseña debe tener al menos 8 caracteres.",
@@ -5888,15 +5918,11 @@ I18N.add('es', {
 
 
 
-
-
   "intro.skip": "Saltar",
   "intro.title": "Alinea 5 piedras. Eso es todo.",
   "intro.sub": "Toca la casilla dorada para poner la 5.ª piedra.",
   "intro.done": "¡Bien! Cinco seguidas: has ganado.",
   "intro.go": "Jugar mi primera partida",
-
-
 
 
 
@@ -5927,8 +5953,6 @@ I18N.add('es', {
 
 
 
-
-
   "cs.yearly": "Anual — {price} / mes",
   "cs.yearlySub": "{price} facturados al año",
   "cs.monthly": "Mensual — {price} / mes",
@@ -5939,8 +5963,6 @@ I18N.add('es', {
   "cs.termsTrial": "Gratis durante {n} días, luego {price} {per}. Renovación automática; cancela cuando quieras en Google Play. Verás un aviso en el juego antes de que termine la prueba.",
   "cs.terms": "{price} {per}. Renovación automática; cancela cuando quieras en Google Play (Pagos y suscripciones → Suscripciones).",
   "nudge.later": "Más tarde",
-
-
   "nudge.promo": "¡{rank}! Este rango merece brillar en oro.",
   "nudge.seeClub": "Ver el Club",
   "nudge.styleLink": "Muestra tu estilo tú también",
@@ -5964,11 +5986,7 @@ I18N.add('es', {
   "start.drawMe": "Sorteo: empiezas tú (negras).",
   "start.drawAi": "Sorteo: empieza la IA, juegas con blancas.",
 
-
-
   "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras.",
-
-
 
 
 
@@ -6062,7 +6080,6 @@ I18N.add('es', {
   "an.drawn": "Empate",
   "an.moves": "{n} jugadas",
   "an.decisive": "El momento decisivo",
-  "an.clean": "Ningún error decisivo: una partida limpia por ambos lados.",
   "an.pos": "Jugada {n} / {total}",
   "an.myGames": "Mis últimas partidas",
   "an.noGames": "Juega una partida: aparecerá aquí para analizarla.",
@@ -6072,8 +6089,6 @@ I18N.add('es', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dos",
-
-
 
 
 
@@ -6207,8 +6222,6 @@ I18N.add('es', {
 
 
 
-
-
   "an.more2": "Con el Club del Maestro: cada jugada evaluada (de Brillante a Error grave), la curva de ventaja, los puntos de inflexión, las combinaciones perdidas y la continuación de la IA.",
   "an.curveTitle": "Probabilidad de ganar, jugada a jugada",
   "an.curveVal": "Tras la jugada {n} · Negras {b} % · Blancas {w} %",
@@ -6220,7 +6233,7 @@ I18N.add('es', {
   "an.bal.clear": "Clara ventaja al salir de la apertura: {side} ({p} %).",
   "an.openingNote": "En el Gomoku libre, las negras juegan primero y tienen una ventaja natural.",
   "an.openingSee": "Ver la posición en la jugada {n}",
-  "an.turning": "Puntos de inflexión",
+  "an.turning": "Los momentos que lo cambiaron todo",
   "an.turnLine": "{cls} ({who}): probabilidad de ganar {from} % → {to} %",
   "an.turningNone": "Ningún error grave: la partida se decidió por detalles.",
   "an.board": "Repetir la partida",
@@ -6229,7 +6242,6 @@ I18N.add('es', {
   "an.moveHead": "Jugada {n} · {who} · {cell}",
   "an.lineInfo": "Si se hubiera jugado {cell} (círculo azul), así habría seguido la partida: jugadas numeradas en orden.",
   "an.comboInfo": "La combinación ganadora, jugada a jugada (cada jugada amenaza con cinco).",
-
   "an.t.missedThree": "Un tres abierto del rival quedó sin respuesta (círculo amarillo punteado).",
   "an.bestMove": "Mejor jugada: {cell} (círculo azul).",
   "an.backGame": "Volver a la partida",
@@ -6278,7 +6290,50 @@ I18N.add('es', {
   "stats.k.allowedWin": "victoria forzada dejada al rival",
   "stats.k.allowedCombo": "combinación rival permitida",
   "an.bfx.safe": "Mejor jugada: {cell}, que no dejaba ninguna victoria forzada al rival.",
-  "an.why.good": "Buena jugada: casi tan fuerte como la mejor de la IA (menos de 10 puntos de diferencia)."
+  "an.why.good": "Buena jugada: casi tan fuerte como la mejor de la IA (menos de 10 puntos de diferencia).",
+  "an.head.lost": "Tu partida cambió en la jugada {n}: había que jugar en {cell} (círculo azul «aquí»).",
+  "an.head.lostNoBest": "Tu partida cambió en la jugada {n}.",
+  "an.head.lostClean": "El rival jugó muy bien: ningún error grave por tu parte. Repite la partida para ver cómo construyó su ataque.",
+  "an.head.won": "¡Victoria! Solo un punto a mejorar: la jugada {n}.",
+  "an.head.wonClean": "Victoria sin errores graves. ¡Bravo!",
+  "an.head.drawKey": "Empate. El punto a mejorar: la jugada {n}.",
+  "an.head.draw": "Empate, sin errores graves.",
+  "an.head.local": "La partida cambió en la jugada {n} ({who}).",
+  "an.head.localClean": "Ningún error grave en esta partida.",
+  "an.tip.title": "Consejo para progresar",
+  "an.tip.win": "Antes de defender, mira siempre si puedes alinear 5 tú mismo: ganar es lo primero.",
+  "an.tip.vcf": "Cuando tengas varias líneas de 3, encadena «cuatros»: cada cuatro obliga a bloquear, hasta que el rival no pueda seguir.",
+  "an.tip.five": "Cuando el rival tenga 4 en línea, bloquea la casilla libre enseguida, antes que nada.",
+  "an.tip.combo": "Antes de cada jugada, busca las líneas de 3 del rival con los dos extremos libres: ciérralas enseguida o serán imparables.",
+  "an.tip.three": "Un «tres abierto» del rival (3 piedras, dos extremos libres) hay que cerrarlo ya: en la siguiente jugada se vuelve un cuatro abierto, imposible de parar.",
+  "an.tip.attack": "Piensa también en atacar: una jugada que forma un tres abierto o un cuatro obliga a responder y te da la iniciativa.",
+  "an.tip.place": "Cada jugada debe servir dos veces: alargar tus líneas y estorbar las del rival. Juega junto a las piedras ya colocadas.",
+  "an.tip.level": "¡Buena partida! Para progresar, prueba un nivel de IA más fuerte.",
+  "an.train": "▶ Entrenar: «{cat}»",
+  "an.showAll": "Ver todo el análisis (curva, apertura, todas las jugadas)",
+  "an.hideAll": "Ocultar el detalle",
+  "an.here": "aquí",
+  "an.lg.s.note": "círculo = nota de la jugada ({cls})",
+  "an.lg.s.best": "«aquí» = dónde había que jugar",
+  "an.lg.s.three": "punteado = tres abierto rival a cerrar",
+  "an.lg.s.num": "1, 2, 3… = la continuación, en orden",
+  "an.prevMove": "Jugada anterior",
+  "an.nextMove": "Jugada siguiente",
+  "gl.name.three": "Tres abierto",
+  "gl.name.four": "Cuatro",
+  "gl.name.openFour": "Cuatro abierto",
+  "gl.name.forced": "Victoria forzada",
+  "gl.text.three": "3 piedras en línea con los dos extremos libres. Si no se cierra un extremo enseguida, se vuelven un cuatro abierto, imposible de parar.",
+  "gl.text.four": "4 piedras en línea con una sola casilla libre para hacer 5. El rival está obligado a bloquearla.",
+  "gl.text.openFour": "4 piedras en línea con los dos extremos libres: solo se puede bloquear uno, el otro hace 5. Está ganado.",
+  "gl.text.forced": "Una serie de jugadas que amenazan todas con cinco: el rival debe bloquear cada vez, hasta una doble amenaza que ya no puede parar. Aquí, jugar en el círculo azul hace dos cuatros a la vez.",
+  "an.tour.1": "El color del círculo alrededor de una piedra = la nota de la jugada: verde = bien jugado; amarillo, naranja y rojo = cada vez peor.",
+  "an.tour.2": "El círculo azul «aquí» muestra dónde había que jugar. Toca «Repetir con la mejor jugada» para ver la continuación.",
+  "an.tour.3": "Toca un momento clave o ◀ ▶ para ver la partida en cualquier jugada. Las palabras con borde punteado se explican con un toque.",
+  "an.tour.next": "Siguiente",
+  "an.tour.done": "Entendido",
+
+  "an.head.oppErr": "El punto de inflexión: la jugada {n} ({who}). Mira este error abajo para aprender a detectarlo."
 });
 </script>
 <script id="src-lang-pt">
@@ -6293,8 +6348,6 @@ I18N.add('pt', {
   'ch.heading': 'O caminho do Mestre', 'ch.progress': '{n} / {total} desafios concluídos. Cada um desbloqueia o seguinte.',
   'ch.allDone': 'Todos os desafios concluídos. Respeito, Mestre.', 'ch.noUndo': 'sem desfazer',
 'ch.go': 'Aceitar', 'ch.banner': 'Desafio · {name}: {desc}',
-
-
   'profile.heading': 'Perfil', 'label.name': "Seu nome", 'label.nextTitle': 'Próximo título', 'label.titles': 'Títulos',
   'label.stats': 'Estatísticas', 'ach.count': 'Conquistas ({n}/{total})', 'label.settings': 'Configurações',
   'opt.confirm': 'Tocar duas vezes para jogar', 'opt.confirmHint': 'Evita erros em telas pequenas',
@@ -6334,8 +6387,6 @@ I18N.add('pt', {
   'lvl.1': 'Novato', 'lvl.2': 'Aprendiz', 'lvl.3': 'Amador', 'lvl.4': 'Tático',
   'lvl.5': 'Estrategista', 'lvl.6': 'Especialista', 'lvl.7': 'Mestre', 'lvl.8': 'Grão-Mestre',
 
-
-
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Tático', 'title.stratege': 'Estrategista',
   'title.expert': 'Especialista', 'title.maitre': 'Mestre', 'title.grandmaitre': 'Grão-Mestre', 'title.legende': 'Lenda',
   'ach.premiere.n': 'Primeiro sangue', 'ach.premiere.d': 'Vença uma partida contra a IA.',
@@ -6374,8 +6425,6 @@ I18N.add('pt', {
   'ch.c16.n': 'O Grão-Mestre', 'ch.c16.d': 'Vença o Grão-Mestre sem desfazer.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -6614,19 +6663,13 @@ I18N.add('pt', {
 
 
 
-
-
   "club.name": "Clube do Mestre",
   "club.discover": "Conheça o Clube do Mestre",
 
 
 
-
-
   "club.member": "Membro do Clube até {date}",
   "club.memberShort": "Membro · até {date}",
-
-
   "club.restore": "Restaurar minha assinatura",
   "club.playOnly": "A assinatura fica disponível no app instalado pelo Google Play, assim que o jogo sair na Play Store.",
   "club.manage": "Gerenciar ou cancelar minha assinatura no Google Play",
@@ -6643,8 +6686,6 @@ I18N.add('pt', {
   "club.welcomeText": "Bem-vindo ao Clube, até {date}: análise completa das suas partidas, todos os problemas, ajudas “Ameaças” ilimitadas, estatísticas avançadas, ficha de estilo e nome dourado.",
   "club.nothing": "Nenhuma assinatura encontrada nesta conta Google.",
   "club.restored": "Assinatura restaurada!",
-
-
 
   "pw.show": "Mostrar senha",
   "pw.short": "A senha deve ter pelo menos 8 caracteres.",
@@ -6703,15 +6744,11 @@ I18N.add('pt', {
 
 
 
-
-
   "intro.skip": "Pular",
   "intro.title": "Alinhe 5 pedras. Só isso.",
   "intro.sub": "Toque o ponto dourado para colocar a 5ª pedra.",
   "intro.done": "Muito bem! Cinco seguidas: você venceu.",
   "intro.go": "Jogar minha primeira partida",
-
-
 
 
 
@@ -6742,8 +6779,6 @@ I18N.add('pt', {
 
 
 
-
-
   "cs.yearly": "Anual — {price} / mês",
   "cs.yearlySub": "{price} cobrados por ano",
   "cs.monthly": "Mensal — {price} / mês",
@@ -6754,8 +6789,6 @@ I18N.add('pt', {
   "cs.termsTrial": "Grátis por {n} dias, depois {price} {per}. Renovação automática; cancele quando quiser no Google Play. Um lembrete aparece no jogo antes do fim do teste.",
   "cs.terms": "{price} {per}. Renovação automática; cancele quando quiser no Google Play (Pagamentos e assinaturas → Assinaturas).",
   "nudge.later": "Mais tarde",
-
-
   "nudge.promo": "{rank}! Este grau merece brilhar em ouro.",
   "nudge.seeClub": "Ver o Clube",
   "nudge.styleLink": "Mostre o seu estilo também",
@@ -6779,11 +6812,7 @@ I18N.add('pt', {
   "start.drawMe": "Sorteio: você começa (pretas).",
   "start.drawAi": "Sorteio: a IA começa, você joga com as brancas.",
 
-
-
   "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente.",
-
-
 
 
 
@@ -6877,7 +6906,6 @@ I18N.add('pt', {
   "an.drawn": "Empate",
   "an.moves": "{n} jogadas",
   "an.decisive": "O momento decisivo",
-  "an.clean": "Nenhum erro decisivo: uma partida limpa dos dois lados.",
   "an.pos": "Jogada {n} / {total}",
   "an.myGames": "Minhas últimas partidas",
   "an.noGames": "Jogue uma partida: ela aparecerá aqui para ser analisada.",
@@ -6887,8 +6915,6 @@ I18N.add('pt', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dois",
-
-
 
 
 
@@ -7022,8 +7048,6 @@ I18N.add('pt', {
 
 
 
-
-
   "an.more2": "Com o Clube do Mestre: cada lance avaliado (de Brilhante a Erro grave), a curva de vantagem, as viradas, as combinações perdidas e a continuação da IA.",
   "an.curveTitle": "Chance de vencer, lance a lance",
   "an.curveVal": "Após o lance {n} · Pretas {b}% · Brancas {w}%",
@@ -7035,7 +7059,7 @@ I18N.add('pt', {
   "an.bal.clear": "Clara vantagem ao sair da abertura: {side} ({p}%).",
   "an.openingNote": "No Gomoku livre, as pretas jogam primeiro e têm uma vantagem natural.",
   "an.openingSee": "Ver a posição no lance {n}",
-  "an.turning": "Viradas da partida",
+  "an.turning": "Os momentos que mudaram tudo",
   "an.turnLine": "{cls} ({who}): chance de vencer {from}% → {to}%",
   "an.turningNone": "Nenhum erro grave: a partida foi decidida nos detalhes.",
   "an.board": "Rever a partida",
@@ -7044,7 +7068,6 @@ I18N.add('pt', {
   "an.moveHead": "Lance {n} · {who} · {cell}",
   "an.lineInfo": "Se {cell} tivesse sido jogado (círculo azul), assim a partida teria continuado: lances numerados em ordem.",
   "an.comboInfo": "A combinação vencedora, lance a lance (cada lance ameaça fazer cinco).",
-
   "an.t.missedThree": "Um três aberto do adversário ficou sem resposta (círculo amarelo tracejado).",
   "an.bestMove": "Melhor lance: {cell} (círculo azul).",
   "an.backGame": "Voltar à partida",
@@ -7093,7 +7116,50 @@ I18N.add('pt', {
   "stats.k.allowedWin": "vitória forçada deixada ao adversário",
   "stats.k.allowedCombo": "combinação adversária permitida",
   "an.bfx.safe": "Melhor lance: {cell}, que não deixava nenhuma vitória forçada ao adversário.",
-  "an.why.good": "Bom lance: quase tão forte quanto o melhor da IA (menos de 10 pontos de diferença)."
+  "an.why.good": "Bom lance: quase tão forte quanto o melhor da IA (menos de 10 pontos de diferença).",
+  "an.head.lost": "Sua partida virou no lance {n}: era preciso jogar em {cell} (círculo azul “aqui”).",
+  "an.head.lostNoBest": "Sua partida virou no lance {n}.",
+  "an.head.lostClean": "O adversário jogou muito bem: nenhum erro grave da sua parte. Reveja a partida para ver como ele construiu o ataque.",
+  "an.head.won": "Vitória! Só um ponto a melhorar: o lance {n}.",
+  "an.head.wonClean": "Vitória sem erros graves. Parabéns!",
+  "an.head.drawKey": "Empate. O ponto a melhorar: o lance {n}.",
+  "an.head.draw": "Empate, sem erros graves.",
+  "an.head.local": "A partida virou no lance {n} ({who}).",
+  "an.head.localClean": "Nenhum erro grave nesta partida.",
+  "an.tip.title": "Dica para evoluir",
+  "an.tip.win": "Antes de defender, veja sempre se você pode alinhar 5: vencer vem primeiro.",
+  "an.tip.vcf": "Quando tiver várias linhas de 3, encadeie “quatros”: cada quatro obriga o bloqueio, até o adversário não conseguir acompanhar.",
+  "an.tip.five": "Quando o adversário tiver 4 em linha, bloqueie a casa livre imediatamente, antes de tudo.",
+  "an.tip.combo": "Antes de cada lance, procure as linhas de 3 do adversário com as duas pontas livres: feche-as logo, senão ficam imparáveis.",
+  "an.tip.three": "Um “três aberto” do adversário (3 pedras, duas pontas livres) deve ser fechado já: no lance seguinte vira um quatro aberto, impossível de parar.",
+  "an.tip.attack": "Pense também em atacar: um lance que forma um três aberto ou um quatro obriga a responder e te dá a iniciativa.",
+  "an.tip.place": "Cada lance deve servir duas vezes: prolongar suas linhas e atrapalhar as do adversário. Jogue junto às pedras já colocadas.",
+  "an.tip.level": "Boa partida! Para evoluir, tente um nível de IA mais forte.",
+  "an.train": "▶ Treinar: “{cat}”",
+  "an.showAll": "Ver toda a análise (curva, abertura, todos os lances)",
+  "an.hideAll": "Ocultar o detalhe",
+  "an.here": "aqui",
+  "an.lg.s.note": "círculo = nota do lance ({cls})",
+  "an.lg.s.best": "“aqui” = onde era preciso jogar",
+  "an.lg.s.three": "tracejado = três aberto adversário a fechar",
+  "an.lg.s.num": "1, 2, 3… = a continuação, em ordem",
+  "an.prevMove": "Lance anterior",
+  "an.nextMove": "Próximo lance",
+  "gl.name.three": "Três aberto",
+  "gl.name.four": "Quatro",
+  "gl.name.openFour": "Quatro aberto",
+  "gl.name.forced": "Vitória forçada",
+  "gl.text.three": "3 pedras em linha com as duas pontas livres. Se uma ponta não for fechada logo, viram um quatro aberto, impossível de parar.",
+  "gl.text.four": "4 pedras em linha com uma única casa livre para fazer 5. O adversário é obrigado a bloqueá-la.",
+  "gl.text.openFour": "4 pedras em linha com as duas pontas livres: só dá para bloquear uma, a outra faz 5. Está ganho.",
+  "gl.text.forced": "Uma sequência de lances que ameaçam fazer cinco: o adversário precisa bloquear sempre, até uma dupla ameaça que não consegue mais parar. Aqui, jogar no círculo azul faz dois quatros de uma vez.",
+  "an.tour.1": "A cor do círculo em volta de uma pedra = a nota do lance: verde = bem jogado; amarelo, laranja e vermelho = cada vez pior.",
+  "an.tour.2": "O círculo azul “aqui” mostra onde era preciso jogar. Toque em “Rever com o melhor lance” para ver a continuação.",
+  "an.tour.3": "Toque num momento-chave ou em ◀ ▶ para ver a partida em qualquer lance. Palavras com borda tracejada se explicam com um toque.",
+  "an.tour.next": "Próximo",
+  "an.tour.done": "Entendi",
+
+  "an.head.oppErr": "A virada: o lance {n} ({who}). Veja este erro abaixo para aprender a identificá-lo."
 });
 </script>
 <script id="src-lang-de">
@@ -7108,8 +7174,6 @@ I18N.add('de', {
   'ch.heading': 'Der Weg des Meisters', 'ch.progress': '{n} / {total} Herausforderungen geschafft. Jede schaltet die nächste frei.',
   'ch.allDone': 'Alle Herausforderungen geschafft. Respekt, Meister.', 'ch.noUndo': 'ohne Rücknahme',
 'ch.go': 'Annehmen', 'ch.banner': 'Herausforderung · {name}: {desc}',
-
-
   'profile.heading': 'Profil', 'label.name': "Dein Name", 'label.nextTitle': 'Nächster Titel', 'label.titles': 'Titel',
   'label.stats': 'Statistik', 'ach.count': 'Erfolge ({n}/{total})', 'label.settings': 'Einstellungen',
   'opt.confirm': 'Zum Setzen zweimal tippen', 'opt.confirmHint': 'Verhindert Fehler auf kleinen Bildschirmen',
@@ -7149,8 +7213,6 @@ I18N.add('de', {
   'lvl.1': 'Neuling', 'lvl.2': 'Lehrling', 'lvl.3': 'Amateur', 'lvl.4': 'Taktiker',
   'lvl.5': 'Stratege', 'lvl.6': 'Experte', 'lvl.7': 'Meister', 'lvl.8': 'Großmeister',
 
-
-
   'title.apprenti': 'Lehrling', 'title.initie': 'Eingeweihter', 'title.tacticien': 'Taktiker', 'title.stratege': 'Stratege',
   'title.expert': 'Experte', 'title.maitre': 'Meister', 'title.grandmaitre': 'Großmeister', 'title.legende': 'Legende',
   'ach.premiere.n': 'Erster Sieg', 'ach.premiere.d': 'Gewinne eine Partie gegen die KI.',
@@ -7189,8 +7251,6 @@ I18N.add('de', {
   'ch.c16.n': 'Der Großmeister', 'ch.c16.d': 'Besiege den Großmeister ohne Rücknahme.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -7429,19 +7489,13 @@ I18N.add('de', {
 
 
 
-
-
   "club.name": "Meisterclub",
   "club.discover": "Den Meisterclub entdecken",
 
 
 
-
-
   "club.member": "Clubmitglied bis {date}",
   "club.memberShort": "Mitglied · bis {date}",
-
-
   "club.restore": "Abo wiederherstellen",
   "club.playOnly": "Das Abo gibt es in der App aus Google Play, sobald das Spiel im Play Store erscheint.",
   "club.manage": "Abo bei Google Play verwalten oder kündigen",
@@ -7458,8 +7512,6 @@ I18N.add('de', {
   "club.welcomeText": "Willkommen im Club, bis {date}: vollständige Analyse deiner Partien, alle Aufgaben, unbegrenzte „Gefahren“-Hilfen, erweiterte Statistiken, Stilkarte und goldener Name.",
   "club.nothing": "Kein Abo in diesem Google-Konto gefunden.",
   "club.restored": "Abo wiederhergestellt!",
-
-
 
   "pw.show": "Passwort anzeigen",
   "pw.short": "Das Passwort muss mindestens 8 Zeichen haben.",
@@ -7518,15 +7570,11 @@ I18N.add('de', {
 
 
 
-
-
   "intro.skip": "Überspringen",
   "intro.title": "Bilde eine Reihe aus 5 Steinen. Das ist alles.",
   "intro.sub": "Tippe auf das goldene Feld, um den 5. Stein zu setzen.",
   "intro.done": "Super! Fünf in einer Reihe: gewonnen.",
   "intro.go": "Mein erstes Spiel",
-
-
 
 
 
@@ -7557,8 +7605,6 @@ I18N.add('de', {
 
 
 
-
-
   "cs.yearly": "Jährlich — {price} / Monat",
   "cs.yearlySub": "{price} jährlich abgerechnet",
   "cs.monthly": "Monatlich — {price} / Monat",
@@ -7569,8 +7615,6 @@ I18N.add('de', {
   "cs.termsTrial": "{n} Tage kostenlos, danach {price} {per}. Verlängert sich automatisch, jederzeit in Google Play kündbar. Vor Ende des Tests erscheint eine Erinnerung im Spiel.",
   "cs.terms": "{price} {per}. Verlängert sich automatisch, jederzeit in Google Play kündbar (Zahlungen und Abos → Abos).",
   "nudge.later": "Später",
-
-
   "nudge.promo": "{rank}! Dieser Rang verdient goldenen Glanz.",
   "nudge.seeClub": "Club ansehen",
   "nudge.styleLink": "Zeig auch du deinen Stil",
@@ -7594,11 +7638,7 @@ I18N.add('de', {
   "start.drawMe": "Losentscheid: du beginnst (Schwarz).",
   "start.drawAi": "Losentscheid: Die KI beginnt, du spielst Weiß.",
 
-
-
   "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt.",
-
-
 
 
 
@@ -7692,7 +7732,6 @@ I18N.add('de', {
   "an.drawn": "Unentschieden",
   "an.moves": "{n} Züge",
   "an.decisive": "Der entscheidende Moment",
-  "an.clean": "Kein entscheidender Fehler: eine saubere Partie auf beiden Seiten.",
   "an.pos": "Zug {n} / {total}",
   "an.myGames": "Meine letzten Partien",
   "an.noGames": "Spiele eine Partie: Sie erscheint hier zur Analyse.",
@@ -7702,8 +7741,6 @@ I18N.add('de', {
   "an.r.loss": "Niederlage",
   "an.r.draw": "Remis",
   "an.r.local": "Partie zu zweit",
-
-
 
 
 
@@ -7837,8 +7874,6 @@ I18N.add('de', {
 
 
 
-
-
   "an.more2": "Mit dem Meisterclub: jeder Zug bewertet (von Brillant bis Patzer), die Vorteilskurve, Wendepunkte, verpasste Kombinationen und die Fortsetzung der KI.",
   "an.curveTitle": "Gewinnchance, Zug für Zug",
   "an.curveVal": "Nach Zug {n} · Schwarz {b} % · Weiß {w} %",
@@ -7850,7 +7885,7 @@ I18N.add('de', {
   "an.bal.clear": "Klarer Vorteil nach der Eröffnung: {side} ({p} %).",
   "an.openingNote": "Beim freien Gomoku zieht Schwarz zuerst und hat einen natürlichen Vorteil.",
   "an.openingSee": "Stellung nach Zug {n} ansehen",
-  "an.turning": "Wendepunkte",
+  "an.turning": "Die entscheidenden Momente",
   "an.turnLine": "{cls} ({who}): Gewinnchance {from} % → {to} %",
   "an.turningNone": "Kein großer Fehler: Die Partie wurde durch Details entschieden.",
   "an.board": "Partie nachspielen",
@@ -7859,7 +7894,6 @@ I18N.add('de', {
   "an.moveHead": "Zug {n} · {who} · {cell}",
   "an.lineInfo": "Wäre {cell} gespielt worden (blauer Kreis), wäre die Partie so weitergegangen: Züge der Reihe nach nummeriert.",
   "an.comboInfo": "Die Gewinnkombination, Zug für Zug (jeder Zug droht eine Fünf).",
-
   "an.t.missedThree": "Eine offene Drei des Gegners blieb unbeantwortet (gelber gestrichelter Kreis).",
   "an.bestMove": "Bester Zug: {cell} (blauer Kreis).",
   "an.backGame": "Zurück zur Partie",
@@ -7908,7 +7942,50 @@ I18N.add('de', {
   "stats.k.allowedWin": "dem Gegner überlassener Zwangsgewinn",
   "stats.k.allowedCombo": "gegnerische Kombination zugelassen",
   "an.bfx.safe": "Bester Zug: {cell}, der dem Gegner keinen Zwangsgewinn ließ.",
-  "an.why.good": "Guter Zug: fast so stark wie der beste Zug der KI (weniger als 10 Punkte Unterschied)."
+  "an.why.good": "Guter Zug: fast so stark wie der beste Zug der KI (weniger als 10 Punkte Unterschied).",
+  "an.head.lost": "Deine Partie kippte bei Zug {n}: Richtig war {cell} (blauer Kreis „hier“).",
+  "an.head.lostNoBest": "Deine Partie kippte bei Zug {n}.",
+  "an.head.lostClean": "Der Gegner hat sehr gut gespielt: kein großer Fehler von dir. Spiel die Partie nach, um zu sehen, wie der Angriff aufgebaut wurde.",
+  "an.head.won": "Sieg! Nur eine Sache zum Üben: Zug {n}.",
+  "an.head.wonClean": "Sieg ohne großen Fehler. Bravo!",
+  "an.head.drawKey": "Unentschieden. Zum Üben: Zug {n}.",
+  "an.head.draw": "Unentschieden, ohne großen Fehler.",
+  "an.head.local": "Die Partie kippte bei Zug {n} ({who}).",
+  "an.head.localClean": "Kein großer Fehler in dieser Partie.",
+  "an.tip.title": "Tipp zum Besserwerden",
+  "an.tip.win": "Bevor du verteidigst, prüfe immer, ob du selbst 5 machen kannst: Gewinnen geht vor.",
+  "an.tip.vcf": "Wenn du mehrere Dreierreihen hast, reihe „Vierer“ aneinander: Jeder Vierer erzwingt einen Block, bis der Gegner nicht mehr folgen kann.",
+  "an.tip.five": "Wenn der Gegner 4 in einer Reihe hat, blockiere sofort das freie Feld – vor allem anderen.",
+  "an.tip.combo": "Suche vor jedem Zug die Dreierreihen des Gegners mit zwei freien Enden: Schließ sie sofort, sonst werden sie unaufhaltsam.",
+  "an.tip.three": "Eine offene Drei des Gegners (3 Steine, zwei freie Enden) muss sofort geschlossen werden: Im nächsten Zug wird sie eine offene Vier, die nicht mehr zu stoppen ist.",
+  "an.tip.attack": "Denk auch ans Angreifen: Ein Zug, der eine offene Drei oder eine Vier bildet, erzwingt eine Antwort und gibt dir die Initiative.",
+  "an.tip.place": "Jeder Zug sollte zweierlei tun: deine Reihen verlängern und die des Gegners stören. Spiel neben die liegenden Steine.",
+  "an.tip.level": "Schöne Partie! Probier eine stärkere KI-Stufe, um besser zu werden.",
+  "an.train": "▶ Üben: „{cat}“",
+  "an.showAll": "Ganze Analyse ansehen (Kurve, Eröffnung, alle Züge)",
+  "an.hideAll": "Details ausblenden",
+  "an.here": "hier",
+  "an.lg.s.note": "Ring = Bewertung ({cls})",
+  "an.lg.s.best": "„hier“ = wo man spielen sollte",
+  "an.lg.s.three": "gestrichelt = offene Drei des Gegners",
+  "an.lg.s.num": "1, 2, 3… = die Fortsetzung, der Reihe nach",
+  "an.prevMove": "Vorheriger Zug",
+  "an.nextMove": "Nächster Zug",
+  "gl.name.three": "Offene Drei",
+  "gl.name.four": "Vier",
+  "gl.name.openFour": "Offene Vier",
+  "gl.name.forced": "Zwangsgewinn",
+  "gl.text.three": "3 Steine in einer Reihe mit zwei freien Enden. Wird nicht sofort ein Ende geschlossen, entsteht eine offene Vier, die nicht zu stoppen ist.",
+  "gl.text.four": "4 Steine in einer Reihe mit nur einem freien Feld zur Fünf. Der Gegner muss dieses Feld blockieren.",
+  "gl.text.openFour": "4 Steine in einer Reihe mit zwei freien Enden: Nur ein Ende kann blockiert werden, das andere macht fünf. Gewonnen.",
+  "gl.text.forced": "Eine Folge von Zügen, die alle fünf drohen: Der Gegner muss jedes Mal blockieren, bis zu einer Doppeldrohung, die er nicht mehr stoppen kann. Hier macht ein Zug in den blauen Kreis zwei Vierer auf einmal.",
+  "an.tour.1": "Die Ringfarbe um einen Stein = Bewertung des Zugs: grün = gut gespielt, dann gelb, orange und rot = immer schlechter.",
+  "an.tour.2": "Der blaue Kreis „hier“ zeigt, wo man spielen sollte. Tippe auf „Mit dem besten Zug nachspielen“, um die Fortsetzung zu sehen.",
+  "an.tour.3": "Tippe auf einen entscheidenden Moment oder ◀ ▶, um jeden Zug anzusehen. Wörter mit gestricheltem Rand erklären sich per Tippen.",
+  "an.tour.next": "Weiter",
+  "an.tour.done": "Verstanden",
+
+  "an.head.oppErr": "Der Wendepunkt: Zug {n} ({who}). Sieh dir diesen Fehler unten an, um ihn zu erkennen."
 });
 </script>
 <script id="src-lang-ja">
@@ -7923,8 +8000,6 @@ I18N.add('ja', {
   'ch.heading': '名人への道', 'ch.progress': '{n} / {total} 達成。クリアすると次のチャレンジが解放されます。',
   'ch.allDone': 'すべてのチャレンジを達成しました。お見事、名人。', 'ch.noUndo': '待ったなし',
 'ch.go': '挑戦', 'ch.banner': 'チャレンジ・{name}：{desc}',
-
-
   'profile.heading': 'プロフィール', 'label.name': "名前", 'label.nextTitle': '次の称号', 'label.titles': '称号',
   'label.stats': '戦績', 'ach.count': '実績（{n}/{total}）', 'label.settings': '設定',
   'opt.confirm': '2 回タップで石を置く', 'opt.confirmHint': '小さな画面での誤操作を防ぎます',
@@ -7964,8 +8039,6 @@ I18N.add('ja', {
   'lvl.1': '入門', 'lvl.2': '見習い', 'lvl.3': '初段', 'lvl.4': '戦術家',
   'lvl.5': '戦略家', 'lvl.6': '達人', 'lvl.7': '名人', 'lvl.8': '大名人',
 
-
-
   'title.apprenti': '見習い', 'title.initie': '門下生', 'title.tacticien': '戦術家', 'title.stratege': '戦略家',
   'title.expert': '達人', 'title.maitre': '名人', 'title.grandmaitre': '大名人', 'title.legende': '伝説',
   'ach.premiere.n': '初勝利', 'ach.premiere.d': 'AI に 1 勝する。',
@@ -8004,8 +8077,6 @@ I18N.add('ja', {
   'ch.c16.n': '大名人', 'ch.c16.d': '待ったせずに大名人に勝つ。',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -8244,19 +8315,13 @@ I18N.add('ja', {
 
 
 
-
-
   "club.name": "マスタークラブ",
   "club.discover": "マスタークラブを見る",
 
 
 
-
-
   "club.member": "{date}まで会員",
   "club.memberShort": "会員・{date}まで",
-
-
   "club.restore": "購読を復元",
   "club.playOnly": "購読はGoogle Playからインストールしたアプリで利用できます（Playストア公開後）。",
   "club.manage": "Google Playで購読を管理・解約",
@@ -8273,8 +8338,6 @@ I18N.add('ja', {
   "club.welcomeText": "クラブへようこそ（{date}まで）：対局の完全分析、全問題、「脅威」ヒント無制限、詳細統計、スタイルカード、金色の名前。",
   "club.nothing": "このGoogleアカウントに購読はありません。",
   "club.restored": "購読を復元しました！",
-
-
 
   "pw.show": "パスワードを表示",
   "pw.short": "パスワードは8文字以上にしてください。",
@@ -8333,15 +8396,11 @@ I18N.add('ja', {
 
 
 
-
-
   "intro.skip": "スキップ",
   "intro.title": "石を5つ並べる。それだけ。",
   "intro.sub": "金色の点をタップして5つ目の石を置こう。",
   "intro.done": "お見事！5つ並んで勝ちです。",
   "intro.go": "最初の対局を始める",
-
-
 
 
 
@@ -8372,8 +8431,6 @@ I18N.add('ja', {
 
 
 
-
-
   "cs.yearly": "年間 — 月あたり{price}",
   "cs.yearlySub": "年1回{price}のお支払い",
   "cs.monthly": "月額 — {price}",
@@ -8384,8 +8441,6 @@ I18N.add('ja', {
   "cs.termsTrial": "{n}日間無料、その後{price}{per}。自動更新、Google Playでいつでも解約できます。無料期間の終了前にゲーム内でお知らせします。",
   "cs.terms": "{price}{per}。自動更新、Google Play（お支払いと定期購入 → 定期購入）でいつでも解約できます。",
   "nudge.later": "あとで",
-
-
   "nudge.promo": "{rank}！この段級位は金色で輝かせる価値あり。",
   "nudge.seeClub": "クラブを見る",
   "nudge.styleLink": "あなたもスタイルを見せよう",
@@ -8409,11 +8464,7 @@ I18N.add('ja', {
   "start.drawMe": "抽選：あなたが先手（黒）です。",
   "start.drawAi": "抽選：AIが先手、あなたは白です。",
 
-
-
   "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。",
-
-
 
 
 
@@ -8507,7 +8558,6 @@ I18N.add('ja', {
   "an.drawn": "引き分け",
   "an.moves": "{n}手",
   "an.decisive": "勝負の分かれ目",
-  "an.clean": "決定的なミスなし。双方とも堅実な対局でした。",
   "an.pos": "{n} / {total}手",
   "an.myGames": "最近の対局",
   "an.noGames": "対局するとここに表示され、分析できます。",
@@ -8517,8 +8567,6 @@ I18N.add('ja', {
   "an.r.loss": "負け",
   "an.r.draw": "引き分け",
   "an.r.local": "二人対局",
-
-
 
 
 
@@ -8652,8 +8700,6 @@ I18N.add('ja', {
 
 
 
-
-
   "an.more2": "マスタークラブなら：全ての手を評価（妙手〜大悪手）、形勢グラフ、勝負の分かれ目、見逃した連続攻撃、AIの続きの手。",
   "an.curveTitle": "勝率の推移",
   "an.curveVal": "{n}手目の後 · 黒 {b}% · 白 {w}%",
@@ -8665,7 +8711,7 @@ I18N.add('ja', {
   "an.bal.clear": "序盤終了時、はっきり優勢：{side}（{p}%）。",
   "an.openingNote": "自由五目並べでは黒が先手で、もともと有利。",
   "an.openingSee": "{n}手目の局面を見る",
-  "an.turning": "勝負の分かれ目",
+  "an.turning": "形勢を変えた場面",
   "an.turnLine": "{cls}（{who}）：勝率 {from}% → {to}%",
   "an.turningNone": "大きなミスなし。細部で勝負が決まった。",
   "an.board": "対局を再生",
@@ -8674,7 +8720,6 @@ I18N.add('ja', {
   "an.moveHead": "{n}手目 · {who} · {cell}",
   "an.lineInfo": "{cell}（青い丸）に打っていたら、対局はこう続いた：番号順の手。",
   "an.comboInfo": "必勝の連続攻撃（毎手、五連を狙う）。",
-
   "an.t.missedThree": "相手の活三に対応しなかった（黄色の点線の円）。",
   "an.bestMove": "最善手：{cell}（青い丸）。",
   "an.backGame": "対局に戻る",
@@ -8723,7 +8768,50 @@ I18N.add('ja', {
   "stats.k.allowedWin": "相手に必勝手順を与える",
   "stats.k.allowedCombo": "相手の連続攻撃を許す",
   "an.bfx.safe": "最善手：{cell}。相手に必勝手順を与えない手。",
-  "an.why.good": "好手：AIの最善手とほぼ同じ強さ（差は10ポイント未満）。"
+  "an.why.good": "好手：AIの最善手とほぼ同じ強さ（差は10ポイント未満）。",
+  "an.head.lost": "{n}手目で形勢が変わった：{cell}に打つべきだった（青い丸「ここ」）。",
+  "an.head.lostNoBest": "{n}手目で形勢が変わった。",
+  "an.head.lostClean": "相手がとても上手だった：あなたに大きなミスはない。対局を再生して攻めの組み立てを見てみよう。",
+  "an.head.won": "勝利！改善点はひとつ：{n}手目。",
+  "an.head.wonClean": "大きなミスなしの勝利。お見事！",
+  "an.head.drawKey": "引き分け。改善点：{n}手目。",
+  "an.head.draw": "大きなミスなしの引き分け。",
+  "an.head.local": "{n}手目（{who}）で形勢が変わった。",
+  "an.head.localClean": "この対局に大きなミスはない。",
+  "an.tip.title": "上達のコツ",
+  "an.tip.win": "守る前に、自分が五連を作れないか必ず確認しよう。勝ちが最優先。",
+  "an.tip.vcf": "三つ並びが複数あるときは「四」を連続させよう。四のたびに相手は止めるしかなく、やがて受けきれなくなる。",
+  "an.tip.five": "相手が四つ並べたら、何よりも先に空いているマスを止めよう。",
+  "an.tip.combo": "毎手の前に、両端が空いた相手の三つ並びを探そう。すぐに止めないと受けきれなくなる。",
+  "an.tip.three": "相手の「活三」（両端が空いた三つ並び）はすぐ止めよう。次の手で活四になり、止められなくなる。",
+  "an.tip.attack": "攻めも考えよう。活三や四を作る手は相手に応手を強い、主導権を握れる。",
+  "an.tip.place": "一手で二つの仕事を：自分の列を伸ばし、相手の列を邪魔する。置かれた石の近くに打とう。",
+  "an.tip.level": "いい対局！上達するには、もっと強いAIレベルに挑戦しよう。",
+  "an.train": "▶ 練習：「{cat}」",
+  "an.showAll": "詳しい分析を見る（グラフ・序盤・全ての手）",
+  "an.hideAll": "詳細を隠す",
+  "an.here": "ここ",
+  "an.lg.s.note": "輪 = 手の評価（{cls}）",
+  "an.lg.s.best": "「ここ」= 打つべき場所",
+  "an.lg.s.three": "点線 = 止めるべき相手の活三",
+  "an.lg.s.num": "1, 2, 3… = 続きの手（順番）",
+  "an.prevMove": "前の手",
+  "an.nextMove": "次の手",
+  "gl.name.three": "活三",
+  "gl.name.four": "四",
+  "gl.name.openFour": "活四",
+  "gl.name.forced": "必勝手順",
+  "gl.text.three": "両端が空いた三つ並び。すぐに片方を止めないと活四になり、止められなくなる。",
+  "gl.text.four": "五連まであと1マスの四つ並び。相手はそのマスを止めるしかない。",
+  "gl.text.openFour": "両端が空いた四つ並び。片方しか止められず、もう片方で五連。勝ち確定。",
+  "gl.text.forced": "すべてが五連の脅威になる手の連続。相手は毎回止めるしかなく、やがて止められない二重の脅威になる。ここでは青い丸に打つと四が二つ同時にできる。",
+  "an.tour.1": "石の周りの輪の色 = 手の評価：緑 = 好手、黄・橙・赤 = だんだん悪い手。",
+  "an.tour.2": "青い丸「ここ」が打つべき場所。「最善手で再生」で続きを見よう。",
+  "an.tour.3": "重要な場面や ◀ ▶ をタップすると、どの手でも見返せる。点線で囲まれた言葉はタップで説明が出る。",
+  "an.tour.next": "次へ",
+  "an.tour.done": "わかった",
+
+  "an.head.oppErr": "勝負の分かれ目：{n}手目（{who}）。下でこのミスを確認して、見抜けるようになろう。"
 });
 </script>
 <script id="src-lang-zh">
@@ -8738,8 +8826,6 @@ I18N.add('zh', {
   'ch.heading': '大师之路', 'ch.progress': '已完成 {n} / {total} 个挑战。每完成一个即可解锁下一个。',
   'ch.allDone': '所有挑战均已完成。佩服，大师。', 'ch.noUndo': '不可悔棋',
 'ch.go': '挑战', 'ch.banner': '挑战 · {name}：{desc}',
-
-
   'profile.heading': '个人', 'label.name': "你的名字", 'label.nextTitle': '下一个称号', 'label.titles': '称号',
   'label.stats': '战绩', 'ach.count': '成就（{n}/{total}）', 'label.settings': '设置',
   'opt.confirm': '点两次落子', 'opt.confirmHint': '防止在小屏幕上误触',
@@ -8779,8 +8865,6 @@ I18N.add('zh', {
   'lvl.1': '新手', 'lvl.2': '学徒', 'lvl.3': '业余', 'lvl.4': '战术家',
   'lvl.5': '战略家', 'lvl.6': '高手', 'lvl.7': '大师', 'lvl.8': '宗师',
 
-
-
   'title.apprenti': '学徒', 'title.initie': '入门', 'title.tacticien': '战术家', 'title.stratege': '战略家',
   'title.expert': '高手', 'title.maitre': '大师', 'title.grandmaitre': '宗师', 'title.legende': '传奇',
   'ach.premiere.n': '首胜', 'ach.premiere.d': '战胜 AI 一局。',
@@ -8819,8 +8903,6 @@ I18N.add('zh', {
   'ch.c16.n': '宗师', 'ch.c16.d': '不悔棋战胜宗师。',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -9059,19 +9141,13 @@ I18N.add('zh', {
 
 
 
-
-
   "club.name": "大师俱乐部",
   "club.discover": "了解大师俱乐部",
 
 
 
-
-
   "club.member": "会员有效期至{date}",
   "club.memberShort": "会员 · 至{date}",
-
-
   "club.restore": "恢复订阅",
   "club.playOnly": "订阅需在从Google Play安装的应用中购买，游戏上架后即可使用。",
   "club.manage": "在Google Play管理或取消订阅",
@@ -9088,8 +9164,6 @@ I18N.add('zh', {
   "club.welcomeText": "欢迎加入俱乐部（至{date}）：完整对局分析、全部题目、无限“威胁”提示、高级统计、风格卡和金色昵称。",
   "club.nothing": "此Google账号下没有订阅。",
   "club.restored": "订阅已恢复！",
-
-
 
   "pw.show": "显示密码",
   "pw.short": "密码至少需要8个字符。",
@@ -9148,15 +9222,11 @@ I18N.add('zh', {
 
 
 
-
-
   "intro.skip": "跳过",
   "intro.title": "连成5子，就这么简单。",
   "intro.sub": "点击金色位置，放下第5颗棋子。",
   "intro.done": "太棒了！五子连珠，你赢了。",
   "intro.go": "开始第一局",
-
-
 
 
 
@@ -9187,8 +9257,6 @@ I18N.add('zh', {
 
 
 
-
-
   "cs.yearly": "年度 — 每月{price}",
   "cs.yearlySub": "每年收费{price}",
   "cs.monthly": "月度 — 每月{price}",
@@ -9199,8 +9267,6 @@ I18N.add('zh', {
   "cs.termsTrial": "免费{n}天，之后{per}{price}。自动续订，可随时在 Google Play 取消。试用结束前游戏内会提醒你。",
   "cs.terms": "{per}{price}。自动续订，可随时在 Google Play（付款和订阅 → 订阅）中取消。",
   "nudge.later": "以后再说",
-
-
   "nudge.promo": "{rank}！这个段位值得用金色展示。",
   "nudge.seeClub": "了解俱乐部",
   "nudge.styleLink": "你也来展示风格吧",
@@ -9224,11 +9290,7 @@ I18N.add('zh', {
   "start.drawMe": "随机结果：你先下（黑棋）。",
   "start.drawAi": "随机结果：AI先下，你执白棋。",
 
-
-
   "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。",
-
-
 
 
 
@@ -9322,7 +9384,6 @@ I18N.add('zh', {
   "an.drawn": "平局",
   "an.moves": "{n}手",
   "an.decisive": "决定性时刻",
-  "an.clean": "没有决定性失误，双方都下得很扎实。",
   "an.pos": "第{n} / {total}手",
   "an.myGames": "我最近的对局",
   "an.noGames": "下一局棋，它会出现在这里供分析。",
@@ -9332,8 +9393,6 @@ I18N.add('zh', {
   "an.r.loss": "负",
   "an.r.draw": "平",
   "an.r.local": "双人对局",
-
-
 
 
 
@@ -9467,8 +9526,6 @@ I18N.add('zh', {
 
 
 
-
-
   "an.more2": "大师俱乐部：每一步评分（妙手到败着）、优势曲线、转折点、错过的组合以及AI的后续走法。",
   "an.curveTitle": "每一步的胜率",
   "an.curveVal": "第{n}手后 · 黑 {b}% · 白 {w}%",
@@ -9480,7 +9537,7 @@ I18N.add('zh', {
   "an.bal.clear": "开局结束时明显占优：{side}（{p}%）。",
   "an.openingNote": "自由五子棋中黑方先行，天然占优。",
   "an.openingSee": "查看第{n}手的局面",
-  "an.turning": "转折点",
+  "an.turning": "改变一切的时刻",
   "an.turnLine": "{cls}（{who}）：胜率 {from}% → {to}%",
   "an.turningNone": "没有大失误，胜负取决于细节。",
   "an.board": "复盘",
@@ -9489,7 +9546,6 @@ I18N.add('zh', {
   "an.moveHead": "第{n}手 · {who} · {cell}",
   "an.lineInfo": "如果下在{cell}（蓝色圆），棋局会这样继续：按数字顺序。",
   "an.comboInfo": "必胜组合，一步一步（每步都威胁连五）。",
-
   "an.t.missedThree": "对手的活三未被应对（黄色虚线圆）。",
   "an.bestMove": "最佳着：{cell}（蓝色圆）。",
   "an.backGame": "返回对局",
@@ -9538,7 +9594,50 @@ I18N.add('zh', {
   "stats.k.allowedWin": "让对手获得必胜",
   "stats.k.allowedCombo": "放任对手组合",
   "an.bfx.safe": "最佳着：{cell}，不给对手任何必胜机会。",
-  "an.why.good": "好棋：几乎与AI最佳着一样强（差距不到10分）。"
+  "an.why.good": "好棋：几乎与AI最佳着一样强（差距不到10分）。",
+  "an.head.lost": "你的棋局在第{n}手发生转折：应该下在{cell}（蓝圈“这里”）。",
+  "an.head.lostNoBest": "你的棋局在第{n}手发生转折。",
+  "an.head.lostClean": "对手下得很好：你没有大失误。复盘看看对方是如何组织进攻的。",
+  "an.head.won": "胜利！只有一处需要改进：第{n}手。",
+  "an.head.wonClean": "零大失误获胜。太棒了！",
+  "an.head.drawKey": "和棋。需要改进：第{n}手。",
+  "an.head.draw": "和棋，没有大失误。",
+  "an.head.local": "棋局在第{n}手（{who}）发生转折。",
+  "an.head.localClean": "本局没有大失误。",
+  "an.tip.title": "进步建议",
+  "an.tip.win": "防守之前，先看看自己能否连成五子：获胜永远优先。",
+  "an.tip.vcf": "当你有多条三连时，连续冲四：每个四都逼对手阻挡，直到他再也跟不上。",
+  "an.tip.five": "对手连成四子时，先立刻堵住空位，其他都放一边。",
+  "an.tip.combo": "每步之前，找出对手两端都空的三连：立刻封住，否则就挡不住了。",
+  "an.tip.three": "对手的“活三”（三子、两端皆空）必须立刻封住：下一步它就变成活四，挡不住了。",
+  "an.tip.attack": "也要想着进攻：形成活三或冲四的着法会逼对手应对，让你掌握主动。",
+  "an.tip.place": "每一步都要一举两得：延长自己的线，同时妨碍对手的线。紧贴已有棋子落子。",
+  "an.tip.level": "好棋！想进步就挑战更高级别的AI。",
+  "an.train": "▶ 练习：“{cat}”",
+  "an.showAll": "查看完整分析（曲线、开局、所有着法）",
+  "an.hideAll": "隐藏详情",
+  "an.here": "这里",
+  "an.lg.s.note": "圆圈 = 这步的评分（{cls}）",
+  "an.lg.s.best": "“这里” = 应该下的位置",
+  "an.lg.s.three": "虚线 = 需封住的对手活三",
+  "an.lg.s.num": "1、2、3… = 后续走法（按顺序）",
+  "an.prevMove": "上一步",
+  "an.nextMove": "下一步",
+  "gl.name.three": "活三",
+  "gl.name.four": "冲四",
+  "gl.name.openFour": "活四",
+  "gl.name.forced": "必胜",
+  "gl.text.three": "两端皆空的三子连线。如果不立刻封住一端，就会变成活四，再也挡不住。",
+  "gl.text.four": "四子连线，只差一个空位成五。对手必须堵住这个位置。",
+  "gl.text.openFour": "两端皆空的四子：只能堵一端，另一端成五。必胜。",
+  "gl.text.forced": "一连串都威胁连五的着法：对手每次都必须阻挡，直到出现无法同时挡住的双重威胁。这里下在蓝圈会同时形成两个四。",
+  "an.tour.1": "棋子周围圆圈的颜色 = 这一步的评分：绿 = 下得好，黄、橙、红 = 越来越差。",
+  "an.tour.2": "蓝圈“这里”表示应该下的位置。点“用最佳着重演”查看后续。",
+  "an.tour.3": "点击关键时刻或 ◀ ▶ 可查看任意一步。带虚线框的词点一下就有解释。",
+  "an.tour.next": "下一步",
+  "an.tour.done": "明白了",
+
+  "an.head.oppErr": "转折点：第{n}手（{who}）。看看下面这个失误，学会发现它。"
 });
 </script>
 <script id="src-lang-ko">
@@ -9553,8 +9652,6 @@ I18N.add('ko', {
   'ch.heading': '명인의 길', 'ch.progress': '{n} / {total} 도전 완료. 하나를 깨면 다음 도전이 열립니다.',
   'ch.allDone': '모든 도전을 완료했습니다. 존경합니다, 명인.', 'ch.noUndo': '무르기 없음',
 'ch.go': '도전', 'ch.banner': '도전 · {name}: {desc}',
-
-
   'profile.heading': '프로필', 'label.name': "이름", 'label.nextTitle': '다음 칭호', 'label.titles': '칭호',
   'label.stats': '전적', 'ach.count': '업적 ({n}/{total})', 'label.settings': '설정',
   'opt.confirm': '두 번 눌러 착수', 'opt.confirmHint': '작은 화면에서 실수를 막아 줍니다',
@@ -9594,8 +9691,6 @@ I18N.add('ko', {
   'lvl.1': '초보', 'lvl.2': '수련생', 'lvl.3': '아마추어', 'lvl.4': '전술가',
   'lvl.5': '전략가', 'lvl.6': '고수', 'lvl.7': '명인', 'lvl.8': '대명인',
 
-
-
   'title.apprenti': '수련생', 'title.initie': '입문자', 'title.tacticien': '전술가', 'title.stratege': '전략가',
   'title.expert': '고수', 'title.maitre': '명인', 'title.grandmaitre': '대명인', 'title.legende': '전설',
   'ach.premiere.n': '첫 승리', 'ach.premiere.d': 'AI를 상대로 한 판 이기기.',
@@ -9634,8 +9729,6 @@ I18N.add('ko', {
   'ch.c16.n': '대명인', 'ch.c16.d': '무르기 없이 대명인을 이기세요.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -9874,19 +9967,13 @@ I18N.add('ko', {
 
 
 
-
-
   "club.name": "마스터 클럽",
   "club.discover": "마스터 클럽 알아보기",
 
 
 
-
-
   "club.member": "{date}까지 회원",
   "club.memberShort": "회원 · {date}까지",
-
-
   "club.restore": "구독 복원",
   "club.playOnly": "구독은 Google Play에서 설치한 앱에서 가능하며, 게임 출시 후 이용할 수 있습니다.",
   "club.manage": "Google Play에서 구독 관리 또는 해지",
@@ -9903,8 +9990,6 @@ I18N.add('ko', {
   "club.welcomeText": "클럽에 오신 걸 환영해요 ({date}까지): 대국 전체 분석, 모든 문제, 무제한 ‘위협’ 도움, 고급 통계, 스타일 카드, 황금 이름.",
   "club.nothing": "이 Google 계정에서 구독을 찾을 수 없습니다.",
   "club.restored": "구독이 복원되었습니다!",
-
-
 
   "pw.show": "비밀번호 보기",
   "pw.short": "비밀번호는 8자 이상이어야 합니다.",
@@ -9963,15 +10048,11 @@ I18N.add('ko', {
 
 
 
-
-
   "intro.skip": "건너뛰기",
   "intro.title": "돌 5개를 한 줄로. 그게 전부예요.",
   "intro.sub": "금색 칸을 눌러 5번째 돌을 놓으세요.",
   "intro.done": "잘했어요! 다섯 개가 이어져서 승리!",
   "intro.go": "첫 게임 시작",
-
-
 
 
 
@@ -10002,8 +10083,6 @@ I18N.add('ko', {
 
 
 
-
-
   "cs.yearly": "연간 — 월 {price}",
   "cs.yearlySub": "연 {price} 결제",
   "cs.monthly": "월간 — 월 {price}",
@@ -10014,8 +10093,6 @@ I18N.add('ko', {
   "cs.termsTrial": "{n}일 무료, 이후 {price}{per}. 자동 갱신되며 Google Play에서 언제든 해지할 수 있어요. 체험 종료 전 게임에서 알려 드려요.",
   "cs.terms": "{price}{per}. 자동 갱신되며 Google Play(결제 및 정기 결제 → 정기 결제)에서 언제든 해지할 수 있어요.",
   "nudge.later": "나중에",
-
-
   "nudge.promo": "{rank}! 이 등급은 황금빛으로 빛날 만해요.",
   "nudge.seeClub": "클럽 보기",
   "nudge.styleLink": "나도 스타일 보여 주기",
@@ -10039,11 +10116,7 @@ I18N.add('ko', {
   "start.drawMe": "추첨 결과: 내가 먼저 (흑).",
   "start.drawAi": "추첨 결과: AI가 먼저, 나는 백.",
 
-
-
   "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다.",
-
-
 
 
 
@@ -10137,7 +10210,6 @@ I18N.add('ko', {
   "an.drawn": "무승부",
   "an.moves": "{n}수",
   "an.decisive": "승부처",
-  "an.clean": "결정적인 실수 없음: 양쪽 모두 깔끔한 대국이었어요.",
   "an.pos": "{n} / {total}수",
   "an.myGames": "최근 대국",
   "an.noGames": "대국을 하면 여기에 나타나 분석할 수 있어요.",
@@ -10147,8 +10219,6 @@ I18N.add('ko', {
   "an.r.loss": "패배",
   "an.r.draw": "무승부",
   "an.r.local": "2인 대국",
-
-
 
 
 
@@ -10282,8 +10352,6 @@ I18N.add('ko', {
 
 
 
-
-
   "an.more2": "마스터 클럽: 모든 수 평가(묘수~대실수), 형세 그래프, 승부처, 놓친 연계, AI가 이어갈 수.",
   "an.curveTitle": "수마다 승률",
   "an.curveVal": "{n}수 후 · 흑 {b}% · 백 {w}%",
@@ -10295,7 +10363,7 @@ I18N.add('ko', {
   "an.bal.clear": "포석 후 확실히 유리: {side} ({p}%).",
   "an.openingNote": "자유 오목에서는 흑이 먼저 두어 원래 유리해요.",
   "an.openingSee": "{n}수 국면 보기",
-  "an.turning": "승부처",
+  "an.turning": "판을 바꾼 순간",
   "an.turnLine": "{cls} ({who}): 승률 {from}% → {to}%",
   "an.turningNone": "큰 실수 없이 작은 차이로 승부가 갈렸어요.",
   "an.board": "대국 다시 보기",
@@ -10304,7 +10372,6 @@ I18N.add('ko', {
   "an.moveHead": "{n}수 · {who} · {cell}",
   "an.lineInfo": "{cell}(파란 원)에 두었다면 대국은 이렇게 이어졌을 거예요: 번호 순서대로.",
   "an.comboInfo": "필승 연계, 한 수씩 (매 수마다 5목 위협).",
-
   "an.t.missedThree": "상대의 열린 3을 막지 않았어요 (노란 점선 원).",
   "an.bestMove": "최선수: {cell} (파란 원).",
   "an.backGame": "대국으로 돌아가기",
@@ -10353,7 +10420,50 @@ I18N.add('ko', {
   "stats.k.allowedWin": "상대에게 필승 수순 허용",
   "stats.k.allowedCombo": "상대 연계 허용",
   "an.bfx.safe": "최선수: {cell}, 상대에게 필승 수순을 주지 않는 수.",
-  "an.why.good": "좋은 수: AI 최선수와 거의 같은 수준이에요 (차이 10점 미만)."
+  "an.why.good": "좋은 수: AI 최선수와 거의 같은 수준이에요 (차이 10점 미만).",
+  "an.head.lost": "{n}수에서 승부가 갈렸어요: {cell}에 뒀어야 했어요 (파란 원 ‘여기’).",
+  "an.head.lostNoBest": "{n}수에서 승부가 갈렸어요.",
+  "an.head.lostClean": "상대가 아주 잘 뒀어요: 큰 실수는 없었어요. 다시 보며 상대의 공격 방식을 확인해 보세요.",
+  "an.head.won": "승리! 개선할 점은 하나: {n}수.",
+  "an.head.wonClean": "큰 실수 없는 승리. 훌륭해요!",
+  "an.head.drawKey": "무승부. 개선할 점: {n}수.",
+  "an.head.draw": "큰 실수 없는 무승부.",
+  "an.head.local": "{n}수({who})에서 승부가 갈렸어요.",
+  "an.head.localClean": "이 대국에는 큰 실수가 없어요.",
+  "an.tip.title": "실력 향상 팁",
+  "an.tip.win": "막기 전에 내가 5목을 만들 수 있는지 먼저 확인하세요: 이기는 게 최우선이에요.",
+  "an.tip.vcf": "3줄이 여러 개 있으면 ‘4’를 연속으로 두세요: 4마다 상대는 막아야 하고, 결국 따라오지 못해요.",
+  "an.tip.five": "상대가 4개를 놓으면 무엇보다 먼저 빈칸을 막으세요.",
+  "an.tip.combo": "매 수 전에 양끝이 열린 상대의 3줄을 찾아 바로 막으세요. 아니면 막을 수 없게 돼요.",
+  "an.tip.three": "상대의 ‘열린 3’(양끝이 빈 3개)은 바로 막아야 해요. 다음 수에 열린 4가 되면 막을 수 없어요.",
+  "an.tip.attack": "공격도 생각하세요: 열린 3이나 4를 만드는 수는 상대의 응수를 강요해 주도권을 줘요.",
+  "an.tip.place": "한 수로 두 가지를: 내 줄은 늘리고 상대 줄은 방해하세요. 놓인 돌 가까이에 두세요.",
+  "an.tip.level": "좋은 대국이에요! 더 강한 AI 레벨에 도전해 보세요.",
+  "an.train": "▶ 연습: ‘{cat}’",
+  "an.showAll": "전체 분석 보기 (그래프, 포석, 모든 수)",
+  "an.hideAll": "자세히 숨기기",
+  "an.here": "여기",
+  "an.lg.s.note": "원 = 수 평가 ({cls})",
+  "an.lg.s.best": "‘여기’ = 둬야 했던 자리",
+  "an.lg.s.three": "점선 = 막아야 할 상대의 열린 3",
+  "an.lg.s.num": "1, 2, 3… = 이어지는 수 (순서대로)",
+  "an.prevMove": "이전 수",
+  "an.nextMove": "다음 수",
+  "gl.name.three": "열린 3",
+  "gl.name.four": "4",
+  "gl.name.openFour": "열린 4",
+  "gl.name.forced": "필승 수순",
+  "gl.text.three": "양끝이 빈 3개의 돌. 바로 한쪽을 막지 않으면 열린 4가 되어 막을 수 없어요.",
+  "gl.text.four": "5목까지 빈칸이 하나 남은 4개. 상대는 그 칸을 막아야 해요.",
+  "gl.text.openFour": "양끝이 빈 4개: 한쪽만 막을 수 있어 다른 쪽이 5목이 돼요. 승리예요.",
+  "gl.text.forced": "모든 수가 5목을 위협하는 연속 수: 상대는 매번 막아야 하고, 결국 막을 수 없는 이중 위협이 돼요. 여기서는 파란 원에 두면 4가 두 개 생겨요.",
+  "an.tour.1": "돌 주위 원의 색 = 수 평가: 초록 = 잘 둔 수, 노랑·주황·빨강 = 점점 나쁜 수.",
+  "an.tour.2": "파란 원 ‘여기’가 둬야 했던 자리예요. ‘최선수로 다시 보기’를 눌러 이어지는 수를 보세요.",
+  "an.tour.3": "중요한 순간이나 ◀ ▶를 눌러 어느 수든 다시 볼 수 있어요. 점선 테두리 단어는 누르면 설명이 나와요.",
+  "an.tour.next": "다음",
+  "an.tour.done": "알겠어요",
+
+  "an.head.oppErr": "승부처: {n}수 ({who}). 아래에서 이 실수를 확인하고 알아보는 법을 익혀요."
 });
 </script>
 <script id="src-lang-vi">
@@ -10368,8 +10478,6 @@ I18N.add('vi', {
   'ch.heading': 'Con đường Bậc thầy', 'ch.progress': 'Đã hoàn thành {n} / {total} thử thách. Mỗi thử thách mở khóa thử thách tiếp theo.',
   'ch.allDone': 'Đã hoàn thành mọi thử thách. Kính phục, Bậc thầy.', 'ch.noUndo': 'không đi lại',
 'ch.go': 'Nhận', 'ch.banner': 'Thử thách · {name}: {desc}',
-
-
   'profile.heading': 'Hồ sơ', 'label.name': "Tên của bạn", 'label.nextTitle': 'Danh hiệu tiếp theo', 'label.titles': 'Danh hiệu',
   'label.stats': 'Thống kê', 'ach.count': 'Thành tích ({n}/{total})', 'label.settings': 'Cài đặt',
   'opt.confirm': 'Chạm hai lần để đặt quân', 'opt.confirmHint': 'Tránh bấm nhầm trên màn hình nhỏ',
@@ -10409,8 +10517,6 @@ I18N.add('vi', {
   'lvl.1': 'Tập sự', 'lvl.2': 'Học trò', 'lvl.3': 'Nghiệp dư', 'lvl.4': 'Chiến thuật gia',
   'lvl.5': 'Chiến lược gia', 'lvl.6': 'Cao thủ', 'lvl.7': 'Kiện tướng', 'lvl.8': 'Đại kiện tướng',
 
-
-
   'title.apprenti': 'Học trò', 'title.initie': 'Nhập môn', 'title.tacticien': 'Chiến thuật gia', 'title.stratege': 'Chiến lược gia',
   'title.expert': 'Cao thủ', 'title.maitre': 'Kiện tướng', 'title.grandmaitre': 'Đại kiện tướng', 'title.legende': 'Huyền thoại',
   'ach.premiere.n': 'Trận thắng đầu tiên', 'ach.premiere.d': 'Thắng một ván trước AI.',
@@ -10449,8 +10555,6 @@ I18N.add('vi', {
   'ch.c16.n': 'Đại kiện tướng', 'ch.c16.d': 'Thắng Đại kiện tướng mà không đi lại.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -10689,19 +10793,13 @@ I18N.add('vi', {
 
 
 
-
-
   "club.name": "Câu lạc bộ Cao thủ",
   "club.discover": "Khám phá Câu lạc bộ Cao thủ",
 
 
 
-
-
   "club.member": "Thành viên đến {date}",
   "club.memberShort": "Thành viên · đến {date}",
-
-
   "club.restore": "Khôi phục gói đăng ký",
   "club.playOnly": "Gói đăng ký có trong ứng dụng cài từ Google Play, ngay khi trò chơi phát hành trên Play Store.",
   "club.manage": "Quản lý hoặc hủy gói trên Google Play",
@@ -10718,8 +10816,6 @@ I18N.add('vi', {
   "club.welcomeText": "Chào mừng đến Câu lạc bộ, đến {date}: phân tích đầy đủ ván đấu, tất cả bài tập, trợ giúp “Mối đe dọa” không giới hạn, thống kê nâng cao, thẻ phong cách và tên vàng.",
   "club.nothing": "Không tìm thấy gói đăng ký trên tài khoản Google này.",
   "club.restored": "Đã khôi phục gói đăng ký!",
-
-
 
   "pw.show": "Hiện mật khẩu",
   "pw.short": "Mật khẩu phải có ít nhất 8 ký tự.",
@@ -10778,15 +10874,11 @@ I18N.add('vi', {
 
 
 
-
-
   "intro.skip": "Bỏ qua",
   "intro.title": "Xếp 5 quân thẳng hàng. Chỉ vậy thôi.",
   "intro.sub": "Chạm vào ô vàng để đặt quân thứ 5.",
   "intro.done": "Tuyệt! Năm quân liền nhau: bạn thắng.",
   "intro.go": "Chơi ván đầu tiên",
-
-
 
 
 
@@ -10817,8 +10909,6 @@ I18N.add('vi', {
 
 
 
-
-
   "cs.yearly": "Theo năm — {price} / tháng",
   "cs.yearlySub": "Thanh toán {price} mỗi năm",
   "cs.monthly": "Theo tháng — {price} / tháng",
@@ -10829,8 +10919,6 @@ I18N.add('vi', {
   "cs.termsTrial": "Miễn phí {n} ngày, sau đó {price} {per}. Tự động gia hạn, hủy bất cứ lúc nào trong Google Play. Trò chơi sẽ nhắc bạn trước khi hết thời gian dùng thử.",
   "cs.terms": "{price} {per}. Tự động gia hạn, hủy bất cứ lúc nào trong Google Play (Thanh toán và gói đăng ký → Gói đăng ký).",
   "nudge.later": "Để sau",
-
-
   "nudge.promo": "{rank}! Cấp này xứng đáng được tô vàng.",
   "nudge.seeClub": "Xem Câu lạc bộ",
   "nudge.styleLink": "Bạn cũng hãy khoe phong cách",
@@ -10854,11 +10942,7 @@ I18N.add('vi', {
   "start.drawMe": "Bốc thăm: bạn đi trước (Đen).",
   "start.drawAi": "Bốc thăm: AI đi trước, bạn cầm quân Trắng.",
 
-
-
   "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước.",
-
-
 
 
 
@@ -10952,7 +11036,6 @@ I18N.add('vi', {
   "an.drawn": "Hòa",
   "an.moves": "{n} nước",
   "an.decisive": "Thời điểm quyết định",
-  "an.clean": "Không có sai lầm quyết định: ván đấu chặt chẽ cả hai bên.",
   "an.pos": "Nước {n} / {total}",
   "an.myGames": "Các ván gần đây",
   "an.noGames": "Chơi một ván: ván đó sẽ xuất hiện ở đây để phân tích.",
@@ -10962,8 +11045,6 @@ I18N.add('vi', {
   "an.r.loss": "Thua",
   "an.r.draw": "Hòa",
   "an.r.local": "Ván hai người",
-
-
 
 
 
@@ -11097,8 +11178,6 @@ I18N.add('vi', {
 
 
 
-
-
   "an.more2": "Câu lạc bộ Cao thủ: chấm điểm từng nước (từ Xuất sắc đến Sai lầm nghiêm trọng), biểu đồ lợi thế, bước ngoặt, đòn phối hợp bị bỏ lỡ và nước tiếp theo của AI.",
   "an.curveTitle": "Cơ hội thắng theo từng nước",
   "an.curveVal": "Sau nước {n} · Đen {b}% · Trắng {w}%",
@@ -11110,7 +11189,7 @@ I18N.add('vi', {
   "an.bal.clear": "Lợi thế rõ rệt sau khai cuộc: {side} ({p}%).",
   "an.openingNote": "Trong Gomoku tự do, Đen đi trước và có lợi thế tự nhiên.",
   "an.openingSee": "Xem thế cờ ở nước {n}",
-  "an.turning": "Bước ngoặt của ván",
+  "an.turning": "Những khoảnh khắc thay đổi tất cả",
   "an.turnLine": "{cls} ({who}): cơ hội thắng {from}% → {to}%",
   "an.turningNone": "Không có sai lầm lớn: ván đấu được quyết định bởi chi tiết.",
   "an.board": "Xem lại ván đấu",
@@ -11119,7 +11198,6 @@ I18N.add('vi', {
   "an.moveHead": "Nước {n} · {who} · {cell}",
   "an.lineInfo": "Nếu đi {cell} (vòng xanh dương), ván đấu sẽ tiếp diễn thế này: các nước đánh số theo thứ tự.",
   "an.comboInfo": "Đòn phối hợp thắng, từng nước một (mỗi nước đều đe dọa tạo năm).",
-
   "an.t.missedThree": "Ba mở của đối thủ chưa được chặn (vòng vàng nét đứt).",
   "an.bestMove": "Nước tốt nhất: {cell} (vòng xanh dương).",
   "an.backGame": "Quay lại ván đấu",
@@ -11168,7 +11246,50 @@ I18N.add('vi', {
   "stats.k.allowedWin": "để đối thủ thắng chắc",
   "stats.k.allowedCombo": "để đối thủ có đòn phối hợp",
   "an.bfx.safe": "Nước tốt nhất: {cell}, không để đối thủ có chiến thắng chắc chắn.",
-  "an.why.good": "Nước tốt: gần mạnh bằng nước tốt nhất của AI (chênh lệch dưới 10 điểm)."
+  "an.why.good": "Nước tốt: gần mạnh bằng nước tốt nhất của AI (chênh lệch dưới 10 điểm).",
+  "an.head.lost": "Ván đấu đổi chiều ở nước {n}: lẽ ra phải đi {cell} (vòng xanh “đây”).",
+  "an.head.lostNoBest": "Ván đấu đổi chiều ở nước {n}.",
+  "an.head.lostClean": "Đối thủ chơi rất hay: bạn không mắc sai lầm lớn. Xem lại ván để thấy cách họ xây dựng đòn tấn công.",
+  "an.head.won": "Chiến thắng! Chỉ một điểm cần cải thiện: nước {n}.",
+  "an.head.wonClean": "Chiến thắng không sai lầm lớn. Tuyệt vời!",
+  "an.head.drawKey": "Hòa. Điểm cần cải thiện: nước {n}.",
+  "an.head.draw": "Hòa, không có sai lầm lớn.",
+  "an.head.local": "Ván đấu đổi chiều ở nước {n} ({who}).",
+  "an.head.localClean": "Ván này không có sai lầm lớn.",
+  "an.tip.title": "Mẹo để tiến bộ",
+  "an.tip.win": "Trước khi phòng thủ, luôn kiểm tra xem mình có tạo được năm không: thắng là ưu tiên số một.",
+  "an.tip.vcf": "Khi có nhiều hàng 3, hãy liên tiếp tạo “bốn”: mỗi bốn buộc đối thủ chặn, đến khi họ không theo kịp.",
+  "an.tip.five": "Khi đối thủ có 4 quân thẳng hàng, hãy chặn ô trống ngay lập tức, trước mọi ý định khác.",
+  "an.tip.combo": "Trước mỗi nước, hãy tìm các hàng 3 của đối thủ có hai đầu trống: chặn ngay, nếu không sẽ không thể cản.",
+  "an.tip.three": "“Ba mở” của đối thủ (3 quân, hai đầu trống) phải chặn ngay: nước sau nó thành bốn mở, không thể cản.",
+  "an.tip.attack": "Hãy nghĩ cả đến tấn công: nước tạo ba mở hoặc bốn buộc đối thủ đáp trả và cho bạn thế chủ động.",
+  "an.tip.place": "Mỗi nước nên làm hai việc: kéo dài hàng của bạn và cản hàng của đối thủ. Hãy đi sát các quân đã đặt.",
+  "an.tip.level": "Ván hay! Để tiến bộ, hãy thử AI cấp cao hơn.",
+  "an.train": "▶ Luyện tập: “{cat}”",
+  "an.showAll": "Xem toàn bộ phân tích (biểu đồ, khai cuộc, mọi nước)",
+  "an.hideAll": "Ẩn chi tiết",
+  "an.here": "đây",
+  "an.lg.s.note": "vòng = đánh giá nước đi ({cls})",
+  "an.lg.s.best": "“đây” = chỗ lẽ ra nên đi",
+  "an.lg.s.three": "nét đứt = ba mở của đối thủ cần chặn",
+  "an.lg.s.num": "1, 2, 3… = diễn biến tiếp theo, theo thứ tự",
+  "an.prevMove": "Nước trước",
+  "an.nextMove": "Nước sau",
+  "gl.name.three": "Ba mở",
+  "gl.name.four": "Bốn",
+  "gl.name.openFour": "Bốn mở",
+  "gl.name.forced": "Chiến thắng chắc chắn",
+  "gl.text.three": "3 quân thẳng hàng với hai đầu trống. Nếu không chặn ngay một đầu, nó thành bốn mở, không thể cản.",
+  "gl.text.four": "4 quân thẳng hàng, chỉ còn một ô để thành năm. Đối thủ buộc phải chặn ô đó.",
+  "gl.text.openFour": "4 quân thẳng hàng, hai đầu trống: chỉ chặn được một đầu, đầu kia thành năm. Thắng chắc.",
+  "gl.text.forced": "Chuỗi nước đi đều đe dọa tạo năm: đối thủ phải chặn mỗi lần, đến khi gặp đòn đe dọa kép không thể cản. Ở đây, đi vào vòng xanh tạo hai bốn cùng lúc.",
+  "an.tour.1": "Màu vòng quanh quân = đánh giá nước đi: xanh lá = tốt, rồi vàng, cam, đỏ = ngày càng kém.",
+  "an.tour.2": "Vòng xanh “đây” chỉ chỗ lẽ ra nên đi. Chạm “Xem lại với nước tốt nhất” để xem diễn biến.",
+  "an.tour.3": "Chạm một khoảnh khắc quan trọng hoặc ◀ ▶ để xem lại bất kỳ nước nào. Từ có viền nét đứt sẽ được giải thích khi chạm.",
+  "an.tour.next": "Tiếp",
+  "an.tour.done": "Đã hiểu",
+
+  "an.head.oppErr": "Bước ngoặt: nước {n} ({who}). Xem sai lầm này bên dưới để biết cách nhận ra."
 });
 </script>
 <script id="src-main">
@@ -11821,6 +11942,10 @@ self.onmessage = (e) => {
       if (m.kind === 'alt') {                       // meilleur coup : rond bleu plein + anneau
         x.fillStyle = 'rgba(79,140,255,.45)'; x.beginPath(); x.arc(P(m.x), P(m.y), R * 0.9, 0, Math.PI * 2); x.fill();
         x.strokeStyle = BEST_COLOR; x.lineWidth = Math.max(2.5, cell * 0.13); x.beginPath(); x.arc(P(m.x), P(m.y), R * 0.95, 0, Math.PI * 2); x.stroke();
+        if (!marks.some((o) => o.kind === 'ghost' && o.x === m.x && o.y === m.y)) {      // « ici » écrit dans le rond
+          x.fillStyle = '#fff'; x.font = `800 ${Math.round(cell * 0.3)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.fillText(t('an.here'), P(m.x), P(m.y) + 1);
+        }
         continue;
       }
       if (m.kind === 'arrow') {                     // du coup joué vers le meilleur coup
@@ -11975,14 +12100,66 @@ self.onmessage = (e) => {
       learn.reports = learn.reports.slice(0, 60); saveLearn();
     }
     body.innerHTML = '';
-    const order = rec.humanColor ? [rec.humanColor, 3 - rec.humanColor] : [1, 2];
-    // 1. Résumé : résultat, précision et qualité des coups de chaque camp
+    const N = rec.moves.length, size = rec.size || 15, hc = rec.humanColor || 0;
+    const order = hc ? [hc, 3 - hc] : [1, 2];
+    const posAt = (k) => { const g = new Gomoku.Game({ variant: rec.variant, size: rec.size }); for (let j = 0; j < k; j++) g.play(...rec.moves[j]); return g; };
+    const cn = (p) => cellName(p, size);
+
+    // ---------- Le point clé de la partie (pour un débutant : UNE chose à retenir) ----------
+    const errorsOf = (c) => a.moves.filter((q) => q.color === c && (q.cls === 'mistake' || q.cls === 'blunder')).sort((x, y) => y.loss - x.loss);
+    let key = null, headKey, headP = {};
+    if (hc) {
+      key = errorsOf(hc)[0] || null;
+      const iWon = a.winner === hc, iLost = a.winner && a.winner !== hc;
+      if (iLost) headKey = key ? (key.best ? 'an.head.lost' : 'an.head.lostNoBest') : 'an.head.lostClean';
+      else if (iWon) headKey = key ? 'an.head.won' : 'an.head.wonClean';
+      else headKey = key ? 'an.head.drawKey' : 'an.head.draw';
+    } else {
+      const d = a.decisive ? a.moves[a.decisive.i] : null;
+      key = d;
+      headKey = d ? 'an.head.local' : 'an.head.localClean';
+    }
+    if (key) headP = { n: key.i + 1, cell: key.best ? cn(key.best) : '', who: whoLabel(rec, key.color) };
+    // Sans erreur de ta part : on montre l'erreur de l'adversaire qui a fait la différence (pour apprendre à l'exploiter)
+    const oppKey = hc && !key && a.decisive && a.moves[a.decisive.i].color !== hc ? a.moves[a.decisive.i] : null;
+    // Conseil pour progresser, selon le type d'erreur
+    const tipOf = (q) => {
+      if (!q) return { k: 'level' };
+      const pf = q.playedFx && q.playedFx.kind, bf = q.bestFx && q.bestFx.kind;
+      if (q.proof === 'missedWin') return { k: 'win', cat: 'w1' };
+      if (q.proof === 'missedVcf') return { k: 'vcf', cat: 'w2' };
+      if (q.proof === 'missedBlock' || pf === 'oppFive' || bf === 'blockFive') return { k: 'five', cat: 'd' };
+      if (q.proof === 'allowedWin' || q.proof === 'allowedCombo' || pf === 'oppVcf' || pf === 'allowedCombo' || bf === 'stopCombo' || bf === 'safe') return { k: 'combo', cat: 'd' };
+      if (bf === 'block' || q.tags.some((tg) => tg.kind === 'missedThree') || pf === 'oppOpenFour') return { k: 'three', cat: 'd' };
+      if (bf === 'four' || bf === 'openFour' || bf === 'three') return { k: 'attack', cat: 'w2' };
+      return { k: 'place', cat: 'w2' };
+    };
+    const tip = tipOf(key);
     const res = a.winner ? t('an.won', { who: whoLabel(rec, a.winner) }) : t('an.drawn');
     body.appendChild(el('p', 'an-result', `${res} · ${t('an.moves', { n: a.n })}`));
+    const keyBox = el('div', 'an-keybox');
+    keyBox.appendChild(el('p', 'an-head', t(headKey, headP)));
+    if (oppKey) keyBox.appendChild(el('p', 'an-sub', t('an.head.oppErr', { n: oppKey.i + 1, who: whoLabel(rec, oppKey.color) })));
+    const tipBox = el('div', 'an-tip');
+    tipBox.append(el('span', 'label', '💡 ' + t('an.tip.title')), el('p', '', t('an.tip.' + tip.k)));
+    if (tip.cat) {
+      const tb = el('button', 'btn ghost small', t('an.train', { cat: t('pz.cat.' + tip.cat) })); tb.type = 'button';
+      tb.onclick = () => {
+        Sound.tap();
+        if (!full) { ov.hidden = true; showTab('tab-learn'); Learn.openDaily(); return; }
+        const list = PUZZLES.filter((p) => catOf(p) === tip.cat);
+        ov.hidden = true; openPuzzle(list.find((p) => !learn.solved[p.id]) || list[0], false);
+      };
+      tipBox.appendChild(tb);
+    }
+    keyBox.appendChild(tipBox);
+    body.appendChild(keyBox);
+
+    // ---------- Précision de chaque camp ----------
     const sum = el('div', 'an-sum');
     for (const c of order) {
       const d = el('div', 'an-who');
-      d.append(el('strong', '', whoLabel(rec, c)), el('span', 'an-acc', a.accuracy[c] + '\u00a0%'), el('small', 'muted', t('an.accLabel')));
+      d.append(el('strong', '', whoLabel(rec, c)), el('span', 'an-acc', a.accuracy[c] + ' %'), el('small', 'muted', t('an.accLabel')));
       const chips = el('div', 'an-cls-row');
       for (const k of Coach.CLASSES) {
         if (!a.classes[c][k]) continue;
@@ -11994,20 +12171,10 @@ self.onmessage = (e) => {
       sum.appendChild(d);
     }
     body.appendChild(sum);
-    const legend = el('p', 'an-cls-legend');
-    for (const k of Coach.CLASSES) { const sp = el('span'); sp.style.setProperty('--c', CLS_COLOR[k]); sp.append(el('b', '', CLS_SYM[k]), document.createTextNode(' ' + t('an.cls.' + k))); legend.appendChild(sp); }
-    body.appendChild(legend);
 
-    const posAt = (k) => { const g = new Gomoku.Game({ variant: rec.variant, size: rec.size }); for (let j = 0; j < k; j++) g.play(...rec.moves[j]); return g; };
-    const marksFor = (m) => {
-      const q = a.moves[m.i], [x, y] = rec.moves[m.i], out = [{ x, y, kind: 'cls', cls: q.cls }];
-      const b = q.best || m.best;
-      if (b && !(b.x === x && b.y === y)) out.push({ ...b, kind: 'alt' });
-      return out;
-    };
-    // Explication précise d'un coup : ce qu'il a permis, ce que faisait le meilleur coup, la chance de gagner
+    // ---------- Textes d'explication ----------
     const preciseLines = (q) => {
-      const out = [], cn = (p) => cellName(p, rec.size || 15);
+      const out = [];
       if (q.why === 'forced') out.push(t('an.why.forced'));
       if (q.tags.some((tg) => tg.kind === 'lostAnyway')) { out.push(t('an.t.lostAnyway')); return out; }
       if (q.why === 'five') out.push(t('an.why.five'));
@@ -12019,24 +12186,72 @@ self.onmessage = (e) => {
       if (q.playedFx) out.push(t('an.pfx.' + q.playedFx.kind, { cell: cn(q.playedFx.cell) }));
       if (q.best) out.push(q.bestFx ? t('an.bfx.' + q.bestFx.kind, { cell: cn(q.best), n: q.bestFx.n || 0 }) : t('an.bestMove', { cell: cn(q.best) }));
       if (q.tags.some((tg) => tg.kind === 'missedThree')) out.push(t('an.t.missedThree'));
-      // Pourcentages seulement quand la note vient de la mesure (pas d'une preuve)
       if (!q.proof && ['inaccuracy', 'mistake', 'blunder'].includes(q.cls)) out.push(t('an.chance', { who: whoLabel(rec, q.color), a: q.before, b: q.after }));
       return out;
     };
-    // 2. Version gratuite : le moment décisif + invitation au Club
+    // Mots du Gomoku utilisés dans l'explication : touchables pour voir un petit schéma
+    const termsOf = (q) => {
+      const s2 = new Set(), add = (k) => s2.add(k);
+      const pf = q.playedFx && q.playedFx.kind, bf = q.bestFx && q.bestFx.kind;
+      if (bf === 'three' || bf === 'block' || q.tags.some((tg) => tg.kind === 'missedThree')) add('three');
+      if (bf === 'four' || bf === 'blockFive' || pf === 'oppFive') add('four');
+      if (bf === 'openFour' || pf === 'oppOpenFour') add('openFour');
+      if (['startCombo', 'stopCombo', 'safe'].includes(bf) || ['oppVcf', 'allowedCombo'].includes(pf) || q.why === 'combo' || q.tags.some((tg) => tg.kind === 'lostAnyway')) add('forced');
+      return [...s2];
+    };
+    const termChips = (q) => {
+      const terms = termsOf(q);
+      if (!terms.length) return null;
+      const row = el('div', 'an-terms');
+      for (const k of terms) {
+        const b = el('button', 'an-term', t('gl.name.' + k) + ' ?'); b.type = 'button';
+        b.onclick = () => { Sound.tap(); showTerm(k); };
+        row.appendChild(b);
+      }
+      return row;
+    };
+    // Petite légende collée au plateau : seulement ce qui est affiché
+    const shortLegend = (items) => {
+      const box = el('div', 'an-legend-s');
+      for (const it of items) {
+        const r = el('span', 'an-lg-item');
+        const sw = el('i', 'an-sw ' + it.sw); if (it.c) sw.style.setProperty('--c', it.c); if (it.txt) sw.textContent = it.txt;
+        r.append(sw, el('span', '', it.label)); box.appendChild(r);
+      }
+      return box;
+    };
+    const legendFor = (q, mode2) => {
+      const items = [];
+      if (!q) return items;
+      if (mode2 === 'game') items.push({ sw: 'ring', c: CLS_COLOR[q.cls], label: t('an.lg.s.note', { cls: t('an.cls.' + q.cls) }) });
+      if (q.best && mode2 !== 'combo') items.push({ sw: 'alt', label: t('an.lg.s.best') });
+      if (mode2 === 'game' && q.tags.some((tg) => tg.kind === 'missedThree')) items.push({ sw: 'threat', label: t('an.lg.s.three') });
+      if (mode2 !== 'game') items.push({ sw: 'num', txt: '1', label: t('an.lg.s.num') });
+      return items;
+    };
+    const marksFor = (q, mode2) => {
+      const [x, y] = rec.moves[q.i];
+      const out = [{ x, y, kind: 'cls', cls: q.cls }];
+      if (q.best) out.push({ ...q.best, kind: 'alt' });
+      for (const tg of q.tags) if (tg.kind === 'missedThree') for (const c of tg.cells) out.push({ ...c, kind: 'three' });
+      return out;
+    };
+
+    // ---------- Version gratuite : le point clé sur le plateau + invitation au Club ----------
     if (!full) {
-      if (a.decisive) {
+      const dq = key || (a.decisive ? a.moves[a.decisive.i] : null);
+      if (dq) {
         const box = el('div', 'an-decisive');
         box.append(el('span', 'label', t('an.decisive')));
-        const dq = a.moves[a.decisive.i];
         box.appendChild(el('p', '', t('an.decisiveHead', { n: dq.i + 1, who: whoLabel(rec, dq.color), cls: t('an.cls.' + dq.cls) })));
-        for (const line of preciseLines(dq)) box.appendChild(el('p', 'small', line));
         const cv = el('canvas', 'an-mini'); box.appendChild(cv);
-        box.appendChild(boardLegend(false));
+        box.appendChild(shortLegend(legendFor(dq, 'game')));
+        for (const line of preciseLines(dq)) box.appendChild(el('p', 'small', line));
+        const tc = termChips(dq); if (tc) box.appendChild(tc);
         body.appendChild(box);
-        const g = posAt(a.decisive.i + 1);
-        requestAnimationFrame(() => boardCanvas(cv, g, marksFor(a.decisive), null, true));
-      } else body.appendChild(el('p', 'muted', t('an.clean')));
+        const g = posAt(dq.i + 1);
+        requestAnimationFrame(() => boardCanvas(cv, g, marksFor(dq, 'game'), { x: rec.moves[dq.i][0], y: rec.moves[dq.i][1] }, true));
+      }
       const cta = el('div', 'an-cta');
       cta.append(el('p', '', t('an.more2')));
       const b = el('button', 'btn club-btn', '★ ' + t('club.discover')); b.type = 'button'; b.onclick = () => showClub();
@@ -12045,29 +12260,11 @@ self.onmessage = (e) => {
       return;
     }
 
-    // ===== Club du Maître : analyse complète et interactive =====
-    const N = rec.moves.length, size = rec.size || 15;
-    let pos = N, sel = null, mode = 'game';           // mode : 'game' | 'line' (suite de l'IA) | 'combo'
+    // ===== Club du Maître : l'essentiel d'abord, le détail sur demande =====
+    let pos = N, sel = null, mode = 'game';           // mode : 'game' | 'line' (avec le meilleur coup) | 'combo'
     const select = (i, scroll) => { sel = i; pos = i + 1; mode = 'game'; render(); if (scroll) viewer.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
-    // 3. Courbe d'avantage
-    body.appendChild(el('span', 'label', t('an.curveTitle')));
-    const curve = el('canvas', 'an-curve'); body.appendChild(curve);
-    const curveVal = el('p', 'an-curve-val'); body.appendChild(curveVal);
-
-    // 4. Ouverture
-    const op = a.opening, bal = op.balance, lead = bal >= 0.5 ? 1 : 2, lp = Math.round((lead === 1 ? bal : 1 - bal) * 100);
-    const opBox = el('div', 'an-card');
-    opBox.append(el('span', 'label', t('an.opening')), el('p', '', t('an.openingRange', { n: op.end + 1 })),
-      el('p', '', lp <= 55 ? t('an.bal.even', { b: Math.round(bal * 100), w: 100 - Math.round(bal * 100) })
-        : t(lp <= 65 ? 'an.bal.edge' : 'an.bal.clear', { side: t('pz.side.' + lead), p: lp })));
-    if ((a.variant || rec.variant || 'freestyle') === 'freestyle') opBox.appendChild(el('p', 'muted small', t('an.openingNote')));
-    const opBtn = el('button', 'btn ghost small', t('an.openingSee', { n: op.end + 1 })); opBtn.type = 'button';
-    opBtn.onclick = () => { Sound.tap(); select(op.end, true); };
-    opBox.appendChild(opBtn);
-    body.appendChild(opBox);
-
-    // 5. Tournants
+    // Moments clés
     body.appendChild(el('span', 'label', t('an.turning')));
     if (a.turning.length) {
       const tl = el('div', 'an-moments');
@@ -12084,24 +12281,47 @@ self.onmessage = (e) => {
       body.appendChild(tl);
     } else body.appendChild(el('p', 'muted', t('an.turningNone')));
 
-    // 6. Plateau rejouable + explication du coup
+    // Plateau rejouable
     body.appendChild(el('span', 'label', t('an.board')));
     const viewer = el('div', 'an-viewer');
+    const tour = el('div', 'an-tour'); tour.hidden = true;
     const vcv = el('canvas', 'an-board');
+    const legendSlot = el('div');
     const ctl = el('div', 'an-ctl');
     const prev = el('button', 'btn ghost small', '◀'), next = el('button', 'btn ghost small', '▶');
+    prev.setAttribute('aria-label', t('an.prevMove')); next.setAttribute('aria-label', t('an.nextMove'));
     const range = el('input'); range.type = 'range'; range.min = 0; range.max = N; range.value = N;
     const lbl = el('span', 'an-pos');
     ctl.append(prev, range, next, lbl);
     const detail = el('div', 'an-detail');
-    viewer.append(vcv, ctl, detail, boardLegend(true));
+    viewer.append(tour, vcv, legendSlot, ctl, detail);
     body.appendChild(viewer);
     prev.onclick = () => { Sound.tap(); go(pos - 1); }; next.onclick = () => { Sound.tap(); go(pos + 1); };
     range.oninput = () => go(+range.value);
     function go(k) { pos = Math.max(0, Math.min(N, k)); sel = pos ? pos - 1 : null; mode = 'game'; render(); }
 
-    // 7. Tous les coups
-    body.appendChild(el('span', 'label', t('an.allMoves')));
+    // Tout le détail, replié par défaut
+    const moreBtn = el('button', 'btn ghost an-more-btn', '▼ ' + t('an.showAll')); moreBtn.type = 'button';
+    const more = el('div', 'an-more'); more.hidden = true;
+    moreBtn.onclick = () => { Sound.tap(); more.hidden = !more.hidden; moreBtn.textContent = (more.hidden ? '▼ ' : '▲ ') + t(more.hidden ? 'an.showAll' : 'an.hideAll'); if (!more.hidden) drawCurve(); };
+    body.append(moreBtn, more);
+    const legend = el('p', 'an-cls-legend');
+    for (const k of Coach.CLASSES) { const sp = el('span'); sp.style.setProperty('--c', CLS_COLOR[k]); sp.append(el('b', '', CLS_SYM[k]), document.createTextNode(' ' + t('an.cls.' + k))); legend.appendChild(sp); }
+    more.appendChild(legend);
+    more.appendChild(el('span', 'label', t('an.curveTitle')));
+    const curve = el('canvas', 'an-curve'); more.appendChild(curve);
+    const curveVal = el('p', 'an-curve-val'); more.appendChild(curveVal);
+    const op = a.opening, bal = op.balance, lead = bal >= 0.5 ? 1 : 2, lp = Math.round((lead === 1 ? bal : 1 - bal) * 100);
+    const opBox = el('div', 'an-card');
+    opBox.append(el('span', 'label', t('an.opening')), el('p', '', t('an.openingRange', { n: op.end + 1 })),
+      el('p', '', lp <= 55 ? t('an.bal.even', { b: Math.round(bal * 100), w: 100 - Math.round(bal * 100) })
+        : t(lp <= 65 ? 'an.bal.edge' : 'an.bal.clear', { side: t('pz.side.' + lead), p: lp })));
+    if ((a.variant || rec.variant || 'freestyle') === 'freestyle') opBox.appendChild(el('p', 'muted small', t('an.openingNote')));
+    const opBtn = el('button', 'btn ghost small', t('an.openingSee', { n: op.end + 1 })); opBtn.type = 'button';
+    opBtn.onclick = () => { Sound.tap(); select(op.end, true); };
+    opBox.appendChild(opBtn);
+    more.appendChild(opBox);
+    more.appendChild(el('span', 'label', t('an.allMoves')));
     const grid = el('div', 'an-grid');
     const chipsByI = [];
     for (const q of a.moves) {
@@ -12111,7 +12331,8 @@ self.onmessage = (e) => {
       b.onclick = () => { Sound.tap(); select(q.i, true); };
       grid.appendChild(b); chipsByI[q.i] = b;
     }
-    body.appendChild(grid);
+    more.appendChild(grid);
+    more.appendChild(boardLegend(true));
 
     const lineMarks = (line, startNum = 1) => line.map((p, k) => ({ x: p.x, y: p.y, c: p.c, kind: 'ghost', label: String(startNum + k) }));
     function render() {
@@ -12119,15 +12340,13 @@ self.onmessage = (e) => {
       lbl.textContent = t('an.pos', { n: pos, total: N });
       chipsByI.forEach((b, i) => b.classList.toggle('on', i === sel));
       const q = sel != null ? a.moves[sel] : null;
-      const mo = q ? a.moments.find((m) => m.i === q.i) : null;
-      detail.innerHTML = '';
+      detail.innerHTML = ''; legendSlot.innerHTML = '';
       let g, marks = [], last = null;
       if (q && mode !== 'game') {
-        // Position avant le coup, avec la suite numérotée
         g = posAt(q.i);
         const tag = q.tags.find((tg) => tg.kind === 'myLine' || tg.kind === 'oppLine');
         if (mode === 'combo' && tag) {
-          if (tag.kind === 'oppLine') { g.play(...rec.moves[q.i]); }
+          if (tag.kind === 'oppLine') g.play(...rec.moves[q.i]);
           marks = lineMarks(tag.line);
         } else {
           marks = lineMarks(Coach.continuation(rec.moves, q.i, q.best, { size, variant: rec.variant }));
@@ -12135,27 +12354,20 @@ self.onmessage = (e) => {
         }
       } else {
         g = posAt(pos);
-        if (q) {
-          const [x, y] = rec.moves[q.i];
-          last = { x, y };
-          marks.push({ x, y, kind: 'cls', cls: q.cls });
-          if (q.best) marks.push({ ...q.best, kind: 'alt' });
-          for (const tg of q.tags) if (tg.kind === 'missedThree') for (const c of tg.cells) marks.push({ ...c, kind: 'three' });   // même jaune que l'aide « Menaces »
-        }
+        if (q) { last = { x: rec.moves[q.i][0], y: rec.moves[q.i][1] }; marks = marksFor(q, 'game'); }
       }
       boardCanvas(vcv, g, marks, last, true);
-      drawCurve();
+      if (q) legendSlot.appendChild(shortLegend(legendFor(q, mode)));
+      if (!more.hidden) drawCurve();
       if (!q) { detail.appendChild(el('p', 'muted', t('an.pickMove'))); return; }
-      // Explication du coup
       const head = el('div', 'an-detail-head'); head.style.setProperty('--c', CLS_COLOR[q.cls]);
       head.append(el('b', 'an-sym', CLS_SYM[q.cls]), el('strong', '', t('an.cls.' + q.cls)),
-        el('span', 'muted', t('an.moveHead', { n: q.i + 1, who: whoLabel(rec, q.color), cell: cellName({ x: rec.moves[q.i][0], y: rec.moves[q.i][1] }, size) })));
+        el('span', 'muted', t('an.moveHead', { n: q.i + 1, who: whoLabel(rec, q.color), cell: cn({ x: rec.moves[q.i][0], y: rec.moves[q.i][1] }) })));
       detail.appendChild(head);
-      if (mode === 'line') detail.appendChild(el('p', '', t('an.lineInfo', { cell: cellName(q.best, size) })));
+      if (mode === 'line') detail.appendChild(el('p', '', t('an.lineInfo', { cell: cn(q.best) })));
       else if (mode === 'combo') detail.appendChild(el('p', '', t('an.comboInfo')));
-      else {
-        for (const line of preciseLines(q)) detail.appendChild(el('p', '', line));
-      }
+      else for (const line of preciseLines(q)) detail.appendChild(el('p', '', line));
+      const tc = mode === 'game' ? termChips(q) : null; if (tc) detail.appendChild(tc);
       const acts = el('div', 'an-acts');
       const btn = (label, fn) => { const b = el('button', 'btn ghost small', label); b.type = 'button'; b.onclick = () => { Sound.tap(); fn(); }; acts.appendChild(b); };
       if (mode !== 'game') btn(t('an.backGame'), () => { mode = 'game'; render(); });
@@ -12172,7 +12384,6 @@ self.onmessage = (e) => {
       const M = a.curve.length - 1 || 1, X = (i) => 4 + (i / M) * (w - 8), Y = (v) => h - 6 - v * (h - 12);
       x.fillStyle = 'rgba(245,241,231,.10)'; x.fillRect(0, 0, w, h / 2);
       x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, h / 2, w, h / 2);
-      // Zone des Noirs (au-dessus de 50 %) et des Blancs (en dessous)
       x.beginPath(); x.moveTo(X(0), Y(0.5));
       a.curve.forEach((v, i) => x.lineTo(X(i), Y(v))); x.lineTo(X(M), Y(0.5)); x.closePath();
       x.fillStyle = 'rgba(224,166,74,.22)'; x.fill();
@@ -12180,7 +12391,7 @@ self.onmessage = (e) => {
       x.strokeStyle = '#e0a64a'; x.lineWidth = 2; x.beginPath();
       a.curve.forEach((v, i) => (i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v)))); x.stroke();
       for (const q of a.moves) {
-        if (!['brilliant', 'mistake', 'blunder'].includes(q.cls)) continue;
+        if (!['mistake', 'blunder'].includes(q.cls)) continue;
         const big = a.turning.includes(q.i);
         x.fillStyle = CLS_COLOR[q.cls]; x.beginPath(); x.arc(X(q.i + 1), Y(a.curve[q.i + 1]), big ? 5.5 : 3.5, 0, Math.PI * 2); x.fill();
         if (big) { x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); }
@@ -12192,7 +12403,53 @@ self.onmessage = (e) => {
       curveVal.textContent = t(pos ? 'an.curveVal' : 'an.curveStart', { n: pos, b: Math.round(v * 100), w: 100 - Math.round(v * 100) });
     }
     curve.onclick = (ev) => { const r = curve.getBoundingClientRect(); go(Math.round((ev.clientX - r.left - 4) / (r.width - 8) * (a.curve.length - 1))); };
-    requestAnimationFrame(() => (a.turning.length ? select(a.turning[a.turning.length - 1]) : go(N)));
+
+    // Visite guidée (une seule fois) : 3 bulles courtes
+    const TOUR = ['an.tour.1', 'an.tour.2', 'an.tour.3'];
+    const showTour = (k) => {
+      tour.innerHTML = '';
+      if (k >= TOUR.length) { tour.hidden = true; settings.anTour = true; save(); return; }
+      tour.hidden = false;
+      tour.append(el('small', 'muted', `${k + 1}/${TOUR.length}`), el('p', '', t(TOUR[k])));
+      const nb = el('button', 'btn small', t(k < TOUR.length - 1 ? 'an.tour.next' : 'an.tour.done')); nb.type = 'button';
+      nb.onclick = () => { Sound.tap(); showTour(k + 1); };
+      tour.appendChild(nb);
+    };
+    // Ouverture directe sur le point clé
+    requestAnimationFrame(() => {
+      if (key) select(key.i); else if (oppKey) select(oppKey.i); else go(N);
+      if (!settings.anTour) showTour(0);
+    });
+  }
+
+  // Lexique : petit schéma + une phrase, pour les mots du Gomoku
+  const TERM_PATTERNS = {
+    three: ['.......', '..XXX..', '.......'],
+    four: ['.......', '.OXXXX.', '.......'],
+    openFour: ['.......', '.XXXX..', '.......'],
+    forced: ['...X...', '...X...', '...X...', 'XXX*...', '.......']
+  };
+  function drawPattern(cv, rows) {
+    const cols = rows[0].length, rr = rows.length, dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const w = cv.clientWidth || 240, cell = w / (cols + 1), h = cell * (rr + 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.fillStyle = '#dba65d'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(92,52,18,.7)'; x.lineWidth = 1;
+    for (let i = 0; i < cols; i++) { x.beginPath(); x.moveTo(cell * (i + 1), cell * 0.5); x.lineTo(cell * (i + 1), h - cell * 0.5); x.stroke(); }
+    for (let j = 0; j < rr; j++) { x.beginPath(); x.moveTo(cell * 0.5, cell * (j + 1)); x.lineTo(w - cell * 0.5, cell * (j + 1)); x.stroke(); }
+    rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      const cx = cell * (i + 1), cy = cell * (j + 1);
+      if (ch === 'X') paintStone(x, cx, cy, cell * 0.44, 1, STONES(), 1, i * 7 + j);
+      else if (ch === 'O') paintStone(x, cx, cy, cell * 0.44, 2, STONES(), 1, i * 7 + j);
+      else if (ch === '*') { x.strokeStyle = BEST_COLOR; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, cell * 0.42, 0, Math.PI * 2); x.stroke(); }
+    }));
+  }
+  function showTerm(k) {
+    const wrap = el('div', 'an-term-box');
+    const cv = el('canvas', 'an-pattern'); wrap.appendChild(cv);
+    modal({ title: t('gl.name.' + k), text: t('gl.text.' + k), preview: wrap, ok: t('btn.ok'), cancel: '' });
+    requestAnimationFrame(() => drawPattern(cv, TERM_PATTERNS[k]));
   }
   $('#end-analyze').onclick = () => { Sound.tap(); openAnalysis(learn.games[0]); };
 
