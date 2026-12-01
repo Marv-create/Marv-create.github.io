@@ -685,6 +685,12 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .an-moment b { border-radius: 8px; padding: 4px 0; text-align: center; background: var(--panel2); }
 .an-moment.bad b { color: #e98c7f; }
 .an-moment.good b { color: #7fd08a; }
+.pz-sides { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 8px; }
+.pz-side { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: 13px; color: var(--muted, #bbb); }
+.pz-side.me { border-color: #e7b94a; background: rgba(231,185,74,.14); color: #fff; font-weight: 700; }
+.pz-stone { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.pz-stone.b { background: radial-gradient(circle at 35% 30%, #666, #111 60%); }
+.pz-stone.w { background: radial-gradient(circle at 35% 30%, #fff, #cfcfcf 70%); }
 .pz-goal { margin: 0; font-weight: 700; font-size: 16px; text-align: center; }
 .pz-board canvas { display: block; width: 100%; max-width: 460px; aspect-ratio: 1; margin: 0 auto; border-radius: 10px; touch-action: manipulation; }
 .pz-msg { margin: 0; min-height: 2.6em; text-align: center; font-size: 15px; }
@@ -752,6 +758,33 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .an-more { display: grid; gap: 8px; }
 .an-pattern { display: block; width: 100%; max-width: 260px; margin: 6px auto; border-radius: 8px; }
 .an-sub { margin: 0; font-size: 14px; color: var(--muted, #bbb); }
+/* Vitrine du Club */
+.club-hero { margin: 2px 0 6px; text-align: center; font-weight: 700; font-size: 15px; color: var(--ink, #f3e9d6); }
+.club-showcase { display: grid; gap: 12px; }
+.club-sc { background: linear-gradient(170deg, rgba(242,198,65,.10), rgba(255,255,255,.02)); border: 1px solid rgba(242,198,65,.35); border-radius: 16px; padding: 12px; display: grid; gap: 8px; }
+.club-sc-head { display: flex; align-items: center; gap: 10px; }
+.club-sc-head strong { font-size: 16px; }
+.club-sc-d { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted, #cbbfa8); }
+.club-mini, .club-mini-wrap { position: relative; }
+.club-mini-cv { display: block; width: 100%; max-width: 230px; aspect-ratio: 1; margin: 0 auto; border-radius: 10px; }
+.club-ex { position: absolute; top: 6px; right: 6px; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; }
+.club-sample { display: grid; gap: 6px; }
+.club-sample-head { margin: 0; font-weight: 700; font-size: 14px; }
+.club-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.club-chip-s { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.07); }
+.club-chip-s.dot::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--c); margin-right: 6px; vertical-align: -1px; }
+.club-ex.static { position: static; display: inline-block; }
+.club-ex-row { text-align: right; margin-bottom: 6px; }
+.club-fair { margin: 14px 2px 4px; line-height: 1.45; }
+.club-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.club-stats .learn-stat b { font-size: 15px; overflow-wrap: anywhere; }
+.club-gold-prev { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 17px; padding: 6px 0; }
+.club-gold-prev .gold { color: #f2c641; text-shadow: 0 0 12px rgba(242,198,65,.45); }
+.club-arrow { color: var(--muted); }
+.club-plans-title { margin: 10px 0 0; text-align: center; font: 700 18px/1.2 Georgia, serif; color: #f2c641; }
+
+.pres-basis { display: block; margin-top: 6px; font-size: 11px; opacity: .6; }
+#stats-online .stats { margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -820,6 +853,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
     <div class="group"><span class="label" data-i18n="label.titles"></span><div class="ladder" id="ladder"></div></div>
     <div class="group"><span class="label" data-i18n="label.stats"></span><div class="stats" id="stats"></div>
       <div class="lvl-wins" id="lvl-wins"></div></div>
+    <div class="group"><span class="label" data-i18n="label.statsOnline"></span><div id="stats-online"></div></div>
     <div class="group"><span class="label" id="ach-count"></span><div class="ach-list" id="ach-list"></div></div>
     <div class="group options">
       <span class="label" data-i18n="label.settings"></span>
@@ -954,6 +988,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 <div class="overlay puzzle" id="puzzle" hidden>
   <div class="an-wrap">
     <div class="an-top"><button class="club-close" id="pz-close" type="button" aria-label="✕">✕</button><h3 id="pz-title"></h3></div>
+    <div class="pz-sides" id="pz-sides"></div>
     <p class="pz-goal" id="pz-goal"></p>
     <div class="pz-board"><canvas id="pz-board"></canvas></div>
     <p class="pz-msg" id="pz-msg"></p>
@@ -2160,7 +2195,7 @@ const Progress = (() => {
   /* ---------- Succès ---------- */
   const aiWin = (r) => r.mode === 'ai' && r.result === 'win';
   const ACHIEVEMENTS = [
-    { id: 'premiere', name: 'Premier sang',     desc: 'Gagner une partie contre l\'IA.', xp: 50,  test: (r) => aiWin(r) },
+    { id: 'premiere', name: 'Premier sang',     desc: 'Gagner une partie contre l\'ordi.', xp: 50,  test: (r) => aiWin(r) },
     { id: 'niv3',     name: 'Ça se corse',       desc: 'Battre l\'Amateur (niveau 3).',   xp: 80,  test: (r) => aiWin(r) && r.level >= 3 },
     { id: 'niv5',     name: 'Esprit stratège',   desc: 'Battre le Stratège (niveau 5).',  xp: 150, test: (r) => aiWin(r) && r.level >= 5 },
     { id: 'niv6',     name: 'Expertise',         desc: 'Battre l\'Expert (niveau 6).',    xp: 200, test: (r) => aiWin(r) && r.level >= 6 },
@@ -3862,14 +3897,14 @@ I18N.add('fr', {
   'tab.play': 'Jouer', 'tab.challenges': 'Défis','tab.profile': 'Profil',
   'label.mode': 'Mode', 'label.difficulty': 'Difficulté',
   'label.rules': 'Règles', 'label.size': 'Taille de la grille', 'btn.play': 'JOUER',
-  'mode.ai': 'Contre l\'IA', 'mode.local': '2 joueurs',
+  'mode.ai': 'Contre l\'ordi', 'mode.local': '2 joueurs',
   'level.label': 'Niveau {n} · {name}', 'level.locked': "Bats le niveau {n} ({name}) pour débloquer celui-ci.",
   'color.black': 'Noir', 'color.white': 'Blanc',
   'ch.heading': 'Le chemin du Maître', 'ch.progress': '{n} / {total} défis réussis. Chaque défi réussi ouvre le suivant.',
   'ch.allDone': 'Tous les défis sont réussis. Respect, Maître.', 'ch.noUndo': 'sans annuler',
 'ch.go': 'Relever', 'ch.banner': 'Défi · {name} : {desc}',
   'profile.heading': 'Profil', 'label.name': "Ton nom", 'label.nextTitle': 'Prochain titre', 'label.titles': 'Titres',
-  'label.stats': 'Statistiques', 'ach.count': 'Succès ({n}/{total})', 'label.settings': 'Réglages',
+  'label.stats': "Statistiques contre l'ordi", 'ach.count': 'Succès ({n}/{total})', 'label.settings': 'Réglages',
   'opt.confirm': 'Toucher deux fois pour poser', 'opt.confirmHint': 'Évite les erreurs sur petit écran',
   'opt.sound': 'Sons', 'opt.vibrate': 'Vibrations', 'opt.language': 'Langue', 'lang.auto': 'Automatique ({name})',
   'btn.reset': 'Réinitialiser la progression', 'reset.title': 'Tout recommencer ?',
@@ -3877,13 +3912,13 @@ I18N.add('fr', {
   'reset.ok': 'Effacer ma progression', 'toast.reset': 'Progression réinitialisée',
   'profile.legend': "Tu as atteint le titre suprême : Légende.", 'ladder.start': 'Titre de départ',
   'ladder.need': '{wins} victoires · battre le niveau {beat}', 'ladder.gm': '{gm} victoires contre le Grand Maître',
-  'st.games': 'Parties contre l\'IA', 'st.wins': 'Victoires', 'st.rate': 'Taux de victoire', 'st.streak': 'Meilleure série',
+  'st.games': "Parties jouées", 'st.wins': 'Victoires', 'st.rate': 'Taux de victoire', 'st.streak': 'Meilleure série',
   'st.losses': 'Défaites', 'st.local': 'Parties à 2', 'st.lvl': 'Niv. {n}',
-  'nt.wins': '{a}/{b} victoires contre l\'IA', 'nt.beat': 'Battre l\'IA {name} (niveau {n})',
+  'nt.wins': '{a}/{b} victoires contre l\'ordi', 'nt.beat': 'Battre l\'ordi {name} (niveau {n})',
   'nt.gm': '{a}/{b} victoires contre le Grand Maître',
   'pc.level': 'Niveau {n}', 'pc.xp': '{a} / {b} XP',
-  'who.ai': 'IA · {name}', 'who.player': 'Joueur {n}', 'who.sub': '{title} · {color}', 'captures': 'Captures {a}/{b}',
-  'msg.thinking': 'L\'IA réfléchit…', 'msg.turn': 'Au tour de {color}', 'msg.forbidden': 'Coup interdit : {reason}',
+  'who.ai': 'Ordi · {name}', 'who.player': 'Joueur {n}', 'who.sub': '{title} · {color}', 'captures': 'Captures {a}/{b}',
+  'msg.thinking': 'L\'ordi réfléchit…', 'msg.turn': 'Au tour de {color}', 'msg.forbidden': 'Coup interdit : {reason}',
   'forbid.overline': 'alignement de 6+', 'forbid.doubleFour': 'quatre-quatre', 'forbid.doubleThree': 'trois-trois',
   'btn.undo': '↶ Annuler', 'btn.restart': '⟳ Recommencer', 'btn.replay': 'Rejouer', 'btn.nextChallenge': 'Défi suivant',
   'btn.view': 'Voir le plateau', 'btn.menu': 'Menu', 'btn.ok': 'OK', 'btn.cancel': 'Annuler',
@@ -3891,7 +3926,7 @@ I18N.add('fr', {
   'end.colorWins': '{color} gagne !', 'end.challenge': 'Défi réussi !',
   'end.subLine': '{color} l\'emporte par alignement en {n} coups.', 'end.subCaptures': '{color} l\'emporte par captures en {n} coups.',
   'hl.challenge': 'Défi « {name} » réussi', 'hl.title': 'Nouveau titre : {name}', 'hl.level': 'Niveau {n} atteint',
-  'hl.unlock': 'IA niveau {n} débloquée : {name}', 'hl.ach': 'Succès : {name}',
+  'hl.unlock': 'Ordi niveau {n} débloqué : {name}', 'hl.ach': 'Succès : {name}',
   'line.local': 'Partie à 2 joueurs', 'line.win': 'Victoire · {name}', 'line.loss': 'Partie jouée · {name}',
   'line.draw': 'Match nul', 'line.bonus': 'Bonus règles / grand plateau', 'line.streak': 'Série de {n} victoires',
   'line.daily': 'Première victoire du jour ×2', 'line.undo': 'Coup annulé : gains ÷ 2', 'line.challenge': 'Défi réussi : {name}',
@@ -3906,10 +3941,9 @@ I18N.add('fr', {
   'v.ninuki.n': 'Ninuki-renju (captures)', 'v.ninuki.d': "Encadre une paire adverse (X O O X) pour la capturer. 5 alignées ou 5 captures gagnent.",
   'lvl.1': 'Novice', 'lvl.2': 'Apprenti', 'lvl.3': 'Amateur', 'lvl.4': 'Tacticien',
   'lvl.5': 'Stratège', 'lvl.6': 'Expert', 'lvl.7': 'Maître', 'lvl.8': 'Grand Maître',
-
   'title.apprenti': 'Apprenti', 'title.initie': 'Initié', 'title.tacticien': 'Tacticien', 'title.stratege': 'Stratège',
   'title.expert': 'Expert', 'title.maitre': 'Maître', 'title.grandmaitre': 'Grand Maître', 'title.legende': 'Légende',
-  'ach.premiere.n': 'Premier sang', 'ach.premiere.d': 'Gagner une partie contre l\'IA.',
+  'ach.premiere.n': 'Premier sang', 'ach.premiere.d': 'Gagner une partie contre l\'ordi.',
   'ach.niv3.n': 'Ça se corse', 'ach.niv3.d': 'Battre l\'Amateur (niveau 3).',
   'ach.niv5.n': 'Esprit stratège', 'ach.niv5.d': 'Battre le Stratège (niveau 5).',
   'ach.niv6.n': 'Expertise', 'ach.niv6.d': 'Battre l\'Expert (niveau 6).',
@@ -3945,8 +3979,6 @@ I18N.add('fr', {
   'ch.c16.n': 'Le Grand Maître', 'ch.c16.d': 'Battre le Grand Maître sans annuler.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -3997,7 +4029,7 @@ I18N.add('fr', {
   // Jeu en ligne
   "tab.online": "En ligne",
   "on.heading": "Partie classée",
-  "on.demoBanner": "Mode démo : les adversaires sont des IA simulées, rien n'est envoyé sur Internet.",
+  "on.demoBanner": "Mode démo : les adversaires sont simulés par l'ordi, rien n'est envoyé sur Internet.",
   "on.placementShort": "Placement",
   "rank.kyu": "{n}ᵉ kyu",
   "rank.dan": "{n}ᵉ dan",
@@ -4181,12 +4213,8 @@ I18N.add('fr', {
 
 
 
-
-
   "club.name": "Club du Maître",
   "club.discover": "Découvrir le Club du Maître",
-
-
 
   "club.member": "Membre du Club jusqu'au {date}",
   "club.memberShort": "Membre du Club · jusqu'au {date}",
@@ -4206,7 +4234,6 @@ I18N.add('fr', {
   "club.welcomeText": "Bienvenue dans le Club, jusqu'au {date} : analyse complète de tes parties, tous les problèmes, aides « Menaces » illimitées, statistiques avancées, fiche de style et nom doré.",
   "club.nothing": "Aucun abonnement trouvé sur ce compte Google.",
   "club.restored": "Abonnement retrouvé !",
-
   "pw.show": "Afficher le mot de passe",
   "pw.short": "Le mot de passe doit faire au moins 8 caractères.",
   "pw.long": "Mot de passe trop long (72 caractères maximum).",
@@ -4262,8 +4289,6 @@ I18N.add('fr', {
 
 
 
-
-
   "intro.skip": "Passer",
   "intro.title": "Aligne 5 pierres. C'est tout.",
   "intro.sub": "Touche la case dorée pour poser la 5e pierre.",
@@ -4274,29 +4299,25 @@ I18N.add('fr', {
 
 
 
-
-
   "today.title": "Aujourd'hui",
   "today.done": "Fait",
   "today.task": "Défi du jour",
   "today.firstWin": "Bonus du jour",
-  "today.firstWinSub": "1re victoire contre l'IA : XP ×2",
+  "today.firstWinSub": "1re victoire contre l'ordi : XP ×2",
   "daily.task.fast": "Gagne en 25 coups ou moins (niveau 2+)",
   "daily.task.white": "Gagne avec les Blancs (niveau 2+)",
-  "daily.task.lvl3": "Bats l'IA niveau 3 ou plus",
+  "daily.task.lvl3": "Bats l'ordi niveau 3 ou plus",
   "daily.task.noundo": "Gagne sans annuler (niveau 3+)",
   "daily.task.rules": "Gagne avec une autre règle que le Gomoku libre (niveau 2+)",
   "line.dailyTask": "Défi du jour : {name}",
   "hl.daily": "Défi du jour réussi : {name}",
   "resume.title": "Partie en cours",
-  "resume.text": "Tu as une partie contre l'IA en cours. En commencer une nouvelle compte comme un abandon (une défaite).",
+  "resume.text": "Tu as une partie contre l'ordi en cours. En commencer une nouvelle compte comme un abandon (une défaite).",
   "resume.continue": "Continuer",
   "resume.new": "Nouvelle partie",
   "resume.info": "Contre {who} · {n} coups",
   "resume.saved": "Partie gardée : touche « Continuer » pour la reprendre.",
   "btn.viewLine": "Voir la ligne",
-
-
 
 
   "cs.yearly": "Annuel — {price} / mois",
@@ -4327,14 +4348,11 @@ I18N.add('fr', {
   "protect.short": "Sans mot de passe, ton compte en ligne est perdu si tu changes de téléphone.",
   "label.start": "Qui commence ?",
   "start.me": "Moi (Noirs)",
-  "start.ai": "L'IA",
+  "start.ai": "L'ordi",
   "start.random": "Au hasard",
   "start.drawMe": "Tirage au sort : tu commences (Noirs).",
-  "start.drawAi": "Tirage au sort : l'IA commence, tu joues les Blancs.",
-
+  "start.drawAi": "Tirage au sort : l'ordi commence, tu joues les Blancs.",
   "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence.",
-
-
 
 
 
@@ -4351,32 +4369,21 @@ I18N.add('fr', {
   "cs.club": "Club",
   "cs.clubOnly": "Club du Maître",
   "cs.fair": "Le jeu reste complet et gratuit : tous les niveaux, les Gardiens, le jeu en ligne et les titres. Le Club ne donne aucun avantage en partie classée.",
-  "cs.perk.analysis": "Analyse de tes parties",
-  "cs.perk.analysis.d": "Chaque coup noté de Brillant à Gaffe, la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'IA aurait jouée, sur un plateau rejouable.",
   "cs.perk.analysis.free": "résumé de la dernière partie",
   "cs.perk.analysis.club": "analyse complète de toutes tes parties",
-  "cs.perk.puzzles": "Problèmes à résoudre",
-  "cs.perk.puzzles.d": "« Gagne en 3 coups », « Défends-toi » : 279 énigmes tirées de parties de l'IA, chacune vérifiée.",
   "cs.perk.puzzles.free": "1 par jour",
   "cs.perk.puzzles.club": "tous les problèmes, du facile au très difficile",
-  "cs.perk.hints": "Entraîneur « Menaces »",
-  "cs.perk.hints.d": "Pendant une partie contre l'IA, un bouton 👁 montre les dangers sur le plateau. Jamais en partie classée.",
   "cs.perk.hints.free": "3 par partie",
   "cs.perk.hints.club": "sans limite",
-  "cs.perk.stats": "Statistiques avancées et fiche de style",
-  "cs.perk.stats.d": "Ta réussite avec les Noirs et les Blancs, tes erreurs les plus fréquentes, ta progression. En ligne, ta fiche de style est visible par tes adversaires.",
   "cs.perk.stats.free": "statistiques de base",
   "cs.perk.stats.club": "tout le détail",
-  "cs.perk.gold": "Nom doré ★ en ligne",
-  "cs.perk.gold.d": "Une touche de prestige discrète, qui ne change rien au plateau.",
   "cs.perk.gold.free": "nom normal",
   "cs.perk.gold.club": "nom doré ★",
   "btn.close": "Fermer",
   "pz.daily": "Problème du jour",
   "pz.title": "Problème n° {n}",
-  "pz.goal1": "{side} jouent et gagnent en 1 coup.",
-  "pz.goalN": "{side} jouent et gagnent en {n} coups (chaque coup doit menacer de faire cinq).",
-  "pz.goalD": "{side} jouent : l'adversaire prépare une attaque imparable. Trouve le coup qui la casse.",
+
+
   "pz.yourMove": "À toi de jouer : touche une case.",
   "pz.continue": "Bien vu ! L'adversaire est obligé de bloquer. Continue.",
   "pz.solved": "Bravo, problème résolu !",
@@ -4420,7 +4427,7 @@ I18N.add('fr', {
   "an.title": "Analyse de la partie",
   "an.running": "Le coach rejoue la partie…",
   "an.you": "Toi",
-  "an.ai": "L'IA",
+  "an.ai": "L'ordi",
   "an.opp": "L'adversaire",
   "an.won": "Victoire : {who}",
   "an.drawn": "Match nul",
@@ -4435,8 +4442,6 @@ I18N.add('fr', {
   "an.r.loss": "Défaite",
   "an.r.draw": "Nul",
   "an.r.local": "Partie à deux",
-
-
 
   "stats.title": "Mes progrès",
   "stats.puzzles": "problèmes résolus",
@@ -4566,9 +4571,7 @@ I18N.add('fr', {
   "an.cls.mistake": "Erreur",
   "an.cls.blunder": "Gaffe",
 
-
-
-  "an.more2": "Avec le Club du Maître : chaque coup noté (de Brillant à Gaffe), la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'IA aurait jouée.",
+  "an.more2": "Avec le Club du Maître : chaque coup noté (de Brillant à Gaffe), la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'ordi aurait jouée.",
   "an.curveTitle": "Chance de gagner, coup par coup",
   "an.curveVal": "Après le coup {n} · Noirs {b} % · Blancs {w} %",
   "an.curveStart": "Début · Noirs {b} % · Blancs {w} %",
@@ -4593,7 +4596,7 @@ I18N.add('fr', {
   "an.backGame": "Revenir à la partie",
   "an.showLine": "▶ Rejouer avec le meilleur coup",
   "an.showCombo": "▶ Voir la combinaison gagnante",
-  "an.why.best": "Exactement le coup que l'IA aurait joué.",
+  "an.why.best": "Exactement le coup que l'ordi aurait joué.",
   "an.why.combo": "Ce coup lance une combinaison gagnante : chaque coup suivant menace de faire cinq.",
   "an.why.unique": "Seul coup qui gardait l'avantage : tous les autres le faisaient perdre.",
   "an.pfx.oppFive": "Après ce coup, l'adversaire peut faire cinq en {cell}.",
@@ -4605,7 +4608,7 @@ I18N.add('fr', {
   "an.bfx.block": "Meilleur coup : {cell}, qui fermait le trois ouvert adverse.",
   "an.bfx.blockLine": "Meilleur coup : {cell}, qui coupait une ligne adverse de {n} pierres.",
   "an.bfx.extend": "Meilleur coup : {cell}, qui formait une ligne de {n} pierres.",
-  "an.bfx.build": "Meilleur coup : {cell} (l'IA le juge plus fort ici).",
+  "an.bfx.build": "Meilleur coup : {cell} (l'ordi le juge plus fort ici).",
   "an.chance": "Chance de gagner ({who}) : {a} % → {b} %.",
   "an.lg.title": "Légende du plateau",
   "an.lg.played": "Cercle de couleur sur une pierre : la note du coup joué (vert = meilleur coup, jaune = imprécision, orange = erreur, rouge = gaffe)",
@@ -4636,7 +4639,7 @@ I18N.add('fr', {
   "stats.k.allowedWin": "victoire forcée laissée à l'adversaire",
   "stats.k.allowedCombo": "combinaison adverse laissée possible",
   "an.bfx.safe": "Meilleur coup : {cell}, qui ne laissait aucune victoire forcée à l'adversaire.",
-  "an.why.good": "Bon coup : presque aussi fort que le meilleur coup de l'IA (moins de 10 points d'écart).",
+  "an.why.good": "Bon coup : presque aussi fort que le meilleur coup de l'ordi (moins de 10 points d'écart).",
   "an.head.lost": "Ta partie a basculé au coup {n} : il fallait jouer en {cell} (rond bleu « ici »).",
   "an.head.lostNoBest": "Ta partie a basculé au coup {n}.",
   "an.head.lostClean": "L'adversaire a très bien joué : aucune grosse erreur de ta part. Rejoue la partie pour voir comment il a construit son attaque.",
@@ -4654,7 +4657,7 @@ I18N.add('fr', {
   "an.tip.three": "Un « trois ouvert » adverse (3 pierres, deux bouts libres) doit être fermé tout de suite : au coup suivant, il devient un quatre ouvert, impossible à arrêter.",
   "an.tip.attack": "Pense aussi à attaquer : un coup qui forme un trois ouvert ou un quatre oblige l'adversaire à répondre et te donne l'initiative.",
   "an.tip.place": "Chaque coup doit servir deux fois : prolonger tes lignes et gêner celles de l'adversaire. Joue au contact des pierres déjà posées.",
-  "an.tip.level": "Belle partie ! Pour progresser, essaie un niveau d'IA plus fort.",
+  "an.tip.level": "Belle partie ! Pour progresser, essaie un niveau plus fort contre l'ordi.",
   "an.train": "▶ S'entraîner : « {cat} »",
   "an.showAll": "Voir toute l'analyse (courbe, ouverture, tous les coups)",
   "an.hideAll": "Masquer le détail",
@@ -4678,8 +4681,45 @@ I18N.add('fr', {
   "an.tour.3": "Touche un moment clé ou ◀ ▶ pour revoir la partie à n'importe quel coup. Les mots entourés en pointillés s'expliquent d'un toucher.",
   "an.tour.next": "Suivant",
   "an.tour.done": "J'ai compris",
-
-  "an.head.oppErr": "Le tournant : le coup {n} ({who}). Regarde cette erreur ci-dessous pour savoir la repérer."
+  "an.head.oppErr": "Le tournant : le coup {n} ({who}). Regarde cette erreur ci-dessous pour savoir la repérer.",
+  "cs.hero": "Comprends chaque partie, corrige tes erreurs, progresse vraiment.",
+  "cs.example": "Exemple",
+  "cs.plans": "Choisis ta formule",
+  "cs.sc.analysis.t": "Une analyse claire de chaque partie",
+  "cs.sc.analysis.d": "Le coup qui a tout fait basculer, où il fallait jouer et pourquoi, un conseil pour progresser. Chaque coup est noté, du Brillant à la Gaffe.",
+  "cs.sc.analysis.sample": "« Ta partie a basculé ici : il fallait fermer le trois ouvert (rond bleu). »",
+  "cs.sc.puzzles.t": "279 problèmes pour t'entraîner",
+  "cs.sc.puzzles.d": "De « Gagne en 1 coup » à « Défends-toi » : des situations courtes, tirées de parties de l'ordi et toutes vérifiées.",
+  "cs.sc.hints.t": "Un entraîneur qui montre les dangers",
+  "cs.sc.hints.d": "Contre l'ordi, le bouton 👁 entoure les cases où tu gagnes et celles où l'adversaire menace. Jamais en partie classée.",
+  "cs.sc.stats.t": "Tes progrès en détail",
+  "cs.sc.stats.d": "Ta réussite avec les Noirs et les Blancs, ton erreur la plus fréquente, ta progression partie après partie. En ligne, ta fiche de style est visible par tes adversaires.",
+  "cs.sc.gold.t": "Ton nom en or",
+  "cs.sc.gold.d": "Dans le classement, chez tes amis et tes adversaires. Une touche de prestige, sans aucun avantage sur le plateau.",
+  "pz.you.1": "Toi : les Noirs",
+  "pz.you.2": "Toi : les Blancs",
+  "pz.opp.1": "Adversaire : les Noirs",
+  "pz.opp.2": "Adversaire : les Blancs",
+  "pz.goal1.1": "Tu joues les Noirs. Aligne cinq pierres en 1 coup.",
+  "pz.goal1.2": "Tu joues les Blancs. Aligne cinq pierres en 1 coup.",
+  "pz.goalN.1": "Tu joues les Noirs. Gagne en {n} coups : chaque coup doit menacer de faire cinq.",
+  "pz.goalN.2": "Tu joues les Blancs. Gagne en {n} coups : chaque coup doit menacer de faire cinq.",
+  "pz.goalD.1": "Tu joues les Noirs. Ton adversaire (Blanc) prépare une attaque imparable : trouve le coup qui la casse.",
+  "pz.goalD.2": "Tu joues les Blancs. Ton adversaire (Noir) prépare une attaque imparable : trouve le coup qui la casse.",
+  "label.statsOnline": "Statistiques en ligne, contre des joueurs",
+  "sto.games": "Parties classées",
+  "sto.wins": "Victoires",
+  "sto.rate": "Taux de victoire",
+  "sto.losses": "Défaites",
+  "sto.draws": "Nuls",
+  "sto.points": "Points de classement",
+  "sto.none": "Inscris-toi dans l'onglet En ligne pour affronter de vrais joueurs : tes statistiques apparaîtront ici.",
+  "sto.note": "Ta présentation, visible par les autres joueurs, se base uniquement sur tes parties en ligne.",
+  "pres.basis": "D'après ses parties en ligne.",
+  "stats.aiNote": "Victoires par couleur et erreurs : parties contre l'ordi.",
+  "label.stats": "Statistiques contre l'ordi",
+  "st.games": "Parties jouées",
+  "rank.kyu1": "1ᵉʳ kyu"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -4697,7 +4737,7 @@ I18N.add('en', {
   'ch.allDone': 'All challenges completed. Respect, Master.', 'ch.noUndo': 'no undo',
 'ch.go': 'Start', 'ch.banner': 'Challenge · {name}: {desc}',
   'profile.heading': 'Profile', 'label.name': "Your name", 'label.nextTitle': 'Next title', 'label.titles': 'Titles',
-  'label.stats': 'Statistics', 'ach.count': 'Achievements ({n}/{total})', 'label.settings': 'Settings',
+  'label.stats': "Stats vs the AI", 'ach.count': 'Achievements ({n}/{total})', 'label.settings': 'Settings',
   'opt.confirm': 'Tap twice to place a stone', 'opt.confirmHint': 'Prevents mistakes on small screens',
   'opt.sound': 'Sound', 'opt.vibrate': 'Vibration', 'opt.language': 'Language', 'lang.auto': 'Automatic ({name})',
   'btn.reset': 'Reset progress', 'reset.title': 'Start over?',
@@ -4705,7 +4745,7 @@ I18N.add('en', {
   'reset.ok': 'Erase my progress', 'toast.reset': 'Progress reset',
   'profile.legend': "You have reached the supreme title: Legend.", 'ladder.start': 'Starting title',
   'ladder.need': '{wins} wins · beat level {beat}', 'ladder.gm': '{gm} wins against the Grandmaster',
-  'st.games': 'Games vs AI', 'st.wins': 'Wins', 'st.rate': 'Win rate', 'st.streak': 'Best streak',
+  'st.games': "Games played", 'st.wins': 'Wins', 'st.rate': 'Win rate', 'st.streak': 'Best streak',
   'st.losses': 'Losses', 'st.local': '2-player games', 'st.lvl': 'Lv. {n}',
   'nt.wins': '{a}/{b} wins against the AI', 'nt.beat': 'Beat the {name} AI (level {n})',
   'nt.gm': '{a}/{b} wins against the Grandmaster',
@@ -4734,7 +4774,6 @@ I18N.add('en', {
   'v.ninuki.n': 'Ninuki-renju (captures)', 'v.ninuki.d': "Flank an enemy pair (X O O X) to capture it. 5 in a row or 5 captures wins.",
   'lvl.1': 'Novice', 'lvl.2': 'Apprentice', 'lvl.3': 'Amateur', 'lvl.4': 'Tactician',
   'lvl.5': 'Strategist', 'lvl.6': 'Expert', 'lvl.7': 'Master', 'lvl.8': 'Grandmaster',
-
   'title.apprenti': 'Apprentice', 'title.initie': 'Initiate', 'title.tacticien': 'Tactician', 'title.stratege': 'Strategist',
   'title.expert': 'Expert', 'title.maitre': 'Master', 'title.grandmaitre': 'Grandmaster', 'title.legende': 'Legend',
   'ach.premiere.n': 'First blood', 'ach.premiere.d': 'Win a game against the AI.',
@@ -4773,8 +4812,6 @@ I18N.add('en', {
   'ch.c16.n': 'The Grandmaster', 'ch.c16.d': 'Beat the Grandmaster without undoing.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -5009,12 +5046,8 @@ I18N.add('en', {
 
 
 
-
-
   "club.name": "Master's Club",
   "club.discover": "Discover the Master's Club",
-
-
 
   "club.member": "Club member until {date}",
   "club.memberShort": "Club member · until {date}",
@@ -5034,7 +5067,6 @@ I18N.add('en', {
   "club.welcomeText": "Welcome to the Club, until {date}: full analysis of your games, all puzzles, unlimited “Threats” hints, advanced stats, style card and golden name.",
   "club.nothing": "No subscription found on this Google account.",
   "club.restored": "Subscription restored!",
-
   "pw.show": "Show password",
   "pw.short": "The password must be at least 8 characters.",
   "pw.long": "Password too long (72 characters max).",
@@ -5090,15 +5122,11 @@ I18N.add('en', {
 
 
 
-
-
   "intro.skip": "Skip",
   "intro.title": "Line up 5 stones. That's it.",
   "intro.sub": "Tap the golden spot to place the 5th stone.",
   "intro.done": "Well done! Five in a row: you win.",
   "intro.go": "Play my first game",
-
-
 
 
 
@@ -5123,8 +5151,6 @@ I18N.add('en', {
   "resume.info": "Against {who} · {n} moves",
   "resume.saved": "Game saved: tap “Continue” to resume it.",
   "btn.viewLine": "See the line",
-
-
 
 
   "cs.yearly": "Yearly — {price} / month",
@@ -5159,10 +5185,7 @@ I18N.add('en', {
   "start.random": "Random",
   "start.drawMe": "Coin toss: you go first (Black).",
   "start.drawAi": "Coin toss: the AI goes first, you play White.",
-
   "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first.",
-
-
 
 
 
@@ -5179,32 +5202,21 @@ I18N.add('en', {
   "cs.club": "Club",
   "cs.clubOnly": "Master's Club",
   "cs.fair": "The game stays complete and free: all levels, the Guardians, online play and titles. The Club gives no advantage in ranked games.",
-  "cs.perk.analysis": "Analysis of your games",
-  "cs.perk.analysis.d": "Every move rated from Brilliant to Blunder, the advantage graph, turning points, missed combinations and the AI's continuation, on a replayable board.",
   "cs.perk.analysis.free": "summary of your last game",
   "cs.perk.analysis.club": "full analysis of all your games",
-  "cs.perk.puzzles": "Puzzles",
-  "cs.perk.puzzles.d": "“Win in 3”, “Defend yourself”: 279 puzzles taken from AI games, each one verified.",
   "cs.perk.puzzles.free": "1 per day",
   "cs.perk.puzzles.club": "all puzzles, from easy to very hard",
-  "cs.perk.hints": "“Threats” trainer",
-  "cs.perk.hints.d": "During a game against the AI, a 👁 button shows the dangers on the board. Never in ranked games.",
   "cs.perk.hints.free": "3 per game",
   "cs.perk.hints.club": "unlimited",
-  "cs.perk.stats": "Advanced stats and style card",
-  "cs.perk.stats.d": "Your results with Black and White, your most frequent mistakes, your progress. Online, opponents can see your style card.",
   "cs.perk.stats.free": "basic stats",
   "cs.perk.stats.club": "all the details",
-  "cs.perk.gold": "Golden name ★ online",
-  "cs.perk.gold.d": "A discreet touch of prestige that changes nothing on the board.",
   "cs.perk.gold.free": "regular name",
   "cs.perk.gold.club": "golden name ★",
   "btn.close": "Close",
   "pz.daily": "Daily puzzle",
   "pz.title": "Puzzle #{n}",
-  "pz.goal1": "{side} to play and win in 1 move.",
-  "pz.goalN": "{side} to play and win in {n} moves (each move must threaten five).",
-  "pz.goalD": "{side} to play: the opponent is preparing an unstoppable attack. Find the move that breaks it.",
+
+
   "pz.yourMove": "Your move: tap a spot.",
   "pz.continue": "Well spotted! The opponent has to block. Keep going.",
   "pz.solved": "Well done, puzzle solved!",
@@ -5263,8 +5275,6 @@ I18N.add('en', {
   "an.r.loss": "Loss",
   "an.r.draw": "Draw",
   "an.r.local": "Two-player game",
-
-
 
   "stats.title": "My progress",
   "stats.puzzles": "puzzles solved",
@@ -5394,8 +5404,6 @@ I18N.add('en', {
   "an.cls.mistake": "Mistake",
   "an.cls.blunder": "Blunder",
 
-
-
   "an.more2": "With the Master's Club: every move rated (Brilliant to Blunder), the advantage graph, turning points, missed combinations and the line the AI would have played.",
   "an.curveTitle": "Chance of winning, move by move",
   "an.curveVal": "After move {n} · Black {b}% · White {w}%",
@@ -5506,8 +5514,45 @@ I18N.add('en', {
   "an.tour.3": "Tap a key moment or ◀ ▶ to see the game at any move. Words with a dashed border explain themselves with a tap.",
   "an.tour.next": "Next",
   "an.tour.done": "Got it",
-
-  "an.head.oppErr": "The turning point: move {n} ({who}). Look at this mistake below to learn to spot it."
+  "an.head.oppErr": "The turning point: move {n} ({who}). Look at this mistake below to learn to spot it.",
+  "cs.hero": "Understand every game, fix your mistakes, really improve.",
+  "cs.example": "Example",
+  "cs.plans": "Choose your plan",
+  "cs.sc.analysis.t": "A clear analysis of every game",
+  "cs.sc.analysis.d": "The move that changed everything, where to play and why, plus a tip to improve. Every move is rated, from Brilliant to Blunder.",
+  "cs.sc.analysis.sample": "“Your game turned here: you had to close the open three (blue circle).”",
+  "cs.sc.puzzles.t": "279 puzzles to practice",
+  "cs.sc.puzzles.d": "From “Win in 1” to “Defend yourself”: short situations taken from AI games, all verified.",
+  "cs.sc.hints.t": "A trainer that shows the dangers",
+  "cs.sc.hints.d": "Against the AI, the 👁 button circles the cells where you win and where your opponent threatens. Never in ranked games.",
+  "cs.sc.stats.t": "Your progress in detail",
+  "cs.sc.stats.d": "Your win rate with Black and White, your most frequent mistake, your progress game after game. Online, your style card is visible to opponents.",
+  "cs.sc.gold.t": "Your name in gold",
+  "cs.sc.gold.d": "In the rankings, for your friends and opponents. A touch of prestige, with no advantage on the board.",
+  "pz.you.1": "You: Black",
+  "pz.you.2": "You: White",
+  "pz.opp.1": "Opponent: Black",
+  "pz.opp.2": "Opponent: White",
+  "pz.goal1.1": "You play Black. Make five in a row in 1 move.",
+  "pz.goal1.2": "You play White. Make five in a row in 1 move.",
+  "pz.goalN.1": "You play Black. Win in {n} moves: every move must threaten to make five.",
+  "pz.goalN.2": "You play White. Win in {n} moves: every move must threaten to make five.",
+  "pz.goalD.1": "You play Black. Your opponent (White) is preparing an unstoppable attack: find the move that breaks it.",
+  "pz.goalD.2": "You play White. Your opponent (Black) is preparing an unstoppable attack: find the move that breaks it.",
+  "label.statsOnline": "Online stats vs players",
+  "sto.games": "Ranked games",
+  "sto.wins": "Wins",
+  "sto.rate": "Win rate",
+  "sto.losses": "Losses",
+  "sto.draws": "Draws",
+  "sto.points": "Rating points",
+  "sto.none": "Sign up in the Online tab to face real players: your stats will appear here.",
+  "sto.note": "Your profile description, seen by other players, is based only on your online games.",
+  "pres.basis": "Based on their online games.",
+  "stats.aiNote": "Wins by color and mistakes: games vs the AI.",
+  "label.stats": "Stats vs the AI",
+  "st.games": "Games played",
+  "rank.kyu1": "1 kyu"
 });
 </script>
 <script id="src-lang-es">
@@ -5523,7 +5568,7 @@ I18N.add('es', {
   'ch.allDone': 'Todos los desafíos superados. Respeto, Maestro.', 'ch.noUndo': 'sin deshacer',
 'ch.go': 'Aceptar', 'ch.banner': 'Desafío · {name}: {desc}',
   'profile.heading': 'Perfil', 'label.name': "Tu nombre", 'label.nextTitle': 'Próximo título', 'label.titles': 'Títulos',
-  'label.stats': 'Estadísticas', 'ach.count': 'Logros ({n}/{total})', 'label.settings': 'Ajustes',
+  'label.stats': "Estadísticas contra la IA", 'ach.count': 'Logros ({n}/{total})', 'label.settings': 'Ajustes',
   'opt.confirm': 'Tocar dos veces para colocar', 'opt.confirmHint': 'Evita errores en pantallas pequeñas',
   'opt.sound': 'Sonido', 'opt.vibrate': 'Vibración', 'opt.language': 'Idioma', 'lang.auto': 'Automático ({name})',
   'btn.reset': 'Reiniciar progreso', 'reset.title': '¿Empezar de cero?',
@@ -5531,7 +5576,7 @@ I18N.add('es', {
   'reset.ok': 'Borrar mi progreso', 'toast.reset': 'Progreso reiniciado',
   'profile.legend': "Has alcanzado el título supremo: Leyenda.", 'ladder.start': 'Título inicial',
   'ladder.need': '{wins} victorias · vencer al nivel {beat}', 'ladder.gm': '{gm} victorias contra el Gran Maestro',
-  'st.games': 'Partidas contra la IA', 'st.wins': 'Victorias', 'st.rate': 'Porcentaje de victorias', 'st.streak': 'Mejor racha',
+  'st.games': "Partidas jugadas", 'st.wins': 'Victorias', 'st.rate': 'Porcentaje de victorias', 'st.streak': 'Mejor racha',
   'st.losses': 'Derrotas', 'st.local': 'Partidas a 2', 'st.lvl': 'Niv. {n}',
   'nt.wins': '{a}/{b} victorias contra la IA', 'nt.beat': 'Vencer a la IA {name} (nivel {n})',
   'nt.gm': '{a}/{b} victorias contra el Gran Maestro',
@@ -5560,7 +5605,6 @@ I18N.add('es', {
   'v.ninuki.n': 'Ninuki-renju (capturas)', 'v.ninuki.d': "Rodea una pareja rival (X O O X) para capturarla. 5 en línea o 5 capturas ganan.",
   'lvl.1': 'Novato', 'lvl.2': 'Aprendiz', 'lvl.3': 'Aficionado', 'lvl.4': 'Táctico',
   'lvl.5': 'Estratega', 'lvl.6': 'Experto', 'lvl.7': 'Maestro', 'lvl.8': 'Gran Maestro',
-
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Táctico', 'title.stratege': 'Estratega',
   'title.expert': 'Experto', 'title.maitre': 'Maestro', 'title.grandmaitre': 'Gran Maestro', 'title.legende': 'Leyenda',
   'ach.premiere.n': 'Primera sangre', 'ach.premiere.d': 'Gana una partida contra la IA.',
@@ -5599,8 +5643,6 @@ I18N.add('es', {
   'ch.c16.n': 'El Gran Maestro', 'ch.c16.d': 'Vence al Gran Maestro sin deshacer.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -5835,12 +5877,8 @@ I18N.add('es', {
 
 
 
-
-
   "club.name": "Club del Maestro",
   "club.discover": "Descubre el Club del Maestro",
-
-
 
   "club.member": "Miembro del Club hasta el {date}",
   "club.memberShort": "Miembro · hasta el {date}",
@@ -5860,7 +5898,6 @@ I18N.add('es', {
   "club.welcomeText": "Bienvenido al Club, hasta el {date}: análisis completo de tus partidas, todos los problemas, ayudas «Amenazas» ilimitadas, estadísticas avanzadas, ficha de estilo y nombre dorado.",
   "club.nothing": "No se encontró suscripción en esta cuenta de Google.",
   "club.restored": "¡Suscripción restaurada!",
-
   "pw.show": "Mostrar contraseña",
   "pw.short": "La contraseña debe tener al menos 8 caracteres.",
   "pw.long": "Contraseña demasiado larga (máximo 72).",
@@ -5916,15 +5953,11 @@ I18N.add('es', {
 
 
 
-
-
   "intro.skip": "Saltar",
   "intro.title": "Alinea 5 piedras. Eso es todo.",
   "intro.sub": "Toca la casilla dorada para poner la 5.ª piedra.",
   "intro.done": "¡Bien! Cinco seguidas: has ganado.",
   "intro.go": "Jugar mi primera partida",
-
-
 
 
 
@@ -5949,8 +5982,6 @@ I18N.add('es', {
   "resume.info": "Contra {who} · {n} jugadas",
   "resume.saved": "Partida guardada: toca «Continuar» para retomarla.",
   "btn.viewLine": "Ver la línea",
-
-
 
 
   "cs.yearly": "Anual — {price} / mes",
@@ -5985,10 +6016,7 @@ I18N.add('es', {
   "start.random": "Al azar",
   "start.drawMe": "Sorteo: empiezas tú (negras).",
   "start.drawAi": "Sorteo: empieza la IA, juegas con blancas.",
-
   "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras.",
-
-
 
 
 
@@ -6005,32 +6033,21 @@ I18N.add('es', {
   "cs.club": "Club",
   "cs.clubOnly": "Club del Maestro",
   "cs.fair": "El juego sigue completo y gratis: todos los niveles, los Guardianes, el juego en línea y los títulos. El Club no da ninguna ventaja en partidas clasificatorias.",
-  "cs.perk.analysis": "Análisis de tus partidas",
-  "cs.perk.analysis.d": "Cada jugada evaluada de Brillante a Error grave, la curva de ventaja, los puntos de inflexión, las combinaciones perdidas y la continuación de la IA, en un tablero para repetir.",
   "cs.perk.analysis.free": "resumen de la última partida",
   "cs.perk.analysis.club": "análisis completo de todas tus partidas",
-  "cs.perk.puzzles": "Problemas",
-  "cs.perk.puzzles.d": "«Gana en 3», «Defiéndete»: 279 problemas sacados de partidas de la IA, todos verificados.",
   "cs.perk.puzzles.free": "1 al día",
   "cs.perk.puzzles.club": "todos los problemas, de fácil a muy difícil",
-  "cs.perk.hints": "Entrenador «Amenazas»",
-  "cs.perk.hints.d": "Durante una partida contra la IA, un botón 👁 muestra los peligros en el tablero. Nunca en clasificatorias.",
   "cs.perk.hints.free": "3 por partida",
   "cs.perk.hints.club": "sin límite",
-  "cs.perk.stats": "Estadísticas avanzadas y ficha de estilo",
-  "cs.perk.stats.d": "Tus resultados con negras y blancas, tus errores más frecuentes, tu progreso. En línea, tus rivales ven tu ficha de estilo.",
   "cs.perk.stats.free": "estadísticas básicas",
   "cs.perk.stats.club": "todo el detalle",
-  "cs.perk.gold": "Nombre dorado ★ en línea",
-  "cs.perk.gold.d": "Un toque discreto de prestigio que no cambia nada en el tablero.",
   "cs.perk.gold.free": "nombre normal",
   "cs.perk.gold.club": "nombre dorado ★",
   "btn.close": "Cerrar",
   "pz.daily": "Problema del día",
   "pz.title": "Problema n.º {n}",
-  "pz.goal1": "{side} juegan y ganan en 1 jugada.",
-  "pz.goalN": "{side} juegan y ganan en {n} jugadas (cada jugada debe amenazar con cinco).",
-  "pz.goalD": "{side} juegan: el rival prepara un ataque imparable. Encuentra la jugada que lo rompe.",
+
+
   "pz.yourMove": "Te toca: toca una casilla.",
   "pz.continue": "¡Bien visto! El rival está obligado a bloquear. Sigue.",
   "pz.solved": "¡Bravo, problema resuelto!",
@@ -6089,8 +6106,6 @@ I18N.add('es', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dos",
-
-
 
   "stats.title": "Mi progreso",
   "stats.puzzles": "problemas resueltos",
@@ -6220,8 +6235,6 @@ I18N.add('es', {
   "an.cls.mistake": "Error",
   "an.cls.blunder": "Error grave",
 
-
-
   "an.more2": "Con el Club del Maestro: cada jugada evaluada (de Brillante a Error grave), la curva de ventaja, los puntos de inflexión, las combinaciones perdidas y la continuación de la IA.",
   "an.curveTitle": "Probabilidad de ganar, jugada a jugada",
   "an.curveVal": "Tras la jugada {n} · Negras {b} % · Blancas {w} %",
@@ -6332,8 +6345,45 @@ I18N.add('es', {
   "an.tour.3": "Toca un momento clave o ◀ ▶ para ver la partida en cualquier jugada. Las palabras con borde punteado se explican con un toque.",
   "an.tour.next": "Siguiente",
   "an.tour.done": "Entendido",
-
-  "an.head.oppErr": "El punto de inflexión: la jugada {n} ({who}). Mira este error abajo para aprender a detectarlo."
+  "an.head.oppErr": "El punto de inflexión: la jugada {n} ({who}). Mira este error abajo para aprender a detectarlo.",
+  "cs.hero": "Entiende cada partida, corrige tus errores, progresa de verdad.",
+  "cs.example": "Ejemplo",
+  "cs.plans": "Elige tu plan",
+  "cs.sc.analysis.t": "Un análisis claro de cada partida",
+  "cs.sc.analysis.d": "La jugada que lo cambió todo, dónde jugar y por qué, y un consejo para progresar. Cada jugada evaluada, de Brillante a Error grave.",
+  "cs.sc.analysis.sample": "«Tu partida cambió aquí: había que cerrar el tres abierto (círculo azul).»",
+  "cs.sc.puzzles.t": "279 problemas para entrenar",
+  "cs.sc.puzzles.d": "De «Gana en 1» a «Defiéndete»: situaciones cortas sacadas de partidas de la IA, todas verificadas.",
+  "cs.sc.hints.t": "Un entrenador que muestra los peligros",
+  "cs.sc.hints.d": "Contra la IA, el botón 👁 rodea las casillas donde ganas y donde amenaza el rival. Nunca en partidas clasificatorias.",
+  "cs.sc.stats.t": "Tu progreso en detalle",
+  "cs.sc.stats.d": "Tu éxito con negras y blancas, tu error más frecuente, tu progreso partida a partida. En línea, tu ficha de estilo es visible para tus rivales.",
+  "cs.sc.gold.t": "Tu nombre en oro",
+  "cs.sc.gold.d": "En la clasificación, para tus amigos y rivales. Un toque de prestigio, sin ninguna ventaja en el tablero.",
+  "pz.you.1": "Tú: negras",
+  "pz.you.2": "Tú: blancas",
+  "pz.opp.1": "Rival: negras",
+  "pz.opp.2": "Rival: blancas",
+  "pz.goal1.1": "Juegas con negras. Alinea cinco piedras en 1 jugada.",
+  "pz.goal1.2": "Juegas con blancas. Alinea cinco piedras en 1 jugada.",
+  "pz.goalN.1": "Juegas con negras. Gana en {n} jugadas: cada jugada debe amenazar con hacer cinco.",
+  "pz.goalN.2": "Juegas con blancas. Gana en {n} jugadas: cada jugada debe amenazar con hacer cinco.",
+  "pz.goalD.1": "Juegas con negras. Tu rival (blancas) prepara un ataque imparable: encuentra la jugada que lo rompe.",
+  "pz.goalD.2": "Juegas con blancas. Tu rival (negras) prepara un ataque imparable: encuentra la jugada que lo rompe.",
+  "label.statsOnline": "Estadísticas en línea contra jugadores",
+  "sto.games": "Partidas clasificatorias",
+  "sto.wins": "Victorias",
+  "sto.rate": "Porcentaje de victorias",
+  "sto.losses": "Derrotas",
+  "sto.draws": "Tablas",
+  "sto.points": "Puntos de clasificación",
+  "sto.none": "Regístrate en la pestaña En línea para enfrentarte a jugadores reales: tus estadísticas aparecerán aquí.",
+  "sto.note": "Tu presentación, visible para los demás jugadores, se basa solo en tus partidas en línea.",
+  "pres.basis": "Según sus partidas en línea.",
+  "stats.aiNote": "Victorias por color y errores: partidas contra la IA.",
+  "label.stats": "Estadísticas contra la IA",
+  "st.games": "Partidas jugadas",
+  "rank.kyu1": "1.er kyu"
 });
 </script>
 <script id="src-lang-pt">
@@ -6349,7 +6399,7 @@ I18N.add('pt', {
   'ch.allDone': 'Todos os desafios concluídos. Respeito, Mestre.', 'ch.noUndo': 'sem desfazer',
 'ch.go': 'Aceitar', 'ch.banner': 'Desafio · {name}: {desc}',
   'profile.heading': 'Perfil', 'label.name': "Seu nome", 'label.nextTitle': 'Próximo título', 'label.titles': 'Títulos',
-  'label.stats': 'Estatísticas', 'ach.count': 'Conquistas ({n}/{total})', 'label.settings': 'Configurações',
+  'label.stats': "Estatísticas contra a IA", 'ach.count': 'Conquistas ({n}/{total})', 'label.settings': 'Configurações',
   'opt.confirm': 'Tocar duas vezes para jogar', 'opt.confirmHint': 'Evita erros em telas pequenas',
   'opt.sound': 'Som', 'opt.vibrate': 'Vibração', 'opt.language': 'Idioma', 'lang.auto': 'Automático ({name})',
   'btn.reset': 'Reiniciar progresso', 'reset.title': 'Recomeçar do zero?',
@@ -6357,7 +6407,7 @@ I18N.add('pt', {
   'reset.ok': 'Apagar meu progresso', 'toast.reset': 'Progresso reiniciado',
   'profile.legend': "Você alcançou o título supremo: Lenda.", 'ladder.start': 'Título inicial',
   'ladder.need': '{wins} vitórias · vencer o nível {beat}', 'ladder.gm': '{gm} vitórias contra o Grão-Mestre',
-  'st.games': 'Partidas contra a IA', 'st.wins': 'Vitórias', 'st.rate': 'Taxa de vitórias', 'st.streak': 'Melhor sequência',
+  'st.games': "Partidas jogadas", 'st.wins': 'Vitórias', 'st.rate': 'Taxa de vitórias', 'st.streak': 'Melhor sequência',
   'st.losses': 'Derrotas', 'st.local': 'Partidas a 2', 'st.lvl': 'Nív. {n}',
   'nt.wins': '{a}/{b} vitórias contra a IA', 'nt.beat': 'Vencer a IA {name} (nível {n})',
   'nt.gm': '{a}/{b} vitórias contra o Grão-Mestre',
@@ -6386,7 +6436,6 @@ I18N.add('pt', {
   'v.ninuki.n': 'Ninuki-renju (capturas)', 'v.ninuki.d': "Cerque um par adversário (X O O X) para capturá-lo. 5 em linha ou 5 capturas vencem.",
   'lvl.1': 'Novato', 'lvl.2': 'Aprendiz', 'lvl.3': 'Amador', 'lvl.4': 'Tático',
   'lvl.5': 'Estrategista', 'lvl.6': 'Especialista', 'lvl.7': 'Mestre', 'lvl.8': 'Grão-Mestre',
-
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Tático', 'title.stratege': 'Estrategista',
   'title.expert': 'Especialista', 'title.maitre': 'Mestre', 'title.grandmaitre': 'Grão-Mestre', 'title.legende': 'Lenda',
   'ach.premiere.n': 'Primeiro sangue', 'ach.premiere.d': 'Vença uma partida contra a IA.',
@@ -6425,8 +6474,6 @@ I18N.add('pt', {
   'ch.c16.n': 'O Grão-Mestre', 'ch.c16.d': 'Vença o Grão-Mestre sem desfazer.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -6661,12 +6708,8 @@ I18N.add('pt', {
 
 
 
-
-
   "club.name": "Clube do Mestre",
   "club.discover": "Conheça o Clube do Mestre",
-
-
 
   "club.member": "Membro do Clube até {date}",
   "club.memberShort": "Membro · até {date}",
@@ -6686,7 +6729,6 @@ I18N.add('pt', {
   "club.welcomeText": "Bem-vindo ao Clube, até {date}: análise completa das suas partidas, todos os problemas, ajudas “Ameaças” ilimitadas, estatísticas avançadas, ficha de estilo e nome dourado.",
   "club.nothing": "Nenhuma assinatura encontrada nesta conta Google.",
   "club.restored": "Assinatura restaurada!",
-
   "pw.show": "Mostrar senha",
   "pw.short": "A senha deve ter pelo menos 8 caracteres.",
   "pw.long": "Senha longa demais (máximo 72).",
@@ -6742,15 +6784,11 @@ I18N.add('pt', {
 
 
 
-
-
   "intro.skip": "Pular",
   "intro.title": "Alinhe 5 pedras. Só isso.",
   "intro.sub": "Toque o ponto dourado para colocar a 5ª pedra.",
   "intro.done": "Muito bem! Cinco seguidas: você venceu.",
   "intro.go": "Jogar minha primeira partida",
-
-
 
 
 
@@ -6775,8 +6813,6 @@ I18N.add('pt', {
   "resume.info": "Contra {who} · {n} jogadas",
   "resume.saved": "Partida salva: toque em “Continuar” para retomar.",
   "btn.viewLine": "Ver a linha",
-
-
 
 
   "cs.yearly": "Anual — {price} / mês",
@@ -6811,10 +6847,7 @@ I18N.add('pt', {
   "start.random": "Aleatório",
   "start.drawMe": "Sorteio: você começa (pretas).",
   "start.drawAi": "Sorteio: a IA começa, você joga com as brancas.",
-
   "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente.",
-
-
 
 
 
@@ -6831,32 +6864,21 @@ I18N.add('pt', {
   "cs.club": "Clube",
   "cs.clubOnly": "Clube do Mestre",
   "cs.fair": "O jogo continua completo e grátis: todos os níveis, os Guardiões, o jogo online e os títulos. O Clube não dá nenhuma vantagem em partidas ranqueadas.",
-  "cs.perk.analysis": "Análise das suas partidas",
-  "cs.perk.analysis.d": "Cada lance avaliado de Brilhante a Erro grave, a curva de vantagem, as viradas, as combinações perdidas e a continuação da IA, num tabuleiro para rever.",
   "cs.perk.analysis.free": "resumo da última partida",
   "cs.perk.analysis.club": "análise completa de todas as suas partidas",
-  "cs.perk.puzzles": "Problemas",
-  "cs.perk.puzzles.d": "“Vença em 3”, “Defenda-se”: 279 problemas tirados de partidas da IA, todos verificados.",
   "cs.perk.puzzles.free": "1 por dia",
   "cs.perk.puzzles.club": "todos os problemas, do fácil ao muito difícil",
-  "cs.perk.hints": "Treinador “Ameaças”",
-  "cs.perk.hints.d": "Durante uma partida contra a IA, um botão 👁 mostra os perigos no tabuleiro. Nunca em partidas ranqueadas.",
   "cs.perk.hints.free": "3 por partida",
   "cs.perk.hints.club": "sem limite",
-  "cs.perk.stats": "Estatísticas avançadas e ficha de estilo",
-  "cs.perk.stats.d": "Seus resultados com as pretas e as brancas, seus erros mais frequentes, sua evolução. Online, os adversários veem sua ficha de estilo.",
   "cs.perk.stats.free": "estatísticas básicas",
   "cs.perk.stats.club": "todos os detalhes",
-  "cs.perk.gold": "Nome dourado ★ online",
-  "cs.perk.gold.d": "Um toque discreto de prestígio que não muda nada no tabuleiro.",
   "cs.perk.gold.free": "nome normal",
   "cs.perk.gold.club": "nome dourado ★",
   "btn.close": "Fechar",
   "pz.daily": "Problema do dia",
   "pz.title": "Problema nº {n}",
-  "pz.goal1": "{side} jogam e vencem em 1 jogada.",
-  "pz.goalN": "{side} jogam e vencem em {n} jogadas (cada jogada deve ameaçar fazer cinco).",
-  "pz.goalD": "{side} jogam: o adversário prepara um ataque imparável. Encontre a jogada que o quebra.",
+
+
   "pz.yourMove": "Sua vez: toque numa casa.",
   "pz.continue": "Boa! O adversário é obrigado a bloquear. Continue.",
   "pz.solved": "Parabéns, problema resolvido!",
@@ -6915,8 +6937,6 @@ I18N.add('pt', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dois",
-
-
 
   "stats.title": "Meu progresso",
   "stats.puzzles": "problemas resolvidos",
@@ -7046,8 +7066,6 @@ I18N.add('pt', {
   "an.cls.mistake": "Erro",
   "an.cls.blunder": "Erro grave",
 
-
-
   "an.more2": "Com o Clube do Mestre: cada lance avaliado (de Brilhante a Erro grave), a curva de vantagem, as viradas, as combinações perdidas e a continuação da IA.",
   "an.curveTitle": "Chance de vencer, lance a lance",
   "an.curveVal": "Após o lance {n} · Pretas {b}% · Brancas {w}%",
@@ -7158,8 +7176,45 @@ I18N.add('pt', {
   "an.tour.3": "Toque num momento-chave ou em ◀ ▶ para ver a partida em qualquer lance. Palavras com borda tracejada se explicam com um toque.",
   "an.tour.next": "Próximo",
   "an.tour.done": "Entendi",
-
-  "an.head.oppErr": "A virada: o lance {n} ({who}). Veja este erro abaixo para aprender a identificá-lo."
+  "an.head.oppErr": "A virada: o lance {n} ({who}). Veja este erro abaixo para aprender a identificá-lo.",
+  "cs.hero": "Entenda cada partida, corrija seus erros, evolua de verdade.",
+  "cs.example": "Exemplo",
+  "cs.plans": "Escolha seu plano",
+  "cs.sc.analysis.t": "Uma análise clara de cada partida",
+  "cs.sc.analysis.d": "O lance que mudou tudo, onde jogar e por quê, e uma dica para evoluir. Cada lance avaliado, de Brilhante a Erro grave.",
+  "cs.sc.analysis.sample": "“Sua partida virou aqui: era preciso fechar o três aberto (círculo azul).”",
+  "cs.sc.puzzles.t": "279 problemas para treinar",
+  "cs.sc.puzzles.d": "De “Vença em 1” a “Defenda-se”: situações curtas tiradas de partidas da IA, todas verificadas.",
+  "cs.sc.hints.t": "Um treinador que mostra os perigos",
+  "cs.sc.hints.d": "Contra a IA, o botão 👁 circula as casas onde você vence e onde o adversário ameaça. Nunca em partidas ranqueadas.",
+  "cs.sc.stats.t": "Seu progresso em detalhes",
+  "cs.sc.stats.d": "Seu desempenho com pretas e brancas, seu erro mais frequente, sua evolução partida a partida. Online, sua ficha de estilo fica visível para os adversários.",
+  "cs.sc.gold.t": "Seu nome em ouro",
+  "cs.sc.gold.d": "No ranking, para seus amigos e adversários. Um toque de prestígio, sem nenhuma vantagem no tabuleiro.",
+  "pz.you.1": "Você: pretas",
+  "pz.you.2": "Você: brancas",
+  "pz.opp.1": "Adversário: pretas",
+  "pz.opp.2": "Adversário: brancas",
+  "pz.goal1.1": "Você joga com as pretas. Alinhe cinco pedras em 1 lance.",
+  "pz.goal1.2": "Você joga com as brancas. Alinhe cinco pedras em 1 lance.",
+  "pz.goalN.1": "Você joga com as pretas. Vença em {n} lances: cada lance deve ameaçar fazer cinco.",
+  "pz.goalN.2": "Você joga com as brancas. Vença em {n} lances: cada lance deve ameaçar fazer cinco.",
+  "pz.goalD.1": "Você joga com as pretas. Seu adversário (brancas) prepara um ataque imparável: encontre o lance que o quebra.",
+  "pz.goalD.2": "Você joga com as brancas. Seu adversário (pretas) prepara um ataque imparável: encontre o lance que o quebra.",
+  "label.statsOnline": "Estatísticas online contra jogadores",
+  "sto.games": "Partidas ranqueadas",
+  "sto.wins": "Vitórias",
+  "sto.rate": "Taxa de vitória",
+  "sto.losses": "Derrotas",
+  "sto.draws": "Empates",
+  "sto.points": "Pontos de classificação",
+  "sto.none": "Cadastre-se na aba Online para enfrentar jogadores reais: suas estatísticas aparecerão aqui.",
+  "sto.note": "Sua apresentação, visível para os outros jogadores, se baseia apenas nas suas partidas online.",
+  "pres.basis": "Com base nas partidas online.",
+  "stats.aiNote": "Vitórias por cor e erros: partidas contra a IA.",
+  "label.stats": "Estatísticas contra a IA",
+  "st.games": "Partidas jogadas",
+  "rank.kyu1": "1º kyu"
 });
 </script>
 <script id="src-lang-de">
@@ -7175,7 +7230,7 @@ I18N.add('de', {
   'ch.allDone': 'Alle Herausforderungen geschafft. Respekt, Meister.', 'ch.noUndo': 'ohne Rücknahme',
 'ch.go': 'Annehmen', 'ch.banner': 'Herausforderung · {name}: {desc}',
   'profile.heading': 'Profil', 'label.name': "Dein Name", 'label.nextTitle': 'Nächster Titel', 'label.titles': 'Titel',
-  'label.stats': 'Statistik', 'ach.count': 'Erfolge ({n}/{total})', 'label.settings': 'Einstellungen',
+  'label.stats': "Statistik gegen die KI", 'ach.count': 'Erfolge ({n}/{total})', 'label.settings': 'Einstellungen',
   'opt.confirm': 'Zum Setzen zweimal tippen', 'opt.confirmHint': 'Verhindert Fehler auf kleinen Bildschirmen',
   'opt.sound': 'Ton', 'opt.vibrate': 'Vibration', 'opt.language': 'Sprache', 'lang.auto': 'Automatisch ({name})',
   'btn.reset': 'Fortschritt zurücksetzen', 'reset.title': 'Alles neu beginnen?',
@@ -7183,7 +7238,7 @@ I18N.add('de', {
   'reset.ok': 'Fortschritt löschen', 'toast.reset': 'Fortschritt zurückgesetzt',
   'profile.legend': "Du hast den höchsten Titel erreicht: Legende.", 'ladder.start': 'Starttitel',
   'ladder.need': '{wins} Siege · Stufe {beat} besiegen', 'ladder.gm': '{gm} Siege gegen den Großmeister',
-  'st.games': 'Partien gegen die KI', 'st.wins': 'Siege', 'st.rate': 'Siegquote', 'st.streak': 'Beste Serie',
+  'st.games': "Gespielte Partien", 'st.wins': 'Siege', 'st.rate': 'Siegquote', 'st.streak': 'Beste Serie',
   'st.losses': 'Niederlagen', 'st.local': 'Partien zu zweit', 'st.lvl': 'St. {n}',
   'nt.wins': '{a}/{b} Siege gegen die KI', 'nt.beat': 'Die KI {name} besiegen (Stufe {n})',
   'nt.gm': '{a}/{b} Siege gegen den Großmeister',
@@ -7212,7 +7267,6 @@ I18N.add('de', {
   'v.ninuki.n': 'Ninuki-Renju (Schlagen)', 'v.ninuki.d': "Umschließe ein gegnerisches Paar (X O O X), um es zu schlagen. 5 in einer Reihe oder 5 Schläge gewinnen.",
   'lvl.1': 'Neuling', 'lvl.2': 'Lehrling', 'lvl.3': 'Amateur', 'lvl.4': 'Taktiker',
   'lvl.5': 'Stratege', 'lvl.6': 'Experte', 'lvl.7': 'Meister', 'lvl.8': 'Großmeister',
-
   'title.apprenti': 'Lehrling', 'title.initie': 'Eingeweihter', 'title.tacticien': 'Taktiker', 'title.stratege': 'Stratege',
   'title.expert': 'Experte', 'title.maitre': 'Meister', 'title.grandmaitre': 'Großmeister', 'title.legende': 'Legende',
   'ach.premiere.n': 'Erster Sieg', 'ach.premiere.d': 'Gewinne eine Partie gegen die KI.',
@@ -7251,8 +7305,6 @@ I18N.add('de', {
   'ch.c16.n': 'Der Großmeister', 'ch.c16.d': 'Besiege den Großmeister ohne Rücknahme.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -7487,12 +7539,8 @@ I18N.add('de', {
 
 
 
-
-
   "club.name": "Meisterclub",
   "club.discover": "Den Meisterclub entdecken",
-
-
 
   "club.member": "Clubmitglied bis {date}",
   "club.memberShort": "Mitglied · bis {date}",
@@ -7512,7 +7560,6 @@ I18N.add('de', {
   "club.welcomeText": "Willkommen im Club, bis {date}: vollständige Analyse deiner Partien, alle Aufgaben, unbegrenzte „Gefahren“-Hilfen, erweiterte Statistiken, Stilkarte und goldener Name.",
   "club.nothing": "Kein Abo in diesem Google-Konto gefunden.",
   "club.restored": "Abo wiederhergestellt!",
-
   "pw.show": "Passwort anzeigen",
   "pw.short": "Das Passwort muss mindestens 8 Zeichen haben.",
   "pw.long": "Passwort zu lang (max. 72 Zeichen).",
@@ -7568,15 +7615,11 @@ I18N.add('de', {
 
 
 
-
-
   "intro.skip": "Überspringen",
   "intro.title": "Bilde eine Reihe aus 5 Steinen. Das ist alles.",
   "intro.sub": "Tippe auf das goldene Feld, um den 5. Stein zu setzen.",
   "intro.done": "Super! Fünf in einer Reihe: gewonnen.",
   "intro.go": "Mein erstes Spiel",
-
-
 
 
 
@@ -7601,8 +7644,6 @@ I18N.add('de', {
   "resume.info": "Gegen {who} · {n} Züge",
   "resume.saved": "Spiel gespeichert: tippe auf „Fortsetzen“.",
   "btn.viewLine": "Reihe ansehen",
-
-
 
 
   "cs.yearly": "Jährlich — {price} / Monat",
@@ -7637,10 +7678,7 @@ I18N.add('de', {
   "start.random": "Zufällig",
   "start.drawMe": "Losentscheid: du beginnst (Schwarz).",
   "start.drawAi": "Losentscheid: Die KI beginnt, du spielst Weiß.",
-
   "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt.",
-
-
 
 
 
@@ -7657,32 +7695,21 @@ I18N.add('de', {
   "cs.club": "Club",
   "cs.clubOnly": "Meisterclub",
   "cs.fair": "Das Spiel bleibt vollständig und kostenlos: alle Stufen, die Wächter, Online-Spiel und Titel. Der Club bringt keinen Vorteil in Ranglistenpartien.",
-  "cs.perk.analysis": "Analyse deiner Partien",
-  "cs.perk.analysis.d": "Jeder Zug bewertet von Brillant bis Patzer, Vorteilskurve, Wendepunkte, verpasste Kombinationen und die Fortsetzung der KI – auf einem Brett zum Nachspielen.",
   "cs.perk.analysis.free": "Zusammenfassung der letzten Partie",
   "cs.perk.analysis.club": "vollständige Analyse aller Partien",
-  "cs.perk.puzzles": "Aufgaben",
-  "cs.perk.puzzles.d": "„Gewinne in 3“, „Verteidige dich“: 279 Aufgaben aus KI-Partien, jede einzelne geprüft.",
   "cs.perk.puzzles.free": "1 pro Tag",
   "cs.perk.puzzles.club": "alle Aufgaben, von leicht bis sehr schwer",
-  "cs.perk.hints": "Trainer „Gefahren“",
-  "cs.perk.hints.d": "In Partien gegen die KI zeigt ein 👁-Knopf die Gefahren auf dem Brett. Nie in Ranglistenpartien.",
   "cs.perk.hints.free": "3 pro Partie",
   "cs.perk.hints.club": "unbegrenzt",
-  "cs.perk.stats": "Erweiterte Statistiken und Stilkarte",
-  "cs.perk.stats.d": "Deine Erfolge mit Schwarz und Weiß, deine häufigsten Fehler, dein Fortschritt. Online sehen Gegner deine Stilkarte.",
   "cs.perk.stats.free": "Basisstatistiken",
   "cs.perk.stats.club": "alle Details",
-  "cs.perk.gold": "Goldener Name ★ online",
-  "cs.perk.gold.d": "Ein dezenter Hauch von Prestige, der am Brett nichts ändert.",
   "cs.perk.gold.free": "normaler Name",
   "cs.perk.gold.club": "goldener Name ★",
   "btn.close": "Schließen",
   "pz.daily": "Tagesaufgabe",
   "pz.title": "Aufgabe Nr. {n}",
-  "pz.goal1": "{side} am Zug gewinnt in 1 Zug.",
-  "pz.goalN": "{side} am Zug gewinnt in {n} Zügen (jeder Zug muss eine Fünf drohen).",
-  "pz.goalD": "{side} am Zug: Der Gegner bereitet einen unaufhaltsamen Angriff vor. Finde den Zug, der ihn bricht.",
+
+
   "pz.yourMove": "Du bist dran: Tippe auf einen Punkt.",
   "pz.continue": "Gut gesehen! Der Gegner muss blocken. Weiter so.",
   "pz.solved": "Bravo, Aufgabe gelöst!",
@@ -7741,8 +7768,6 @@ I18N.add('de', {
   "an.r.loss": "Niederlage",
   "an.r.draw": "Remis",
   "an.r.local": "Partie zu zweit",
-
-
 
   "stats.title": "Mein Fortschritt",
   "stats.puzzles": "gelöste Aufgaben",
@@ -7872,8 +7897,6 @@ I18N.add('de', {
   "an.cls.mistake": "Fehler",
   "an.cls.blunder": "Patzer",
 
-
-
   "an.more2": "Mit dem Meisterclub: jeder Zug bewertet (von Brillant bis Patzer), die Vorteilskurve, Wendepunkte, verpasste Kombinationen und die Fortsetzung der KI.",
   "an.curveTitle": "Gewinnchance, Zug für Zug",
   "an.curveVal": "Nach Zug {n} · Schwarz {b} % · Weiß {w} %",
@@ -7984,8 +8007,45 @@ I18N.add('de', {
   "an.tour.3": "Tippe auf einen entscheidenden Moment oder ◀ ▶, um jeden Zug anzusehen. Wörter mit gestricheltem Rand erklären sich per Tippen.",
   "an.tour.next": "Weiter",
   "an.tour.done": "Verstanden",
-
-  "an.head.oppErr": "Der Wendepunkt: Zug {n} ({who}). Sieh dir diesen Fehler unten an, um ihn zu erkennen."
+  "an.head.oppErr": "Der Wendepunkt: Zug {n} ({who}). Sieh dir diesen Fehler unten an, um ihn zu erkennen.",
+  "cs.hero": "Versteh jede Partie, korrigiere deine Fehler, werde wirklich besser.",
+  "cs.example": "Beispiel",
+  "cs.plans": "Wähle dein Abo",
+  "cs.sc.analysis.t": "Eine klare Analyse jeder Partie",
+  "cs.sc.analysis.d": "Der Zug, der alles kippte, wo man spielen sollte und warum, dazu ein Tipp. Jeder Zug bewertet, von Brillant bis Patzer.",
+  "cs.sc.analysis.sample": "„Hier kippte deine Partie: Die offene Drei musste geschlossen werden (blauer Kreis).“",
+  "cs.sc.puzzles.t": "279 Aufgaben zum Üben",
+  "cs.sc.puzzles.d": "Von „Gewinne in 1“ bis „Verteidige dich“: kurze Stellungen aus KI-Partien, alle geprüft.",
+  "cs.sc.hints.t": "Ein Trainer, der die Gefahren zeigt",
+  "cs.sc.hints.d": "Gegen die KI kreist der 👁-Knopf die Felder ein, auf denen du gewinnst und auf denen der Gegner droht. Nie in Ranglistenpartien.",
+  "cs.sc.stats.t": "Dein Fortschritt im Detail",
+  "cs.sc.stats.d": "Deine Quote mit Schwarz und Weiß, dein häufigster Fehler, dein Fortschritt Partie für Partie. Online sehen Gegner deine Stilkarte.",
+  "cs.sc.gold.t": "Dein Name in Gold",
+  "cs.sc.gold.d": "In der Rangliste, bei Freunden und Gegnern. Ein Hauch Prestige, ohne jeden Vorteil auf dem Brett.",
+  "pz.you.1": "Du: Schwarz",
+  "pz.you.2": "Du: Weiß",
+  "pz.opp.1": "Gegner: Schwarz",
+  "pz.opp.2": "Gegner: Weiß",
+  "pz.goal1.1": "Du spielst Schwarz. Bilde in 1 Zug eine Fünferreihe.",
+  "pz.goal1.2": "Du spielst Weiß. Bilde in 1 Zug eine Fünferreihe.",
+  "pz.goalN.1": "Du spielst Schwarz. Gewinne in {n} Zügen: Jeder Zug muss mit einer Fünferreihe drohen.",
+  "pz.goalN.2": "Du spielst Weiß. Gewinne in {n} Zügen: Jeder Zug muss mit einer Fünferreihe drohen.",
+  "pz.goalD.1": "Du spielst Schwarz. Dein Gegner (Weiß) bereitet einen unaufhaltsamen Angriff vor: Finde den Zug, der ihn bricht.",
+  "pz.goalD.2": "Du spielst Weiß. Dein Gegner (Schwarz) bereitet einen unaufhaltsamen Angriff vor: Finde den Zug, der ihn bricht.",
+  "label.statsOnline": "Online-Statistik gegen Spieler",
+  "sto.games": "Ranglistenpartien",
+  "sto.wins": "Siege",
+  "sto.rate": "Siegquote",
+  "sto.losses": "Niederlagen",
+  "sto.draws": "Remis",
+  "sto.points": "Wertungspunkte",
+  "sto.none": "Melde dich im Tab Online an, um gegen echte Spieler anzutreten: Deine Statistik erscheint dann hier.",
+  "sto.note": "Deine Vorstellung, die andere Spieler sehen, beruht nur auf deinen Online-Partien.",
+  "pres.basis": "Nach den Online-Partien.",
+  "stats.aiNote": "Siege pro Farbe und Fehler: Partien gegen die KI.",
+  "label.stats": "Statistik gegen die KI",
+  "st.games": "Gespielte Partien",
+  "rank.kyu1": "1. Kyu"
 });
 </script>
 <script id="src-lang-ja">
@@ -8001,7 +8061,7 @@ I18N.add('ja', {
   'ch.allDone': 'すべてのチャレンジを達成しました。お見事、名人。', 'ch.noUndo': '待ったなし',
 'ch.go': '挑戦', 'ch.banner': 'チャレンジ・{name}：{desc}',
   'profile.heading': 'プロフィール', 'label.name': "名前", 'label.nextTitle': '次の称号', 'label.titles': '称号',
-  'label.stats': '戦績', 'ach.count': '実績（{n}/{total}）', 'label.settings': '設定',
+  'label.stats': "AI戦の成績", 'ach.count': '実績（{n}/{total}）', 'label.settings': '設定',
   'opt.confirm': '2 回タップで石を置く', 'opt.confirmHint': '小さな画面での誤操作を防ぎます',
   'opt.sound': 'サウンド', 'opt.vibrate': '振動', 'opt.language': '言語', 'lang.auto': '自動（{name}）',
   'btn.reset': '進行状況をリセット', 'reset.title': '最初からやり直しますか？',
@@ -8009,7 +8069,7 @@ I18N.add('ja', {
   'reset.ok': '進行状況を消去', 'toast.reset': '進行状況をリセットしました',
   'profile.legend': "最高位の称号「伝説」に到達しました。", 'ladder.start': '最初の称号',
   'ladder.need': '{wins} 勝・レベル {beat} に勝利', 'ladder.gm': '大名人に {gm} 勝',
-  'st.games': 'AI との対局', 'st.wins': '勝ち', 'st.rate': '勝率', 'st.streak': '最多連勝',
+  'st.games': "対局数", 'st.wins': '勝ち', 'st.rate': '勝率', 'st.streak': '最多連勝',
   'st.losses': '負け', 'st.local': '2 人対戦', 'st.lvl': 'Lv.{n}',
   'nt.wins': 'AI に {a}/{b} 勝', 'nt.beat': 'AI「{name}」（レベル {n}）に勝つ',
   'nt.gm': '大名人に {a}/{b} 勝',
@@ -8038,7 +8098,6 @@ I18N.add('ja', {
   'v.ninuki.n': '二抜き連珠（取り石）', 'v.ninuki.d': "相手の 2 個を挟む（X O O X）と取れます。五連または 5 回の取りで勝ち。",
   'lvl.1': '入門', 'lvl.2': '見習い', 'lvl.3': '初段', 'lvl.4': '戦術家',
   'lvl.5': '戦略家', 'lvl.6': '達人', 'lvl.7': '名人', 'lvl.8': '大名人',
-
   'title.apprenti': '見習い', 'title.initie': '門下生', 'title.tacticien': '戦術家', 'title.stratege': '戦略家',
   'title.expert': '達人', 'title.maitre': '名人', 'title.grandmaitre': '大名人', 'title.legende': '伝説',
   'ach.premiere.n': '初勝利', 'ach.premiere.d': 'AI に 1 勝する。',
@@ -8077,8 +8136,6 @@ I18N.add('ja', {
   'ch.c16.n': '大名人', 'ch.c16.d': '待ったせずに大名人に勝つ。',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -8313,12 +8370,8 @@ I18N.add('ja', {
 
 
 
-
-
   "club.name": "マスタークラブ",
   "club.discover": "マスタークラブを見る",
-
-
 
   "club.member": "{date}まで会員",
   "club.memberShort": "会員・{date}まで",
@@ -8338,7 +8391,6 @@ I18N.add('ja', {
   "club.welcomeText": "クラブへようこそ（{date}まで）：対局の完全分析、全問題、「脅威」ヒント無制限、詳細統計、スタイルカード、金色の名前。",
   "club.nothing": "このGoogleアカウントに購読はありません。",
   "club.restored": "購読を復元しました！",
-
   "pw.show": "パスワードを表示",
   "pw.short": "パスワードは8文字以上にしてください。",
   "pw.long": "パスワードが長すぎます（最大72文字）。",
@@ -8394,15 +8446,11 @@ I18N.add('ja', {
 
 
 
-
-
   "intro.skip": "スキップ",
   "intro.title": "石を5つ並べる。それだけ。",
   "intro.sub": "金色の点をタップして5つ目の石を置こう。",
   "intro.done": "お見事！5つ並んで勝ちです。",
   "intro.go": "最初の対局を始める",
-
-
 
 
 
@@ -8427,8 +8475,6 @@ I18N.add('ja', {
   "resume.info": "{who} 戦・{n}手",
   "resume.saved": "対局を保存しました。「続ける」で再開できます。",
   "btn.viewLine": "並びを見る",
-
-
 
 
   "cs.yearly": "年間 — 月あたり{price}",
@@ -8463,10 +8509,7 @@ I18N.add('ja', {
   "start.random": "ランダム",
   "start.drawMe": "抽選：あなたが先手（黒）です。",
   "start.drawAi": "抽選：AIが先手、あなたは白です。",
-
   "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。",
-
-
 
 
 
@@ -8483,32 +8526,21 @@ I18N.add('ja', {
   "cs.club": "クラブ",
   "cs.clubOnly": "マスタークラブ",
   "cs.fair": "全レベル、ガーディアン、オンライン対戦、称号はすべて無料のまま。クラブはランク戦で有利になりません。",
-  "cs.perk.analysis": "対局の分析",
-  "cs.perk.analysis.d": "全ての手を妙手〜大悪手で評価。形勢グラフ、勝負の分かれ目、見逃した連続攻撃、AIの続きを再生できる盤で。",
   "cs.perk.analysis.free": "直前の対局の要約",
   "cs.perk.analysis.club": "すべての対局を完全分析",
-  "cs.perk.puzzles": "問題",
-  "cs.perk.puzzles.d": "「3手で勝て」「守り切れ」：AIの対局から作った279問、すべて検証済み。",
   "cs.perk.puzzles.free": "1日1問",
   "cs.perk.puzzles.club": "やさしい問題から超難問まですべて",
-  "cs.perk.hints": "「脅威」トレーナー",
-  "cs.perk.hints.d": "AI戦の最中、👁ボタンで盤上の危険を表示。ランク戦では使えません。",
   "cs.perk.hints.free": "1局3回",
   "cs.perk.hints.club": "無制限",
-  "cs.perk.stats": "詳細な統計とスタイルカード",
-  "cs.perk.stats.d": "黒番・白番の勝率、よくあるミス、上達の推移。オンラインでは相手にスタイルカードが表示されます。",
   "cs.perk.stats.free": "基本統計",
   "cs.perk.stats.club": "すべての詳細",
-  "cs.perk.gold": "オンラインで金色の名前★",
-  "cs.perk.gold.d": "盤面には影響しない、さりげない名誉のしるし。",
   "cs.perk.gold.free": "通常の名前",
   "cs.perk.gold.club": "金色の名前★",
   "btn.close": "閉じる",
   "pz.daily": "今日の問題",
   "pz.title": "問題 No.{n}",
-  "pz.goal1": "{side}番：1手で勝ち。",
-  "pz.goalN": "{side}番：{n}手で勝ち（毎手、五連の脅威を作ること）。",
-  "pz.goalD": "{side}番：相手が必勝の攻めを準備中。それを崩す一手を見つけよう。",
+
+
   "pz.yourMove": "あなたの番：交点をタップ。",
   "pz.continue": "いい手！相手は受けるしかない。続けよう。",
   "pz.solved": "お見事、正解！",
@@ -8567,8 +8599,6 @@ I18N.add('ja', {
   "an.r.loss": "負け",
   "an.r.draw": "引き分け",
   "an.r.local": "二人対局",
-
-
 
   "stats.title": "上達の記録",
   "stats.puzzles": "解いた問題",
@@ -8698,8 +8728,6 @@ I18N.add('ja', {
   "an.cls.mistake": "悪手",
   "an.cls.blunder": "大悪手",
 
-
-
   "an.more2": "マスタークラブなら：全ての手を評価（妙手〜大悪手）、形勢グラフ、勝負の分かれ目、見逃した連続攻撃、AIの続きの手。",
   "an.curveTitle": "勝率の推移",
   "an.curveVal": "{n}手目の後 · 黒 {b}% · 白 {w}%",
@@ -8810,8 +8838,45 @@ I18N.add('ja', {
   "an.tour.3": "重要な場面や ◀ ▶ をタップすると、どの手でも見返せる。点線で囲まれた言葉はタップで説明が出る。",
   "an.tour.next": "次へ",
   "an.tour.done": "わかった",
-
-  "an.head.oppErr": "勝負の分かれ目：{n}手目（{who}）。下でこのミスを確認して、見抜けるようになろう。"
+  "an.head.oppErr": "勝負の分かれ目：{n}手目（{who}）。下でこのミスを確認して、見抜けるようになろう。",
+  "cs.hero": "一局一局を理解し、ミスを直し、本当に上達しよう。",
+  "cs.example": "例",
+  "cs.plans": "プランを選ぶ",
+  "cs.sc.analysis.t": "全ての対局をわかりやすく分析",
+  "cs.sc.analysis.d": "形勢を変えた一手、どこに打つべきだったか、その理由、上達のコツ。全ての手を妙手〜大悪手で評価。",
+  "cs.sc.analysis.sample": "「ここで形勢が変わった：活三を止めるべきだった（青い丸）。」",
+  "cs.sc.puzzles.t": "練習用の279問",
+  "cs.sc.puzzles.d": "「1手で勝て」から「守り切れ」まで。AIの対局から作った短い局面、すべて検証済み。",
+  "cs.sc.hints.t": "危険を教えてくれるトレーナー",
+  "cs.sc.hints.d": "AI戦では👁ボタンが、勝てるマスと相手が狙うマスを囲む。ランク戦では使えない。",
+  "cs.sc.stats.t": "上達の記録を詳しく",
+  "cs.sc.stats.d": "黒番・白番の勝率、最も多いミス、対局ごとの成長。オンラインでは棋風カードが相手に表示される。",
+  "cs.sc.gold.t": "名前がゴールドに",
+  "cs.sc.gold.d": "ランキングやフレンド、対戦相手の画面で。盤上の有利は一切なし、ちょっとした名誉。",
+  "pz.you.1": "あなた：黒",
+  "pz.you.2": "あなた：白",
+  "pz.opp.1": "相手：黒",
+  "pz.opp.2": "相手：白",
+  "pz.goal1.1": "あなたは黒。1手で五連を作ろう。",
+  "pz.goal1.2": "あなたは白。1手で五連を作ろう。",
+  "pz.goalN.1": "あなたは黒。{n}手で勝とう。どの手も五連をねらうこと。",
+  "pz.goalN.2": "あなたは白。{n}手で勝とう。どの手も五連をねらうこと。",
+  "pz.goalD.1": "あなたは黒。相手（白）が止められない攻めを準備中。それを崩す一手を見つけよう。",
+  "pz.goalD.2": "あなたは白。相手（黒）が止められない攻めを準備中。それを崩す一手を見つけよう。",
+  "label.statsOnline": "オンライン対人戦の成績",
+  "sto.games": "ランク戦の対局数",
+  "sto.wins": "勝ち",
+  "sto.rate": "勝率",
+  "sto.losses": "負け",
+  "sto.draws": "引き分け",
+  "sto.points": "レーティング",
+  "sto.none": "オンラインタブで登録すると本物のプレイヤーと対戦でき、成績がここに表示されます。",
+  "sto.note": "ほかのプレイヤーに見える紹介文は、オンライン対局だけをもとに作られます。",
+  "pres.basis": "オンライン対局にもとづく紹介。",
+  "stats.aiNote": "色別の勝率とミス：AI戦のみ。",
+  "label.stats": "AI戦の成績",
+  "st.games": "対局数",
+  "rank.kyu1": "1級"
 });
 </script>
 <script id="src-lang-zh">
@@ -8827,7 +8892,7 @@ I18N.add('zh', {
   'ch.allDone': '所有挑战均已完成。佩服，大师。', 'ch.noUndo': '不可悔棋',
 'ch.go': '挑战', 'ch.banner': '挑战 · {name}：{desc}',
   'profile.heading': '个人', 'label.name': "你的名字", 'label.nextTitle': '下一个称号', 'label.titles': '称号',
-  'label.stats': '战绩', 'ach.count': '成就（{n}/{total}）', 'label.settings': '设置',
+  'label.stats': "对战AI统计", 'ach.count': '成就（{n}/{total}）', 'label.settings': '设置',
   'opt.confirm': '点两次落子', 'opt.confirmHint': '防止在小屏幕上误触',
   'opt.sound': '声音', 'opt.vibrate': '振动', 'opt.language': '语言', 'lang.auto': '自动（{name}）',
   'btn.reset': '重置进度', 'reset.title': '全部重新开始？',
@@ -8835,7 +8900,7 @@ I18N.add('zh', {
   'reset.ok': '清除我的进度', 'toast.reset': '进度已重置',
   'profile.legend': "你已获得最高称号：传奇。", 'ladder.start': '初始称号',
   'ladder.need': '{wins} 胜 · 战胜等级 {beat}', 'ladder.gm': '战胜宗师 {gm} 次',
-  'st.games': '对战 AI', 'st.wins': '胜', 'st.rate': '胜率', 'st.streak': '最高连胜',
+  'st.games': "对局数", 'st.wins': '胜', 'st.rate': '胜率', 'st.streak': '最高连胜',
   'st.losses': '负', 'st.local': '双人对局', 'st.lvl': '等级 {n}',
   'nt.wins': '战胜 AI {a}/{b} 次', 'nt.beat': '战胜 AI「{name}」（等级 {n}）',
   'nt.gm': '战胜宗师 {a}/{b} 次',
@@ -8864,7 +8929,6 @@ I18N.add('zh', {
   'v.ninuki.n': '吃子连珠', 'v.ninuki.d': "夹住对方两子（X O O X）即可提掉。连成五子或提子 5 次获胜。",
   'lvl.1': '新手', 'lvl.2': '学徒', 'lvl.3': '业余', 'lvl.4': '战术家',
   'lvl.5': '战略家', 'lvl.6': '高手', 'lvl.7': '大师', 'lvl.8': '宗师',
-
   'title.apprenti': '学徒', 'title.initie': '入门', 'title.tacticien': '战术家', 'title.stratege': '战略家',
   'title.expert': '高手', 'title.maitre': '大师', 'title.grandmaitre': '宗师', 'title.legende': '传奇',
   'ach.premiere.n': '首胜', 'ach.premiere.d': '战胜 AI 一局。',
@@ -8903,8 +8967,6 @@ I18N.add('zh', {
   'ch.c16.n': '宗师', 'ch.c16.d': '不悔棋战胜宗师。',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -9139,12 +9201,8 @@ I18N.add('zh', {
 
 
 
-
-
   "club.name": "大师俱乐部",
   "club.discover": "了解大师俱乐部",
-
-
 
   "club.member": "会员有效期至{date}",
   "club.memberShort": "会员 · 至{date}",
@@ -9164,7 +9222,6 @@ I18N.add('zh', {
   "club.welcomeText": "欢迎加入俱乐部（至{date}）：完整对局分析、全部题目、无限“威胁”提示、高级统计、风格卡和金色昵称。",
   "club.nothing": "此Google账号下没有订阅。",
   "club.restored": "订阅已恢复！",
-
   "pw.show": "显示密码",
   "pw.short": "密码至少需要8个字符。",
   "pw.long": "密码过长（最多72个字符）。",
@@ -9220,15 +9277,11 @@ I18N.add('zh', {
 
 
 
-
-
   "intro.skip": "跳过",
   "intro.title": "连成5子，就这么简单。",
   "intro.sub": "点击金色位置，放下第5颗棋子。",
   "intro.done": "太棒了！五子连珠，你赢了。",
   "intro.go": "开始第一局",
-
-
 
 
 
@@ -9253,8 +9306,6 @@ I18N.add('zh', {
   "resume.info": "对手 {who} · {n}手",
   "resume.saved": "对局已保存：点击“继续”即可恢复。",
   "btn.viewLine": "查看连线",
-
-
 
 
   "cs.yearly": "年度 — 每月{price}",
@@ -9289,10 +9340,7 @@ I18N.add('zh', {
   "start.random": "随机",
   "start.drawMe": "随机结果：你先下（黑棋）。",
   "start.drawAi": "随机结果：AI先下，你执白棋。",
-
   "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。",
-
-
 
 
 
@@ -9309,32 +9357,21 @@ I18N.add('zh', {
   "cs.club": "俱乐部",
   "cs.clubOnly": "大师俱乐部",
   "cs.fair": "游戏依然完整免费：所有难度、守护者、在线对战和称号。俱乐部不会在排位赛中带来任何优势。",
-  "cs.perk.analysis": "对局分析",
-  "cs.perk.analysis.d": "每一步从妙手到败着评分，优势曲线、转折点、错过的组合以及AI后续，可在棋盘上复盘。",
   "cs.perk.analysis.free": "上一局摘要",
   "cs.perk.analysis.club": "所有对局的完整分析",
-  "cs.perk.puzzles": "练习题",
-  "cs.perk.puzzles.d": "“三步获胜”“防守”：279道题目取自AI对局，每道都经过验证。",
   "cs.perk.puzzles.free": "每天1题",
   "cs.perk.puzzles.club": "全部题目，由易到难",
-  "cs.perk.hints": "“威胁”教练",
-  "cs.perk.hints.d": "与AI对局时，👁按钮显示棋盘上的危险。排位赛中不可用。",
   "cs.perk.hints.free": "每局3次",
   "cs.perk.hints.club": "无限制",
-  "cs.perk.stats": "高级统计和风格卡",
-  "cs.perk.stats.d": "执黑与执白的战绩、最常见的失误、你的进步。在线时对手能看到你的风格卡。",
   "cs.perk.stats.free": "基础统计",
   "cs.perk.stats.club": "全部细节",
-  "cs.perk.gold": "在线金色昵称★",
-  "cs.perk.gold.d": "低调的荣誉标志，不影响棋盘。",
   "cs.perk.gold.free": "普通昵称",
   "cs.perk.gold.club": "金色昵称★",
   "btn.close": "关闭",
   "pz.daily": "每日一题",
   "pz.title": "第{n}题",
-  "pz.goal1": "{side}先走，1步获胜。",
-  "pz.goalN": "{side}先走，{n}步获胜（每步都要威胁连五）。",
-  "pz.goalD": "{side}先走：对手正在准备必胜攻势，找出破解的一步。",
+
+
   "pz.yourMove": "轮到你：点击一个交叉点。",
   "pz.continue": "好棋！对手只能防守，继续。",
   "pz.solved": "太棒了，解题成功！",
@@ -9393,8 +9430,6 @@ I18N.add('zh', {
   "an.r.loss": "负",
   "an.r.draw": "平",
   "an.r.local": "双人对局",
-
-
 
   "stats.title": "我的进步",
   "stats.puzzles": "已解题目",
@@ -9524,8 +9559,6 @@ I18N.add('zh', {
   "an.cls.mistake": "失误",
   "an.cls.blunder": "败着",
 
-
-
   "an.more2": "大师俱乐部：每一步评分（妙手到败着）、优势曲线、转折点、错过的组合以及AI的后续走法。",
   "an.curveTitle": "每一步的胜率",
   "an.curveVal": "第{n}手后 · 黑 {b}% · 白 {w}%",
@@ -9636,8 +9669,45 @@ I18N.add('zh', {
   "an.tour.3": "点击关键时刻或 ◀ ▶ 可查看任意一步。带虚线框的词点一下就有解释。",
   "an.tour.next": "下一步",
   "an.tour.done": "明白了",
-
-  "an.head.oppErr": "转折点：第{n}手（{who}）。看看下面这个失误，学会发现它。"
+  "an.head.oppErr": "转折点：第{n}手（{who}）。看看下面这个失误，学会发现它。",
+  "cs.hero": "读懂每一局，改正失误，真正进步。",
+  "cs.example": "示例",
+  "cs.plans": "选择你的方案",
+  "cs.sc.analysis.t": "每局都有清晰的分析",
+  "cs.sc.analysis.d": "扭转局势的一步、应下在哪里及原因，外加进步建议。每一步从妙手到败着评分。",
+  "cs.sc.analysis.sample": "“棋局在这里转折：应该封住活三（蓝圈）。”",
+  "cs.sc.puzzles.t": "279道练习题",
+  "cs.sc.puzzles.d": "从“一步获胜”到“防守”：取自AI对局的短局面，全部经过验证。",
+  "cs.sc.hints.t": "为你指出危险的教练",
+  "cs.sc.hints.d": "对战AI时，👁按钮会圈出你能获胜和对手威胁的位置。排位赛中不可用。",
+  "cs.sc.stats.t": "详细的进步数据",
+  "cs.sc.stats.d": "执黑和执白的胜率、最常见的失误、每局的进步。在线时对手可看到你的风格卡。",
+  "cs.sc.gold.t": "金色昵称",
+  "cs.sc.gold.d": "在排行榜、好友和对手处显示。一点荣誉感，对棋局毫无优势。",
+  "pz.you.1": "你：黑方",
+  "pz.you.2": "你：白方",
+  "pz.opp.1": "对手：黑方",
+  "pz.opp.2": "对手：白方",
+  "pz.goal1.1": "你执黑。1步连成五子。",
+  "pz.goal1.2": "你执白。1步连成五子。",
+  "pz.goalN.1": "你执黑。{n}步取胜：每一步都必须威胁连成五子。",
+  "pz.goalN.2": "你执白。{n}步取胜：每一步都必须威胁连成五子。",
+  "pz.goalD.1": "你执黑。对手（白方）正在准备无法阻挡的进攻：找出破解它的一步。",
+  "pz.goalD.2": "你执白。对手（黑方）正在准备无法阻挡的进攻：找出破解它的一步。",
+  "label.statsOnline": "在线对战玩家统计",
+  "sto.games": "排位赛对局数",
+  "sto.wins": "胜局",
+  "sto.rate": "胜率",
+  "sto.losses": "负局",
+  "sto.draws": "和局",
+  "sto.points": "积分",
+  "sto.none": "在“在线”页注册即可与真人对战，你的统计会显示在这里。",
+  "sto.note": "其他玩家看到的个人介绍只根据你的在线对局生成。",
+  "pres.basis": "根据在线对局生成。",
+  "stats.aiNote": "按颜色的胜率与失误：仅限对战AI的对局。",
+  "label.stats": "对战AI统计",
+  "st.games": "对局数",
+  "rank.kyu1": "1级"
 });
 </script>
 <script id="src-lang-ko">
@@ -9653,7 +9723,7 @@ I18N.add('ko', {
   'ch.allDone': '모든 도전을 완료했습니다. 존경합니다, 명인.', 'ch.noUndo': '무르기 없음',
 'ch.go': '도전', 'ch.banner': '도전 · {name}: {desc}',
   'profile.heading': '프로필', 'label.name': "이름", 'label.nextTitle': '다음 칭호', 'label.titles': '칭호',
-  'label.stats': '전적', 'ach.count': '업적 ({n}/{total})', 'label.settings': '설정',
+  'label.stats': "AI 대전 기록", 'ach.count': '업적 ({n}/{total})', 'label.settings': '설정',
   'opt.confirm': '두 번 눌러 착수', 'opt.confirmHint': '작은 화면에서 실수를 막아 줍니다',
   'opt.sound': '소리', 'opt.vibrate': '진동', 'opt.language': '언어', 'lang.auto': '자동 ({name})',
   'btn.reset': '진행 상황 초기화', 'reset.title': '처음부터 다시 시작할까요?',
@@ -9661,7 +9731,7 @@ I18N.add('ko', {
   'reset.ok': '내 진행 상황 삭제', 'toast.reset': '진행 상황이 초기화되었습니다',
   'profile.legend': "최고 칭호인 전설에 도달했습니다.", 'ladder.start': '시작 칭호',
   'ladder.need': '{wins}승 · 레벨 {beat} 격파', 'ladder.gm': '대명인 상대 {gm}승',
-  'st.games': 'AI 대국', 'st.wins': '승', 'st.rate': '승률', 'st.streak': '최다 연승',
+  'st.games': "대국 수", 'st.wins': '승', 'st.rate': '승률', 'st.streak': '최다 연승',
   'st.losses': '패', 'st.local': '2인 대국', 'st.lvl': 'Lv.{n}',
   'nt.wins': 'AI 상대 {a}/{b}승', 'nt.beat': 'AI {name} 격파 (레벨 {n})',
   'nt.gm': '대명인 상대 {a}/{b}승',
@@ -9690,7 +9760,6 @@ I18N.add('ko', {
   'v.ninuki.n': '니누키 렌주 (따내기)', 'v.ninuki.d': "상대 돌 2개를 양쪽에서 막으면(X O O X) 따냅니다. 오목 또는 5번 따내면 승리.",
   'lvl.1': '초보', 'lvl.2': '수련생', 'lvl.3': '아마추어', 'lvl.4': '전술가',
   'lvl.5': '전략가', 'lvl.6': '고수', 'lvl.7': '명인', 'lvl.8': '대명인',
-
   'title.apprenti': '수련생', 'title.initie': '입문자', 'title.tacticien': '전술가', 'title.stratege': '전략가',
   'title.expert': '고수', 'title.maitre': '명인', 'title.grandmaitre': '대명인', 'title.legende': '전설',
   'ach.premiere.n': '첫 승리', 'ach.premiere.d': 'AI를 상대로 한 판 이기기.',
@@ -9729,8 +9798,6 @@ I18N.add('ko', {
   'ch.c16.n': '대명인', 'ch.c16.d': '무르기 없이 대명인을 이기세요.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -9965,12 +10032,8 @@ I18N.add('ko', {
 
 
 
-
-
   "club.name": "마스터 클럽",
   "club.discover": "마스터 클럽 알아보기",
-
-
 
   "club.member": "{date}까지 회원",
   "club.memberShort": "회원 · {date}까지",
@@ -9990,7 +10053,6 @@ I18N.add('ko', {
   "club.welcomeText": "클럽에 오신 걸 환영해요 ({date}까지): 대국 전체 분석, 모든 문제, 무제한 ‘위협’ 도움, 고급 통계, 스타일 카드, 황금 이름.",
   "club.nothing": "이 Google 계정에서 구독을 찾을 수 없습니다.",
   "club.restored": "구독이 복원되었습니다!",
-
   "pw.show": "비밀번호 보기",
   "pw.short": "비밀번호는 8자 이상이어야 합니다.",
   "pw.long": "비밀번호가 너무 깁니다(최대 72자).",
@@ -10046,15 +10108,11 @@ I18N.add('ko', {
 
 
 
-
-
   "intro.skip": "건너뛰기",
   "intro.title": "돌 5개를 한 줄로. 그게 전부예요.",
   "intro.sub": "금색 칸을 눌러 5번째 돌을 놓으세요.",
   "intro.done": "잘했어요! 다섯 개가 이어져서 승리!",
   "intro.go": "첫 게임 시작",
-
-
 
 
 
@@ -10079,8 +10137,6 @@ I18N.add('ko', {
   "resume.info": "{who} 상대 · {n}수",
   "resume.saved": "게임이 저장됐어요. ‘계속하기’를 눌러 이어 하세요.",
   "btn.viewLine": "줄 보기",
-
-
 
 
   "cs.yearly": "연간 — 월 {price}",
@@ -10115,10 +10171,7 @@ I18N.add('ko', {
   "start.random": "무작위",
   "start.drawMe": "추첨 결과: 내가 먼저 (흑).",
   "start.drawAi": "추첨 결과: AI가 먼저, 나는 백.",
-
   "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다.",
-
-
 
 
 
@@ -10135,32 +10188,21 @@ I18N.add('ko', {
   "cs.club": "클럽",
   "cs.clubOnly": "마스터 클럽",
   "cs.fair": "모든 레벨, 가디언, 온라인 대전, 칭호까지 게임은 완전 무료예요. 클럽은 랭크 게임에서 어떤 이점도 주지 않아요.",
-  "cs.perk.analysis": "대국 분석",
-  "cs.perk.analysis.d": "모든 수를 묘수~대실수로 평가, 형세 그래프, 승부처, 놓친 연계, AI의 다음 수를 다시 보기 판에서.",
   "cs.perk.analysis.free": "마지막 대국 요약",
   "cs.perk.analysis.club": "모든 대국의 전체 분석",
-  "cs.perk.puzzles": "문제 풀이",
-  "cs.perk.puzzles.d": "‘3수 안에 승리’, ‘막아내기’: AI 대국에서 뽑은 279문제, 모두 검증 완료.",
   "cs.perk.puzzles.free": "하루 1문제",
   "cs.perk.puzzles.club": "쉬운 문제부터 아주 어려운 문제까지 전부",
-  "cs.perk.hints": "‘위협’ 트레이너",
-  "cs.perk.hints.d": "AI와 대국할 때 👁 버튼이 판 위의 위험을 보여줘요. 랭크 게임에서는 사용할 수 없어요.",
   "cs.perk.hints.free": "한 판에 3번",
   "cs.perk.hints.club": "무제한",
-  "cs.perk.stats": "고급 통계와 스타일 카드",
-  "cs.perk.stats.d": "흑·백 성적, 가장 잦은 실수, 성장 기록. 온라인에서는 상대가 내 스타일 카드를 볼 수 있어요.",
   "cs.perk.stats.free": "기본 통계",
   "cs.perk.stats.club": "모든 세부 정보",
-  "cs.perk.gold": "온라인 황금 이름 ★",
-  "cs.perk.gold.d": "판에는 아무 영향 없는 은은한 명예의 표시.",
   "cs.perk.gold.free": "일반 이름",
   "cs.perk.gold.club": "황금 이름 ★",
   "btn.close": "닫기",
   "pz.daily": "오늘의 문제",
   "pz.title": "문제 {n}번",
-  "pz.goal1": "{side} 차례, 1수 만에 승리하세요.",
-  "pz.goalN": "{side} 차례, {n}수 만에 승리하세요 (매 수마다 5목 위협을 만들어야 해요).",
-  "pz.goalD": "{side} 차례: 상대가 막을 수 없는 공격을 준비 중이에요. 그 공격을 끊는 수를 찾으세요.",
+
+
   "pz.yourMove": "당신 차례: 칸을 눌러요.",
   "pz.continue": "좋아요! 상대는 막을 수밖에 없어요. 계속하세요.",
   "pz.solved": "정답이에요, 잘했어요!",
@@ -10219,8 +10261,6 @@ I18N.add('ko', {
   "an.r.loss": "패배",
   "an.r.draw": "무승부",
   "an.r.local": "2인 대국",
-
-
 
   "stats.title": "나의 성장",
   "stats.puzzles": "푼 문제",
@@ -10350,8 +10390,6 @@ I18N.add('ko', {
   "an.cls.mistake": "실수",
   "an.cls.blunder": "대실수",
 
-
-
   "an.more2": "마스터 클럽: 모든 수 평가(묘수~대실수), 형세 그래프, 승부처, 놓친 연계, AI가 이어갈 수.",
   "an.curveTitle": "수마다 승률",
   "an.curveVal": "{n}수 후 · 흑 {b}% · 백 {w}%",
@@ -10462,8 +10500,45 @@ I18N.add('ko', {
   "an.tour.3": "중요한 순간이나 ◀ ▶를 눌러 어느 수든 다시 볼 수 있어요. 점선 테두리 단어는 누르면 설명이 나와요.",
   "an.tour.next": "다음",
   "an.tour.done": "알겠어요",
-
-  "an.head.oppErr": "승부처: {n}수 ({who}). 아래에서 이 실수를 확인하고 알아보는 법을 익혀요."
+  "an.head.oppErr": "승부처: {n}수 ({who}). 아래에서 이 실수를 확인하고 알아보는 법을 익혀요.",
+  "cs.hero": "모든 대국을 이해하고, 실수를 고치고, 진짜로 성장하세요.",
+  "cs.example": "예시",
+  "cs.plans": "요금제 선택",
+  "cs.sc.analysis.t": "모든 대국의 명확한 분석",
+  "cs.sc.analysis.d": "판을 바꾼 수, 어디에 왜 둬야 했는지, 성장 팁까지. 모든 수를 묘수~대실수로 평가해요.",
+  "cs.sc.analysis.sample": "“여기서 승부가 갈렸어요: 열린 3을 막아야 했어요 (파란 원).”",
+  "cs.sc.puzzles.t": "연습용 279문제",
+  "cs.sc.puzzles.d": "‘1수 안에 승리’부터 ‘막아내기’까지: AI 대국에서 뽑은 짧은 상황, 모두 검증 완료.",
+  "cs.sc.hints.t": "위험을 보여주는 트레이너",
+  "cs.sc.hints.d": "AI 대전에서 👁 버튼이 내가 이기는 칸과 상대가 노리는 칸을 표시해요. 랭크 게임에서는 사용할 수 없어요.",
+  "cs.sc.stats.t": "성장 기록을 자세히",
+  "cs.sc.stats.d": "흑·백 승률, 가장 잦은 실수, 대국마다의 성장. 온라인에서는 상대가 스타일 카드를 볼 수 있어요.",
+  "cs.sc.gold.t": "황금 이름",
+  "cs.sc.gold.d": "순위표, 친구와 상대 화면에서. 판 위에서는 아무 이점 없는 작은 명예예요.",
+  "pz.you.1": "나: 흑",
+  "pz.you.2": "나: 백",
+  "pz.opp.1": "상대: 흑",
+  "pz.opp.2": "상대: 백",
+  "pz.goal1.1": "당신은 흑입니다. 1수 만에 다섯 개를 이으세요.",
+  "pz.goal1.2": "당신은 백입니다. 1수 만에 다섯 개를 이으세요.",
+  "pz.goalN.1": "당신은 흑입니다. {n}수 만에 이기세요. 매 수마다 다섯을 위협해야 해요.",
+  "pz.goalN.2": "당신은 백입니다. {n}수 만에 이기세요. 매 수마다 다섯을 위협해야 해요.",
+  "pz.goalD.1": "당신은 흑입니다. 상대(백)가 막을 수 없는 공격을 준비하고 있어요. 그것을 깨는 수를 찾으세요.",
+  "pz.goalD.2": "당신은 백입니다. 상대(흑)가 막을 수 없는 공격을 준비하고 있어요. 그것을 깨는 수를 찾으세요.",
+  "label.statsOnline": "온라인 대인전 기록",
+  "sto.games": "랭크 대국 수",
+  "sto.wins": "승리",
+  "sto.rate": "승률",
+  "sto.losses": "패배",
+  "sto.draws": "무승부",
+  "sto.points": "레이팅 점수",
+  "sto.none": "온라인 탭에서 가입하면 실제 플레이어와 대전할 수 있고, 기록이 여기에 표시돼요.",
+  "sto.note": "다른 플레이어에게 보이는 소개 문구는 온라인 대국만을 바탕으로 해요.",
+  "pres.basis": "온라인 대국 기준.",
+  "stats.aiNote": "색깔별 승률과 실수: AI 대전 기준.",
+  "label.stats": "AI 대전 기록",
+  "st.games": "대국 수",
+  "rank.kyu1": "1급"
 });
 </script>
 <script id="src-lang-vi">
@@ -10479,7 +10554,7 @@ I18N.add('vi', {
   'ch.allDone': 'Đã hoàn thành mọi thử thách. Kính phục, Bậc thầy.', 'ch.noUndo': 'không đi lại',
 'ch.go': 'Nhận', 'ch.banner': 'Thử thách · {name}: {desc}',
   'profile.heading': 'Hồ sơ', 'label.name': "Tên của bạn", 'label.nextTitle': 'Danh hiệu tiếp theo', 'label.titles': 'Danh hiệu',
-  'label.stats': 'Thống kê', 'ach.count': 'Thành tích ({n}/{total})', 'label.settings': 'Cài đặt',
+  'label.stats': "Thống kê đấu với AI", 'ach.count': 'Thành tích ({n}/{total})', 'label.settings': 'Cài đặt',
   'opt.confirm': 'Chạm hai lần để đặt quân', 'opt.confirmHint': 'Tránh bấm nhầm trên màn hình nhỏ',
   'opt.sound': 'Âm thanh', 'opt.vibrate': 'Rung', 'opt.language': 'Ngôn ngữ', 'lang.auto': 'Tự động ({name})',
   'btn.reset': 'Đặt lại tiến trình', 'reset.title': 'Bắt đầu lại từ đầu?',
@@ -10487,7 +10562,7 @@ I18N.add('vi', {
   'reset.ok': 'Xóa tiến trình của tôi', 'toast.reset': 'Đã đặt lại tiến trình',
   'profile.legend': "Bạn đã đạt danh hiệu cao nhất: Huyền thoại.", 'ladder.start': 'Danh hiệu khởi đầu',
   'ladder.need': '{wins} trận thắng · thắng cấp {beat}', 'ladder.gm': '{gm} trận thắng Đại kiện tướng',
-  'st.games': 'Ván đấu với AI', 'st.wins': 'Thắng', 'st.rate': 'Tỉ lệ thắng', 'st.streak': 'Chuỗi thắng dài nhất',
+  'st.games': "Số ván đã chơi", 'st.wins': 'Thắng', 'st.rate': 'Tỉ lệ thắng', 'st.streak': 'Chuỗi thắng dài nhất',
   'st.losses': 'Thua', 'st.local': 'Ván 2 người', 'st.lvl': 'Cấp {n}',
   'nt.wins': '{a}/{b} trận thắng AI', 'nt.beat': 'Thắng AI {name} (cấp {n})',
   'nt.gm': '{a}/{b} trận thắng Đại kiện tướng',
@@ -10516,7 +10591,6 @@ I18N.add('vi', {
   'v.ninuki.n': 'Ninuki-renju (ăn quân)', 'v.ninuki.d': "Kẹp một cặp quân đối thủ (X O O X) để ăn. 5 quân thẳng hàng hoặc ăn 5 lần là thắng.",
   'lvl.1': 'Tập sự', 'lvl.2': 'Học trò', 'lvl.3': 'Nghiệp dư', 'lvl.4': 'Chiến thuật gia',
   'lvl.5': 'Chiến lược gia', 'lvl.6': 'Cao thủ', 'lvl.7': 'Kiện tướng', 'lvl.8': 'Đại kiện tướng',
-
   'title.apprenti': 'Học trò', 'title.initie': 'Nhập môn', 'title.tacticien': 'Chiến thuật gia', 'title.stratege': 'Chiến lược gia',
   'title.expert': 'Cao thủ', 'title.maitre': 'Kiện tướng', 'title.grandmaitre': 'Đại kiện tướng', 'title.legende': 'Huyền thoại',
   'ach.premiere.n': 'Trận thắng đầu tiên', 'ach.premiere.d': 'Thắng một ván trước AI.',
@@ -10555,8 +10629,6 @@ I18N.add('vi', {
   'ch.c16.n': 'Đại kiện tướng', 'ch.c16.d': 'Thắng Đại kiện tướng mà không đi lại.',
 
   // Rareté, matériaux et Gardiens
-
-
 
 
 
@@ -10791,12 +10863,8 @@ I18N.add('vi', {
 
 
 
-
-
   "club.name": "Câu lạc bộ Cao thủ",
   "club.discover": "Khám phá Câu lạc bộ Cao thủ",
-
-
 
   "club.member": "Thành viên đến {date}",
   "club.memberShort": "Thành viên · đến {date}",
@@ -10816,7 +10884,6 @@ I18N.add('vi', {
   "club.welcomeText": "Chào mừng đến Câu lạc bộ, đến {date}: phân tích đầy đủ ván đấu, tất cả bài tập, trợ giúp “Mối đe dọa” không giới hạn, thống kê nâng cao, thẻ phong cách và tên vàng.",
   "club.nothing": "Không tìm thấy gói đăng ký trên tài khoản Google này.",
   "club.restored": "Đã khôi phục gói đăng ký!",
-
   "pw.show": "Hiện mật khẩu",
   "pw.short": "Mật khẩu phải có ít nhất 8 ký tự.",
   "pw.long": "Mật khẩu quá dài (tối đa 72 ký tự).",
@@ -10872,15 +10939,11 @@ I18N.add('vi', {
 
 
 
-
-
   "intro.skip": "Bỏ qua",
   "intro.title": "Xếp 5 quân thẳng hàng. Chỉ vậy thôi.",
   "intro.sub": "Chạm vào ô vàng để đặt quân thứ 5.",
   "intro.done": "Tuyệt! Năm quân liền nhau: bạn thắng.",
   "intro.go": "Chơi ván đầu tiên",
-
-
 
 
 
@@ -10905,8 +10968,6 @@ I18N.add('vi', {
   "resume.info": "Với {who} · {n} nước",
   "resume.saved": "Đã lưu ván: chạm “Tiếp tục” để chơi tiếp.",
   "btn.viewLine": "Xem hàng",
-
-
 
 
   "cs.yearly": "Theo năm — {price} / tháng",
@@ -10941,10 +11002,7 @@ I18N.add('vi', {
   "start.random": "Ngẫu nhiên",
   "start.drawMe": "Bốc thăm: bạn đi trước (Đen).",
   "start.drawAi": "Bốc thăm: AI đi trước, bạn cầm quân Trắng.",
-
   "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước.",
-
-
 
 
 
@@ -10961,32 +11019,21 @@ I18N.add('vi', {
   "cs.club": "Câu lạc bộ",
   "cs.clubOnly": "Câu lạc bộ Bậc thầy",
   "cs.fair": "Trò chơi vẫn đầy đủ và miễn phí: mọi cấp độ, các Hộ vệ, chơi trực tuyến và danh hiệu. Câu lạc bộ không mang lại lợi thế nào trong ván xếp hạng.",
-  "cs.perk.analysis": "Phân tích ván đấu",
-  "cs.perk.analysis.d": "Chấm từng nước từ Xuất sắc đến Sai lầm nghiêm trọng, biểu đồ lợi thế, bước ngoặt, đòn phối hợp bị bỏ lỡ và diễn biến của AI, trên bàn cờ xem lại.",
   "cs.perk.analysis.free": "tóm tắt ván gần nhất",
   "cs.perk.analysis.club": "phân tích đầy đủ mọi ván",
-  "cs.perk.puzzles": "Bài tập",
-  "cs.perk.puzzles.d": "“Thắng trong 3 nước”, “Phòng thủ”: 279 bài tập lấy từ các ván của AI, bài nào cũng được kiểm chứng.",
   "cs.perk.puzzles.free": "1 bài mỗi ngày",
   "cs.perk.puzzles.club": "tất cả bài tập, từ dễ đến rất khó",
-  "cs.perk.hints": "Trợ lý “Mối đe dọa”",
-  "cs.perk.hints.d": "Khi đấu với AI, nút 👁 chỉ ra các nguy hiểm trên bàn cờ. Không dùng trong ván xếp hạng.",
   "cs.perk.hints.free": "3 lần mỗi ván",
   "cs.perk.hints.club": "không giới hạn",
-  "cs.perk.stats": "Thống kê nâng cao và thẻ phong cách",
-  "cs.perk.stats.d": "Thành tích khi cầm Đen và Trắng, lỗi hay gặp nhất, sự tiến bộ. Khi chơi trực tuyến, đối thủ thấy thẻ phong cách của bạn.",
   "cs.perk.stats.free": "thống kê cơ bản",
   "cs.perk.stats.club": "đầy đủ chi tiết",
-  "cs.perk.gold": "Tên vàng ★ khi chơi trực tuyến",
-  "cs.perk.gold.d": "Một nét danh giá kín đáo, không thay đổi gì trên bàn cờ.",
   "cs.perk.gold.free": "tên thường",
   "cs.perk.gold.club": "tên vàng ★",
   "btn.close": "Đóng",
   "pz.daily": "Bài tập hôm nay",
   "pz.title": "Bài số {n}",
-  "pz.goal1": "{side} đi, thắng trong 1 nước.",
-  "pz.goalN": "{side} đi, thắng trong {n} nước (mỗi nước phải đe dọa tạo năm).",
-  "pz.goalD": "{side} đi: đối thủ đang chuẩn bị đòn không thể chặn. Hãy tìm nước phá nó.",
+
+
   "pz.yourMove": "Đến lượt bạn: chạm vào một ô.",
   "pz.continue": "Hay lắm! Đối thủ buộc phải chặn. Tiếp tục.",
   "pz.solved": "Tuyệt vời, đã giải xong!",
@@ -11045,8 +11092,6 @@ I18N.add('vi', {
   "an.r.loss": "Thua",
   "an.r.draw": "Hòa",
   "an.r.local": "Ván hai người",
-
-
 
   "stats.title": "Tiến bộ của tôi",
   "stats.puzzles": "bài đã giải",
@@ -11176,8 +11221,6 @@ I18N.add('vi', {
   "an.cls.mistake": "Sai lầm",
   "an.cls.blunder": "Sai lầm nghiêm trọng",
 
-
-
   "an.more2": "Câu lạc bộ Cao thủ: chấm điểm từng nước (từ Xuất sắc đến Sai lầm nghiêm trọng), biểu đồ lợi thế, bước ngoặt, đòn phối hợp bị bỏ lỡ và nước tiếp theo của AI.",
   "an.curveTitle": "Cơ hội thắng theo từng nước",
   "an.curveVal": "Sau nước {n} · Đen {b}% · Trắng {w}%",
@@ -11288,8 +11331,45 @@ I18N.add('vi', {
   "an.tour.3": "Chạm một khoảnh khắc quan trọng hoặc ◀ ▶ để xem lại bất kỳ nước nào. Từ có viền nét đứt sẽ được giải thích khi chạm.",
   "an.tour.next": "Tiếp",
   "an.tour.done": "Đã hiểu",
-
-  "an.head.oppErr": "Bước ngoặt: nước {n} ({who}). Xem sai lầm này bên dưới để biết cách nhận ra."
+  "an.head.oppErr": "Bước ngoặt: nước {n} ({who}). Xem sai lầm này bên dưới để biết cách nhận ra.",
+  "cs.hero": "Hiểu từng ván, sửa sai lầm, tiến bộ thật sự.",
+  "cs.example": "Ví dụ",
+  "cs.plans": "Chọn gói của bạn",
+  "cs.sc.analysis.t": "Phân tích rõ ràng từng ván đấu",
+  "cs.sc.analysis.d": "Nước đi làm thay đổi tất cả, lẽ ra nên đi đâu và vì sao, kèm mẹo tiến bộ. Mỗi nước đều được chấm từ Xuất sắc đến Sai lầm nghiêm trọng.",
+  "cs.sc.analysis.sample": "“Ván đấu đổi chiều ở đây: lẽ ra phải chặn ba mở (vòng xanh).”",
+  "cs.sc.puzzles.t": "279 bài tập để luyện",
+  "cs.sc.puzzles.d": "Từ “Thắng trong 1 nước” đến “Phòng thủ”: các tình huống ngắn lấy từ ván của AI, đều được kiểm chứng.",
+  "cs.sc.hints.t": "Huấn luyện viên chỉ ra nguy hiểm",
+  "cs.sc.hints.d": "Khi đấu AI, nút 👁 khoanh các ô bạn thắng và các ô đối thủ đe dọa. Không bao giờ dùng trong trận xếp hạng.",
+  "cs.sc.stats.t": "Tiến bộ của bạn chi tiết",
+  "cs.sc.stats.d": "Tỷ lệ thắng khi cầm Đen và Trắng, lỗi hay gặp nhất, tiến bộ qua từng ván. Khi chơi trực tuyến, đối thủ thấy thẻ phong cách của bạn.",
+  "cs.sc.gold.t": "Tên của bạn màu vàng",
+  "cs.sc.gold.d": "Trong bảng xếp hạng, với bạn bè và đối thủ. Một chút danh giá, không có lợi thế nào trên bàn cờ.",
+  "pz.you.1": "Bạn: Đen",
+  "pz.you.2": "Bạn: Trắng",
+  "pz.opp.1": "Đối thủ: Đen",
+  "pz.opp.2": "Đối thủ: Trắng",
+  "pz.goal1.1": "Bạn cầm quân Đen. Xếp năm quân thẳng hàng trong 1 nước.",
+  "pz.goal1.2": "Bạn cầm quân Trắng. Xếp năm quân thẳng hàng trong 1 nước.",
+  "pz.goalN.1": "Bạn cầm quân Đen. Thắng trong {n} nước: mỗi nước phải dọa xếp đủ năm.",
+  "pz.goalN.2": "Bạn cầm quân Trắng. Thắng trong {n} nước: mỗi nước phải dọa xếp đủ năm.",
+  "pz.goalD.1": "Bạn cầm quân Đen. Đối thủ (Trắng) đang chuẩn bị một đòn không thể chặn: hãy tìm nước phá nó.",
+  "pz.goalD.2": "Bạn cầm quân Trắng. Đối thủ (Đen) đang chuẩn bị một đòn không thể chặn: hãy tìm nước phá nó.",
+  "label.statsOnline": "Thống kê trực tuyến với người chơi",
+  "sto.games": "Trận xếp hạng",
+  "sto.wins": "Thắng",
+  "sto.rate": "Tỉ lệ thắng",
+  "sto.losses": "Thua",
+  "sto.draws": "Hòa",
+  "sto.points": "Điểm xếp hạng",
+  "sto.none": "Đăng ký ở thẻ Trực tuyến để đấu với người chơi thật: thống kê của bạn sẽ hiện ở đây.",
+  "sto.note": "Phần giới thiệu mà người chơi khác thấy chỉ dựa trên các ván trực tuyến của bạn.",
+  "pres.basis": "Dựa trên các ván trực tuyến.",
+  "stats.aiNote": "Thắng theo màu và lỗi: các ván đấu với AI.",
+  "label.stats": "Thống kê đấu với AI",
+  "st.games": "Số ván đã chơi",
+  "rank.kyu1": "1 kyu"
 });
 </script>
 <script id="src-main">
@@ -11669,7 +11749,7 @@ self.onmessage = (e) => {
 
   /* Écran du Club : aperçu personnel, ce qui reste à vie, ce qui dure le temps de l'abonnement,
      choix de la formule (annuel présélectionné), prix et renouvellement écrits avant le bouton. */
-  const PRICE_DEFAULT = { club_annuel: { value: 14.99, currency: 'EUR' }, club_mensuel: { value: 1.99, currency: 'EUR' } };
+  const PRICE_DEFAULT = { club_annuel: { value: 19.99, currency: 'EUR' }, club_mensuel: { value: 2.99, currency: 'EUR' } };
   const money = (v, cur) => { try { return new Intl.NumberFormat(I18N.lang, { style: 'currency', currency: cur }).format(v); } catch (e) { return v + ' ' + cur; } };
   // Durée d'essai gratuit annoncée par Google Play (ex. « P1W », « P7D ») ; 0 = pas d'essai
   function trialDays(iso) {
@@ -11686,20 +11766,77 @@ self.onmessage = (e) => {
     body.appendChild(el('div', 'club-crown', '★'));
     body.appendChild(el('h2', 'club-title', t('club.name')));
     body.appendChild(el('p', 'club-sub', t('cs.coach')));
-    // Ce que le Club apporte, comparé à la version gratuite (tout est écrit clairement)
-    const perks = el('div', 'club-perks');
-    for (const [ico, k] of [['🔍', 'analysis'], ['✦', 'puzzles'], ['👁', 'hints'], ['📈', 'stats'], ['★', 'gold']]) {
-      const row = el('div', 'club-perk');
-      const txt = el('div');
-      txt.append(el('strong', '', t('cs.perk.' + k)), el('small', '', t('cs.perk.' + k + '.d')));
+    body.appendChild(el('p', 'club-hero', t('cs.hero')));
+    // Vitrine : chaque avantage montré en image (aperçus dessinés en direct, marqués « Exemple »)
+    const showcase = el('div', 'club-showcase');
+    const card = (ico, k, visual, extra) => {
+      const c = el('div', 'club-sc');
+      const head = el('div', 'club-sc-head');
+      head.append(el('b', 'club-perk-ico', ico), el('strong', '', t('cs.sc.' + k + '.t')));
+      c.append(head);
+      if (visual) c.appendChild(visual);
+      if (extra) c.appendChild(extra);
+      c.appendChild(el('p', 'club-sc-d', t('cs.sc.' + k + '.d')));
+      const permKey = { analysis: 'analysis', puzzles: 'puzzles', hints: 'hints', stats: 'stats', gold: 'gold' }[k];
       const cmp = el('div', 'club-cmp');
-      cmp.append(el('span', 'free', t('cs.free') + ' : ' + t('cs.perk.' + k + '.free')), el('span', 'club', t('cs.club') + ' : ' + t('cs.perk.' + k + '.club')));
-      txt.appendChild(cmp);
-      row.append(el('b', 'club-perk-ico', ico), txt);
-      perks.appendChild(row);
-    }
-    body.appendChild(perks);
-    body.appendChild(el('p', 'muted small', t('cs.fair')));
+      cmp.append(el('span', 'free', t('cs.free') + ' : ' + t('cs.perk.' + permKey + '.free')), el('span', 'club', t('cs.club') + ' : ' + t('cs.perk.' + permKey + '.club')));
+      c.appendChild(cmp);
+      showcase.appendChild(c);
+      return c;
+    };
+    const mini = (rows, overlays, tag = true) => {
+      const box = el('div', 'club-mini');
+      const cv = el('canvas', 'club-mini-cv'); box.appendChild(cv);
+      if (tag) box.appendChild(el('span', 'club-ex', t('cs.example')));
+      requestAnimationFrame(() => drawMini(cv, rows, overlays));
+      return box;
+    };
+    // 1. Analyse : erreur entourée de rouge, « ici » en bleu, phrase du coach
+    const an = el('div', 'club-sample');
+    an.appendChild(el('p', 'club-sample-head', t('cs.sc.analysis.sample')));
+    const clsRow = el('div', 'an-cls-row');
+    for (const k of Coach.CLASSES) { const ch = el('span', 'an-cls-chip'); ch.style.setProperty('--c', CLS_COLOR[k]); ch.append(el('b', '', CLS_SYM[k]), document.createTextNode(t('an.cls.' + k))); clsRow.appendChild(ch); }
+    an.appendChild(clsRow);
+    card('🔍', 'analysis', mini(['.........', '.........', '...O.....', '..*XXX...', '....O....', '.........', '......B..', '.........', '.........'], { star: 'alt', B: 'blunder' }), an);
+    // 2. Problèmes : un vrai problème du catalogue
+    const pzRows = (() => {
+      const p = PUZZLES.find((q) => q.t === 'w' && q.n === 2) || PUZZLES[0];
+      const g = Coach.puzzleGame(p);
+      let x0 = 15, y0 = 15, x1 = 0, y1 = 0;
+      for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) if (g.get(x, y)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      const cx = Math.round((x0 + x1) / 2), cy = Math.round((y0 + y1) / 2), out = [];
+      for (let y = cy - 4; y <= cy + 4; y++) { let r = ''; for (let x = cx - 4; x <= cx + 4; x++) { const v = g.get(x, y); r += v === 1 ? 'X' : v === 2 ? 'O' : '.'; } out.push(r); }
+      return out;
+    })();
+    const cats = el('div', 'club-chips');
+    for (const [cat, f] of PZ_CATS) cats.appendChild(el('span', 'club-chip-s', `${t('pz.cat.' + cat)} · ${PUZZLES.filter(f).length}`));
+    card('✦', 'puzzles', mini(pzRows, {}), cats);
+    // 3. Entraîneur « Menaces » : les couleurs du bouton 👁
+    const hl = el('div', 'club-chips');
+    for (const [k, c2] of [['win', '#50c86e'], ['danger', '#e63c32'], ['three', '#ebc83c']]) { const sp = el('span', 'club-chip-s'); sp.style.setProperty('--c', c2); sp.classList.add('dot'); sp.textContent = t('hint.k.' + k); hl.appendChild(sp); }
+    card('👁', 'hints', mini(['.........', 'gXXXXg...', '.........', '.rOOOOr..', '.........', '..yOOOy..', '.........', '.........', '.........'], {}), hl);
+    // 4. Statistiques : tes vrais chiffres s'il y en a, sinon un exemple
+    const bc = profile.byColor, real = (bc[1].n + bc[2].n) >= 5;
+    const pct2 = (o, d) => (o.n ? Math.round(o.w / o.n * 100) : d) + ' %';
+    const st = el('div', 'club-stats');
+    const tile = (v, l) => { const d = el('div', 'learn-stat'); d.append(el('b', '', v), el('small', '', l)); st.appendChild(d); };
+    tile(real ? pct2(bc[1], 0) : '62 %', t('stats.black'));
+    tile(real ? pct2(bc[2], 0) : '48 %', t('stats.white'));
+    const kinds0 = {};
+    for (const r of learn.reports) for (const [k, v] of Object.entries(r.kinds || {})) kinds0[k] = (kinds0[k] || 0) + v;
+    const top0 = Object.entries(kinds0).sort((x, y) => y[1] - x[1])[0];
+    tile(real && top0 ? t('stats.k.' + top0[0]) : t('stats.k.missedBlock'), t('stats.topError'));
+    const stWrap = el('div', 'club-stats-wrap');
+    if (!real || !top0) { const ex = el('div', 'club-ex-row'); ex.appendChild(el('span', 'club-ex static', t('cs.example'))); stWrap.appendChild(ex); }
+    stWrap.appendChild(st);
+    card('📈', 'stats', stWrap);
+    // 5. Nom doré : avec le vrai nom du joueur
+    const nm = el('div', 'club-gold-prev');
+    nm.append(el('span', 'muted', (onl.me && onl.me.pseudo) || profile.name || t('profile.defaultName')), el('span', 'club-arrow', '→'),
+      el('strong', 'gold', ((onl.me && onl.me.pseudo) || profile.name || t('profile.defaultName')) + ' ★'));
+    card('★', 'gold', nm);
+    body.appendChild(showcase);
+    body.appendChild(el('p', 'muted small club-fair', t('cs.fair')));
     if (active) {
       body.appendChild(el('p', 'club-status', t('club.member', { date: fmtDate(profile.clubUntil) })));
       const a = el('a', 'club-manage', t('club.manage'));
@@ -11722,6 +11859,7 @@ self.onmessage = (e) => {
     const py = priceOf(CLUB_SKUS.yearly), pm = priceOf(CLUB_SKUS.monthly);
     const saving = Math.max(0, Math.round((1 - py.value / (12 * pm.value)) * 100));
     let chosen = CLUB_SKUS.yearly;
+    body.appendChild(el('h3', 'club-plans-title', t('cs.plans')));
     const plans = el('div', 'club-plans');
     const plan = (sku, title, sub, badgeTxt) => {
       const b = el('button', 'club-plan' + (sku === chosen ? ' on' : '')); b.type = 'button';
@@ -11988,8 +12126,17 @@ self.onmessage = (e) => {
 
   /* ---------- Problèmes ---------- */
   let pz = null;
-  const pzGoal = (p, color) => (p.t === 'd' ? t('pz.goalD', { side: t('pz.side.' + color) })
-    : p.n === 1 ? t('pz.goal1', { side: t('pz.side.' + color) }) : t('pz.goalN', { n: p.n, side: t('pz.side.' + color) }));
+  const pzGoal = (p, color) => t((p.t === 'd' ? 'pz.goalD.' : p.n === 1 ? 'pz.goal1.' : 'pz.goalN.') + color, { n: p.n });
+  // Rappel visuel permanent : ta couleur et celle de l'adversaire, avec la pierre dessinée
+  function pzSides(me) {
+    const box = $('#pz-sides'); box.innerHTML = '';
+    const chip = (color, key, mine) => {
+      const c = el('span', 'pz-side' + (mine ? ' me' : ''));
+      c.append(el('i', 'pz-stone ' + (color === 1 ? 'b' : 'w')), el('span', '', t(key + color)));
+      box.appendChild(c);
+    };
+    chip(me, 'pz.you.', true); chip(3 - me, 'pz.opp.', false);
+  }
   function openPuzzle(p, daily) {
     if (!p) return;
     if (!daily && !isClub()) { showClub(); return; }
@@ -11997,6 +12144,7 @@ self.onmessage = (e) => {
     pz = { p, g, daily, moves: 0, done: false, me: g.turn, marks: [], last: g.lastMove };
     $('#pz-title').textContent = daily ? t('pz.daily') : t('pz.title', { n: p.id });
     $('#pz-goal').textContent = pzGoal(p, g.turn);
+    pzSides(g.turn);
     pzMsg(t('pz.yourMove'));
     pzActs();
     $('#puzzle').hidden = false;
@@ -12422,6 +12570,35 @@ self.onmessage = (e) => {
     });
   }
 
+  /* Mini-plateau 9×9 pour la vitrine du Club.
+     Lettres : X noir, O blanc, * meilleur coup (rond bleu « ici »), B pierre blanche notée « Gaffe »,
+     g / r / y : anneaux de l'aide « Menaces » (vert = tu gagnes, rouge = danger, jaune = trois ouvert). */
+  function drawMini(cv, rows) {
+    const n = rows.length, dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 200;
+    cv.width = cv.height = Math.round(w * dpr);
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintBoard(x, w, n, BOARD());
+    const cell = w / (n + 1), P = (i) => cell + i * cell, R = cell * 0.46;
+    const ring = (cx, cy, col, dash) => { x.strokeStyle = col; x.lineWidth = Math.max(2, cell * 0.12); if (dash) x.setLineDash([cell * 0.16, cell * 0.1]); x.beginPath(); x.arc(cx, cy, R * 0.95, 0, Math.PI * 2); x.stroke(); x.setLineDash([]); };
+    rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      const cx = P(i), cy = P(j);
+      if (ch === 'X') paintStone(x, cx, cy, R, 1, STONES(), 1, i * 7 + j);
+      else if (ch === 'O' || ch === 'B') paintStone(x, cx, cy, R, 2, STONES(), 1, i * 7 + j);
+      if (ch === 'B') {
+        ring(cx, cy, CLS_COLOR.blunder);
+        const bx = cx + R * 0.8, by = cy - R * 0.8; x.fillStyle = CLS_COLOR.blunder; x.beginPath(); x.arc(bx, by, cell * 0.3, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#111'; x.font = `bold ${Math.round(cell * 0.3)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('??', bx, by + 1);
+      }
+      if (ch === '*') {
+        x.fillStyle = 'rgba(79,140,255,.45)'; x.beginPath(); x.arc(cx, cy, R * 0.9, 0, Math.PI * 2); x.fill(); ring(cx, cy, BEST_COLOR);
+        x.fillStyle = '#fff'; x.font = `800 ${Math.round(cell * 0.3)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('an.here'), cx, cy + 1);
+      }
+      if (ch === 'g') ring(cx, cy, '#50c86e');
+      if (ch === 'r') ring(cx, cy, '#e63c32');
+      if (ch === 'y') ring(cx, cy, '#ebc83c', true);
+    }));
+  }
+
   // Lexique : petit schéma + une phrase, pour les mots du Gomoku
   const TERM_PATTERNS = {
     three: ['.......', '..XXX..', '.......'],
@@ -12518,6 +12695,7 @@ self.onmessage = (e) => {
     const top = Object.entries(kinds).sort((x, y) => y[1] - x[1])[0];
     cell(t('stats.topError'), top ? t('stats.k.' + top[0]) : '—', !club);
     st.appendChild(grid);
+    st.appendChild(el('p', 'muted small', t('stats.aiNote')));
     if (club && recent != null && older != null)
       st.appendChild(el('p', 'muted small', recent <= older ? t('stats.better', { a: older.toFixed(1), b: recent.toFixed(1) }) : t('stats.keepGoing')));
     if (!club) {
@@ -12577,6 +12755,26 @@ self.onmessage = (e) => {
     box.append(el('span', 'protect-badge', '⚠ ' + t('protect.badge')), el('small', '', t('protect.short')), b);
   }
 
+  // Statistiques en ligne (contre de vrais joueurs), séparées de celles contre l'ordi
+  async function renderOnlineStats() {
+    const box = $('#stats-online'); box.innerHTML = '';
+    if (!onl.me && api.configured() && api.hasSession()) {
+      box.appendChild(el('p', 'muted small', t('on.loading')));
+      onl.me = await api.me().catch(() => null);
+      box.innerHTML = '';
+    }
+    const me = onl.me;
+    if (!me) { box.appendChild(el('p', 'muted small', t('sto.none'))); return; }
+    const g = me.games || 0, w = me.wins || 0, l = me.losses || 0, d = Math.max(0, g - w - l);
+    const grid = el('div', 'stats');
+    for (const [k, v] of [['sto.games', fmt(g)], ['sto.wins', fmt(w)],
+      ['sto.rate', g ? (w / g).toLocaleString(I18N.lang, { style: 'percent' }) : '—'],
+      ['sto.losses', fmt(l)], ['sto.draws', fmt(d)], ['sto.points', me.r != null ? fmt(Math.round(me.r)) : '—']]) {
+      const c = el('div', 'stat'); c.append(el('b', '', v), el('span', '', t(k))); grid.appendChild(c);
+    }
+    box.append(grid, el('p', 'muted small', t('sto.note')));
+  }
+
   function renderProfile() {
     renderShowcase();
     renderProtect();
@@ -12615,6 +12813,7 @@ self.onmessage = (e) => {
     ];
     const st = $('#stats'); st.innerHTML = '';
     for (const [k, v] of stats) { const c = el('div', 'stat'); c.append(el('b', '', v), el('span', '', k)); st.appendChild(c); }
+    renderOnlineStats();
     const lw = $('#lvl-wins'); lw.innerHTML = '';
     for (let l = 1; l <= 8; l++) {
       const c = el('div', 'lw' + (s.winsByLevel[l] ? ' ok' : ''));
@@ -13002,7 +13201,7 @@ self.onmessage = (e) => {
   function rankLabel(p) {
     const k = rankFromPlayer(p);
     if (!k) return t('on.placementShort');
-    if (k.kind === 'kyu') return t('rank.kyu', { n: k.n });
+    if (k.kind === 'kyu') return k.n === 1 ? t('rank.kyu1') : t('rank.kyu', { n: k.n });
     return k.n === 1 ? t('rank.dan1') : t('rank.dan', { n: k.n });
   }
   function emblem(p, size) {
@@ -13671,6 +13870,7 @@ self.onmessage = (e) => {
     const c = el('div', 'pres-card' + (pres.badge ? ' pres-' + pres.badge : ''));
     c.append(el('span', 'pres-ep', pres.badge ? '⚡ ' + t(pres.epithet) : '« ' + t(pres.epithet) + ' »'));
     for (const l of pres.lines) c.appendChild(el('p', 'pres-line', t(l.k, l.p)));
+    c.appendChild(el('small', 'pres-basis', t('pres.basis')));
     return c;
   }
 
