@@ -3,14 +3,14 @@
    et on met le cache à jour en arrière-plan. Une nouvelle version
    publiée sur le site est donc prise en compte au lancement suivant.
    ➜ Change CACHE à chaque mise à jour importante pour forcer le rafraîchissement. */
-const CACHE = 'gomoku-v25';
+const CACHE = 'gomoku-v26';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png'
+  './icon-192.png?v=2',
+  './icon-512.png?v=2',
+  './icon-maskable-512.png?v=2'
 ];
 
 self.addEventListener('install', (e) => {
