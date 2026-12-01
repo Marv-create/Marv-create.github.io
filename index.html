@@ -718,6 +718,17 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .an-mv small { font-size: 10px; opacity: .7; }
 .an-mv b { color: var(--c); font-size: 13px; }
 .an-mv.on { outline: 2px solid #fff; }
+/* Légende du plateau d'analyse */
+.an-legend { margin-top: 10px; display: grid; gap: 8px; font-size: 13px; background: var(--panel); border-radius: 12px; padding: 10px 12px; }
+.an-lg-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
+.an-lg-row > .an-sw { justify-self: center; }
+.an-sw { width: 20px; height: 20px; border-radius: 50%; flex: none; display: inline-grid; place-items: center; font: 700 11px system-ui, sans-serif; font-style: normal; }
+.an-sw.ring { border: 3px solid var(--c, #3ec46d); background: #151515; width: 16px; height: 16px; }
+.an-sw.alt { background: rgba(79,140,255,.45); border: 3px solid #4f8cff; width: 16px; height: 16px; }
+.an-sw.threat { border: 3px solid #f0962a; width: 16px; height: 16px; }
+.an-sw.num { background: rgba(245,241,231,.65); color: #111; }
+.an-sw-multi { display: inline-flex; gap: 2px; flex: none; }
+.an-sw-multi .an-sw { width: 10px; height: 10px; border-width: 2px; }
 </style>
 </head>
 <body>
@@ -2849,6 +2860,49 @@ const Coach = (() => {
     return out;
   }
 
+  /* Explication précise d'un coup (pour les coups qui ne sont pas le meilleur) :
+     bestFx   : ce que faisait le meilleur coup (openFour, four, three, block, build)
+     playedFx : ce que le coup joué a permis à l'adversaire ({ kind: oppFive|oppVcf|oppOpenFour, cell }) */
+  // Plus longue suite de pierres `color` qui passerait par la case (x, y)
+  function runThrough(g, x, y, color) {
+    let bestRun = 0;
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+      let n = 0;
+      for (const sg of [1, -1]) for (let k = 1; k < 5 && g.get(x + sg * k * dx, y + sg * k * dy) === color; k++) n++;
+      if (n > bestRun) bestRun = n;
+    }
+    return bestRun;
+  }
+  function bestEffect(g, best, c) {
+    const opp = other(c);
+    const myBefore = openThreeCells(g, c, 6).length, oppBefore = openThreeCells(g, opp, 6).length;
+    if (!g.play(best.x, best.y).ok) return 'build';
+    let fx = 'build';
+    try {
+      const fours = g.over ? 2 : AI.winsAround(g, best.x, best.y, c).length;
+      if (fours >= 2) fx = 'openFour';
+      else if (fours === 1) fx = 'four';
+      else if (openThreeCells(g, c, 6).length > myBefore) fx = 'three';
+      else if (openThreeCells(g, opp, 6).length < oppBefore) fx = 'block';
+    } finally { g.undo(); }
+    if (fx === 'build') {
+      const mine = runThrough(g, best.x, best.y, c), theirs = runThrough(g, best.x, best.y, opp);
+      if (theirs >= 2 && theirs >= mine) fx = { kind: 'blockLine', n: theirs };
+      else if (mine >= 2) fx = { kind: 'extend', n: mine + 1 };
+    }
+    return typeof fx === 'string' ? { kind: fx } : fx;
+  }
+  function playedEffect(g, opp) {           // `g` : position juste après le coup joué, l'adversaire au trait
+    if (g.over) return null;
+    const five = AI.winningCells(g, opp)[0];
+    if (five) return { kind: 'oppFive', cell: five };
+    const v = vcfFor(g, opp, 10, 60, 1200);
+    if (v) return { kind: 'oppVcf', cell: v };
+    const t3 = openThreeCells(g, opp, 1)[0];
+    if (t3) return { kind: 'oppOpenFour', cell: t3 };
+    return null;
+  }
+
   /* Analyse complète d'une partie.
      moves : [[x,y],…] · opts : { size, variant } · onProgress(0..1)
      Renvoie :
@@ -2891,9 +2945,12 @@ const Coach = (() => {
       else if (myV) { pBest = 1; best = myV; }
       else if (oppWins.length === 1) best = oppWins[0];
 
+      // Ce que faisait le meilleur coup (calculé seulement s'il diffère du coup joué)
+      const bestFx = best && !same(best, m) ? bestEffect(g, best, c) : null;
       const r = g.play(x, y);
       if (!r.ok) break;
       const won = g.over && g.winner === c;
+      const playedFx = best && !same(best, m) && !won ? playedEffect(g, opp) : null;
       if (won) pPlayed = 1;
       const tags = [];
       if (!found && !g.over && !myWins.length && !oppWins.length) {
@@ -2937,10 +2994,12 @@ const Coach = (() => {
       // (seulement le premier coup de la combinaison, pas chacun de ses quatre)
       if (startsCombo && !inCombo[c] && (cls === 'best' || cls === 'good')) cls = 'brilliant';
       inCombo[c] = startsCombo || (inCombo[c] && isFour(g, m, c));
-      if (CLASSES.indexOf(cls) < 3) tags.length = 0;   // coup correct : pas d'alerte à afficher
+      if (CLASSES.indexOf(cls) < 3) tags.length = 0;
+      if (cls === 'best' || cls === 'brilliant') best = null;          // aussi bon que le meilleur : rien à montrer   // coup correct : pas d'alerte à afficher
       const alt = scored.find((q) => !same(q, m));
-      list.push({ i, color: c, cls, loss: Math.round(loss * 1000) / 1000, best: isBest ? null : best, tags,
-        alt: alt ? { x: alt.x, y: alt.y } : null, p: pBest });
+      list.push({ i, color: c, cls, loss: Math.round(loss * 1000) / 1000, best: isBest || !best ? null : best, tags,
+        alt: alt ? { x: alt.x, y: alt.y } : null, p: pBest, before: pBest,
+        why: cls === 'brilliant' ? (startsCombo ? 'combo' : 'unique') : null, bestFx, playedFx });
       curve.push(c === 1 ? pBest : 1 - pBest);
 
       // Fin de l'ouverture : la première vraie menace (trois ouvert ou quatre)
@@ -2985,9 +3044,19 @@ const Coach = (() => {
         q.loss = Math.round((q.p - after) * 1000) / 1000;
         q.cls = worse(q.cls, classify(q.loss));
         if (!q.best) q.best = q.alt;
+        if (q.best && (!q.bestFx || !q.playedFx)) {                // explication précise, recalculée sur la position
+          const gx = new Gomoku.Game({ variant, size });
+          for (let j = 0; j < q.i; j++) gx.play(...moves[j]);
+          if (!q.bestFx) q.bestFx = bestEffect(gx, q.best, q.color);
+          if (gx.play(...moves[q.i]).ok && !q.playedFx) q.playedFx = playedEffect(gx, other(q.color));
+        }
       }
     }
-    for (const q of list) { delete q.alt; delete q.p; }
+    for (const q of list) {
+      q.after = Math.max(0, Math.min(1, q.before - q.loss));
+      q.before = Math.round(q.before * 100); q.after = Math.round(q.after * 100);
+      delete q.alt; delete q.p;
+    }
     // Tournants : les plus grosses erreurs (jusqu'à 3), dans l'ordre de la partie
     // (+ les coups brillants qui ont fait gagner)
     const turning = [...list.filter((q) => q.cls === 'mistake' || q.cls === 'blunder').sort((a, b) => b.loss - a.loss),
@@ -4523,16 +4592,35 @@ I18N.add('fr', {
   "an.allMoves": "Tous les coups",
   "an.pickMove": "Touche un coup de la liste ou un point de la courbe.",
   "an.moveHead": "Coup {n} · {who} · {cell}",
-  "an.lineInfo": "Si {cell} avait été joué : voici la suite la plus probable selon l'IA (coups numérotés).",
+  "an.lineInfo": "Si {cell} avait été joué (rond bleu), voici comment la partie aurait continué : coups numérotés dans l'ordre.",
   "an.comboInfo": "La combinaison gagnante, coup par coup (chaque coup menace de faire cinq).",
   "an.t.myLine": "Victoire forcée ratée : il y avait une combinaison gagnante en {n} coups.",
   "an.t.oppLine": "Combinaison adverse non arrêtée : l'adversaire gagne de force en {n} coups.",
   "an.t.missedThree": "Un trois ouvert adverse est resté sans réponse (cercle orange).",
-  "an.bestMove": "Meilleur coup : {cell} (flèche verte).",
+  "an.bestMove": "Meilleur coup : {cell} (rond bleu).",
   "an.backGame": "Revenir à la partie",
-  "an.showLine": "▶ Voir la suite de l'IA",
-  "an.showCombo": "▶ Voir la combinaison",
-  "an.k.cls": "Coup {n} ({who}) — {cls} : {desc}"
+  "an.showLine": "▶ Rejouer avec le meilleur coup",
+  "an.showCombo": "▶ Voir la combinaison gagnante",
+  "an.k.cls": "Coup {n} ({who}) — {cls} : {desc}",
+  "an.why.best": "Exactement le coup que l'IA aurait joué.",
+  "an.why.combo": "Ce coup lance une combinaison gagnante : chaque coup suivant menace de faire cinq.",
+  "an.why.unique": "Seul coup qui gardait l'avantage : tous les autres le faisaient perdre.",
+  "an.pfx.oppFive": "Après ce coup, l'adversaire peut faire cinq en {cell}.",
+  "an.pfx.oppVcf": "Après ce coup, l'adversaire a une victoire forcée qui commence en {cell}.",
+  "an.pfx.oppOpenFour": "Après ce coup, l'adversaire peut faire un quatre ouvert en {cell}.",
+  "an.bfx.openFour": "Meilleur coup : {cell}, qui faisait un quatre ouvert (victoire assurée).",
+  "an.bfx.four": "Meilleur coup : {cell}, qui faisait un quatre (menace de cinq).",
+  "an.bfx.three": "Meilleur coup : {cell}, qui créait un trois ouvert.",
+  "an.bfx.block": "Meilleur coup : {cell}, qui fermait le trois ouvert adverse.",
+  "an.bfx.blockLine": "Meilleur coup : {cell}, qui coupait une ligne adverse de {n} pierres.",
+  "an.bfx.extend": "Meilleur coup : {cell}, qui formait une ligne de {n} pierres.",
+  "an.bfx.build": "Meilleur coup : {cell} (l'IA le juge plus fort ici).",
+  "an.chance": "Chance de gagner ({who}) : {a} % → {b} %.",
+  "an.lg.title": "Légende du plateau",
+  "an.lg.played": "Cercle de couleur sur une pierre : la note du coup joué (vert = meilleur coup, jaune = imprécision, orange = erreur, rouge = gaffe)",
+  "an.lg.best": "Rond bleu : le meilleur coup, à l'endroit où il fallait jouer",
+  "an.lg.threat": "Cercle orange : trois ouvert adverse à fermer",
+  "an.lg.num": "Pierres transparentes numérotées : la suite de la partie, coup par coup (1, 2, 3…)"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -5372,16 +5460,35 @@ I18N.add('en', {
   "an.allMoves": "All moves",
   "an.pickMove": "Tap a move in the list or a point on the graph.",
   "an.moveHead": "Move {n} · {who} · {cell}",
-  "an.lineInfo": "If {cell} had been played: here is the most likely continuation according to the AI (numbered moves).",
+  "an.lineInfo": "If {cell} had been played (blue circle), here is how the game would have continued: moves numbered in order.",
   "an.comboInfo": "The winning combination, move by move (each move threatens five).",
   "an.t.myLine": "Missed forced win: there was a winning combination in {n} moves.",
   "an.t.oppLine": "Opponent's combination not stopped: they force a win in {n} moves.",
   "an.t.missedThree": "An open three by the opponent was left unanswered (orange circle).",
-  "an.bestMove": "Best move: {cell} (green arrow).",
+  "an.bestMove": "Best move: {cell} (blue circle).",
   "an.backGame": "Back to the game",
-  "an.showLine": "▶ See the AI's continuation",
-  "an.showCombo": "▶ See the combination",
-  "an.k.cls": "Move {n} ({who}) — {cls}: {desc}"
+  "an.showLine": "▶ Replay with the best move",
+  "an.showCombo": "▶ See the winning combination",
+  "an.k.cls": "Move {n} ({who}) — {cls}: {desc}",
+  "an.why.best": "Exactly the move the AI would have played.",
+  "an.why.combo": "This move starts a winning combination: every following move threatens five.",
+  "an.why.unique": "The only move that kept the advantage: every other move gave it away.",
+  "an.pfx.oppFive": "After this move, the opponent can make five at {cell}.",
+  "an.pfx.oppVcf": "After this move, the opponent has a forced win starting at {cell}.",
+  "an.pfx.oppOpenFour": "After this move, the opponent can make an open four at {cell}.",
+  "an.bfx.openFour": "Best move: {cell}, making an open four (certain win).",
+  "an.bfx.four": "Best move: {cell}, making a four (threat of five).",
+  "an.bfx.three": "Best move: {cell}, creating an open three.",
+  "an.bfx.block": "Best move: {cell}, closing the opponent's open three.",
+  "an.bfx.blockLine": "Best move: {cell}, cutting an opponent line of {n} stones.",
+  "an.bfx.extend": "Best move: {cell}, forming a line of {n} stones.",
+  "an.bfx.build": "Best move: {cell} (the AI rates it stronger here).",
+  "an.chance": "Winning chance ({who}): {a}% → {b}%.",
+  "an.lg.title": "Board legend",
+  "an.lg.played": "Colored ring on a stone: the rating of the move played (green = best, yellow = inaccuracy, orange = mistake, red = blunder)",
+  "an.lg.best": "Blue circle: the best move, where you should have played",
+  "an.lg.threat": "Orange circle: opponent's open three to close",
+  "an.lg.num": "Numbered transparent stones: how the game continues, move by move (1, 2, 3…)"
 });
 </script>
 <script id="src-lang-es">
@@ -6219,16 +6326,35 @@ I18N.add('es', {
   "an.allMoves": "Todas las jugadas",
   "an.pickMove": "Toca una jugada de la lista o un punto de la curva.",
   "an.moveHead": "Jugada {n} · {who} · {cell}",
-  "an.lineInfo": "Si se hubiera jugado {cell}: esta es la continuación más probable según la IA (jugadas numeradas).",
+  "an.lineInfo": "Si se hubiera jugado {cell} (círculo azul), así habría seguido la partida: jugadas numeradas en orden.",
   "an.comboInfo": "La combinación ganadora, jugada a jugada (cada jugada amenaza con cinco).",
   "an.t.myLine": "Victoria forzada perdida: había una combinación ganadora en {n} jugadas.",
   "an.t.oppLine": "Combinación rival sin detener: el rival gana a la fuerza en {n} jugadas.",
   "an.t.missedThree": "Un tres abierto del rival quedó sin respuesta (círculo naranja).",
-  "an.bestMove": "Mejor jugada: {cell} (flecha verde).",
+  "an.bestMove": "Mejor jugada: {cell} (círculo azul).",
   "an.backGame": "Volver a la partida",
-  "an.showLine": "▶ Ver la continuación de la IA",
-  "an.showCombo": "▶ Ver la combinación",
-  "an.k.cls": "Jugada {n} ({who}) — {cls}: {desc}"
+  "an.showLine": "▶ Repetir con la mejor jugada",
+  "an.showCombo": "▶ Ver la combinación ganadora",
+  "an.k.cls": "Jugada {n} ({who}) — {cls}: {desc}",
+  "an.why.best": "Exactamente la jugada que habría hecho la IA.",
+  "an.why.combo": "Esta jugada inicia una combinación ganadora: cada jugada siguiente amenaza con cinco.",
+  "an.why.unique": "La única jugada que mantenía la ventaja: todas las demás la perdían.",
+  "an.pfx.oppFive": "Tras esta jugada, el rival puede hacer cinco en {cell}.",
+  "an.pfx.oppVcf": "Tras esta jugada, el rival tiene una victoria forzada que empieza en {cell}.",
+  "an.pfx.oppOpenFour": "Tras esta jugada, el rival puede hacer un cuatro abierto en {cell}.",
+  "an.bfx.openFour": "Mejor jugada: {cell}, que hacía un cuatro abierto (victoria asegurada).",
+  "an.bfx.four": "Mejor jugada: {cell}, que hacía un cuatro (amenaza de cinco).",
+  "an.bfx.three": "Mejor jugada: {cell}, que creaba un tres abierto.",
+  "an.bfx.block": "Mejor jugada: {cell}, que cerraba el tres abierto del rival.",
+  "an.bfx.blockLine": "Mejor jugada: {cell}, que cortaba una línea rival de {n} piedras.",
+  "an.bfx.extend": "Mejor jugada: {cell}, que formaba una línea de {n} piedras.",
+  "an.bfx.build": "Mejor jugada: {cell} (la IA la considera más fuerte aquí).",
+  "an.chance": "Probabilidad de ganar ({who}): {a} % → {b} %.",
+  "an.lg.title": "Leyenda del tablero",
+  "an.lg.played": "Círculo de color en una piedra: la nota de la jugada (verde = mejor, amarillo = imprecisión, naranja = error, rojo = error grave)",
+  "an.lg.best": "Círculo azul: la mejor jugada, donde había que jugar",
+  "an.lg.threat": "Círculo naranja: tres abierto del rival que había que cerrar",
+  "an.lg.num": "Piedras transparentes numeradas: la continuación, jugada a jugada (1, 2, 3…)"
 });
 </script>
 <script id="src-lang-pt">
@@ -7066,16 +7192,35 @@ I18N.add('pt', {
   "an.allMoves": "Todos os lances",
   "an.pickMove": "Toque num lance da lista ou num ponto da curva.",
   "an.moveHead": "Lance {n} · {who} · {cell}",
-  "an.lineInfo": "Se {cell} tivesse sido jogado: esta é a continuação mais provável segundo a IA (lances numerados).",
+  "an.lineInfo": "Se {cell} tivesse sido jogado (círculo azul), assim a partida teria continuado: lances numerados em ordem.",
   "an.comboInfo": "A combinação vencedora, lance a lance (cada lance ameaça fazer cinco).",
   "an.t.myLine": "Vitória forçada perdida: havia uma combinação vencedora em {n} lances.",
   "an.t.oppLine": "Combinação adversária não parada: o adversário vence à força em {n} lances.",
   "an.t.missedThree": "Um três aberto do adversário ficou sem resposta (círculo laranja).",
-  "an.bestMove": "Melhor lance: {cell} (seta verde).",
+  "an.bestMove": "Melhor lance: {cell} (círculo azul).",
   "an.backGame": "Voltar à partida",
-  "an.showLine": "▶ Ver a continuação da IA",
-  "an.showCombo": "▶ Ver a combinação",
-  "an.k.cls": "Lance {n} ({who}) — {cls}: {desc}"
+  "an.showLine": "▶ Rever com o melhor lance",
+  "an.showCombo": "▶ Ver a combinação vencedora",
+  "an.k.cls": "Lance {n} ({who}) — {cls}: {desc}",
+  "an.why.best": "Exatamente o lance que a IA teria jogado.",
+  "an.why.combo": "Este lance inicia uma combinação vencedora: cada lance seguinte ameaça fazer cinco.",
+  "an.why.unique": "O único lance que mantinha a vantagem: todos os outros a perdiam.",
+  "an.pfx.oppFive": "Após este lance, o adversário pode fazer cinco em {cell}.",
+  "an.pfx.oppVcf": "Após este lance, o adversário tem uma vitória forçada que começa em {cell}.",
+  "an.pfx.oppOpenFour": "Após este lance, o adversário pode fazer um quatro aberto em {cell}.",
+  "an.bfx.openFour": "Melhor lance: {cell}, que fazia um quatro aberto (vitória garantida).",
+  "an.bfx.four": "Melhor lance: {cell}, que fazia um quatro (ameaça de cinco).",
+  "an.bfx.three": "Melhor lance: {cell}, que criava um três aberto.",
+  "an.bfx.block": "Melhor lance: {cell}, que fechava o três aberto do adversário.",
+  "an.bfx.blockLine": "Melhor lance: {cell}, que cortava uma linha adversária de {n} pedras.",
+  "an.bfx.extend": "Melhor lance: {cell}, que formava uma linha de {n} pedras.",
+  "an.bfx.build": "Melhor lance: {cell} (a IA o considera mais forte aqui).",
+  "an.chance": "Chance de vencer ({who}): {a}% → {b}%.",
+  "an.lg.title": "Legenda do tabuleiro",
+  "an.lg.played": "Círculo colorido numa pedra: a nota do lance (verde = melhor, amarelo = imprecisão, laranja = erro, vermelho = erro grave)",
+  "an.lg.best": "Círculo azul: o melhor lance, onde era preciso jogar",
+  "an.lg.threat": "Círculo laranja: três aberto do adversário a fechar",
+  "an.lg.num": "Pedras transparentes numeradas: a continuação, lance a lance (1, 2, 3…)"
 });
 </script>
 <script id="src-lang-de">
@@ -7913,16 +8058,35 @@ I18N.add('de', {
   "an.allMoves": "Alle Züge",
   "an.pickMove": "Tippe auf einen Zug in der Liste oder einen Punkt der Kurve.",
   "an.moveHead": "Zug {n} · {who} · {cell}",
-  "an.lineInfo": "Wenn {cell} gespielt worden wäre: die wahrscheinlichste Fortsetzung laut KI (nummerierte Züge).",
+  "an.lineInfo": "Wäre {cell} gespielt worden (blauer Kreis), wäre die Partie so weitergegangen: Züge der Reihe nach nummeriert.",
   "an.comboInfo": "Die Gewinnkombination, Zug für Zug (jeder Zug droht eine Fünf).",
   "an.t.myLine": "Verpasster Zwangsgewinn: Es gab eine Gewinnkombination in {n} Zügen.",
   "an.t.oppLine": "Gegnerische Kombination nicht gestoppt: Der Gegner gewinnt erzwungen in {n} Zügen.",
   "an.t.missedThree": "Eine offene Drei des Gegners blieb unbeantwortet (oranger Kreis).",
-  "an.bestMove": "Bester Zug: {cell} (grüner Pfeil).",
+  "an.bestMove": "Bester Zug: {cell} (blauer Kreis).",
   "an.backGame": "Zurück zur Partie",
-  "an.showLine": "▶ Fortsetzung der KI ansehen",
-  "an.showCombo": "▶ Kombination ansehen",
-  "an.k.cls": "Zug {n} ({who}) — {cls}: {desc}"
+  "an.showLine": "▶ Mit dem besten Zug nachspielen",
+  "an.showCombo": "▶ Gewinnkombination ansehen",
+  "an.k.cls": "Zug {n} ({who}) — {cls}: {desc}",
+  "an.why.best": "Genau der Zug, den die KI gespielt hätte.",
+  "an.why.combo": "Dieser Zug startet eine Gewinnkombination: Jeder folgende Zug droht eine Fünf.",
+  "an.why.unique": "Der einzige Zug, der den Vorteil hielt: Alle anderen gaben ihn ab.",
+  "an.pfx.oppFive": "Nach diesem Zug kann der Gegner auf {cell} fünf machen.",
+  "an.pfx.oppVcf": "Nach diesem Zug hat der Gegner einen Zwangsgewinn, der auf {cell} beginnt.",
+  "an.pfx.oppOpenFour": "Nach diesem Zug kann der Gegner auf {cell} eine offene Vier machen.",
+  "an.bfx.openFour": "Bester Zug: {cell}, eine offene Vier (sicherer Sieg).",
+  "an.bfx.four": "Bester Zug: {cell}, eine Vier (Drohung einer Fünf).",
+  "an.bfx.three": "Bester Zug: {cell}, eine offene Drei.",
+  "an.bfx.block": "Bester Zug: {cell}, schloss die offene Drei des Gegners.",
+  "an.bfx.blockLine": "Bester Zug: {cell}, unterbrach eine gegnerische Reihe aus {n} Steinen.",
+  "an.bfx.extend": "Bester Zug: {cell}, bildete eine Reihe aus {n} Steinen.",
+  "an.bfx.build": "Bester Zug: {cell} (laut KI hier stärker).",
+  "an.chance": "Gewinnchance ({who}): {a} % → {b} %.",
+  "an.lg.title": "Brett-Legende",
+  "an.lg.played": "Farbiger Ring um einen Stein: Bewertung des Zugs (grün = bester, gelb = Ungenauigkeit, orange = Fehler, rot = Patzer)",
+  "an.lg.best": "Blauer Kreis: der beste Zug, dort hätte man spielen sollen",
+  "an.lg.threat": "Oranger Kreis: offene Drei des Gegners, die zu schließen war",
+  "an.lg.num": "Nummerierte transparente Steine: die Fortsetzung, Zug für Zug (1, 2, 3…)"
 });
 </script>
 <script id="src-lang-ja">
@@ -8760,16 +8924,35 @@ I18N.add('ja', {
   "an.allMoves": "全ての手",
   "an.pickMove": "リストの手かグラフの点をタップ。",
   "an.moveHead": "{n}手目 · {who} · {cell}",
-  "an.lineInfo": "{cell}に打っていたら：AIが考える最も有力な続き（番号順）。",
+  "an.lineInfo": "{cell}（青い丸）に打っていたら、対局はこう続いた：番号順の手。",
   "an.comboInfo": "必勝の連続攻撃（毎手、五連を狙う）。",
   "an.t.myLine": "必勝を逃した：{n}手で勝てる連続攻撃があった。",
   "an.t.oppLine": "相手の連続攻撃を止められず：{n}手で必勝。",
   "an.t.missedThree": "相手の活三に対応しなかった（オレンジの円）。",
-  "an.bestMove": "最善手：{cell}（緑の矢印）。",
+  "an.bestMove": "最善手：{cell}（青い丸）。",
   "an.backGame": "対局に戻る",
-  "an.showLine": "▶ AIの続きを見る",
-  "an.showCombo": "▶ 連続攻撃を見る",
-  "an.k.cls": "{n}手目（{who}）— {cls}：{desc}"
+  "an.showLine": "▶ 最善手で再生",
+  "an.showCombo": "▶ 必勝の連続攻撃を見る",
+  "an.k.cls": "{n}手目（{who}）— {cls}：{desc}",
+  "an.why.best": "AIが選ぶ手と完全に同じ。",
+  "an.why.combo": "この手から必勝の連続攻撃が始まる。以降の毎手が五連の脅威。",
+  "an.why.unique": "優勢を保つ唯一の手。他の手はすべて優勢を失う。",
+  "an.pfx.oppFive": "この手の後、相手は{cell}で五連を作れる。",
+  "an.pfx.oppVcf": "この手の後、相手には{cell}から始まる必勝手順がある。",
+  "an.pfx.oppOpenFour": "この手の後、相手は{cell}で活四を作れる。",
+  "an.bfx.openFour": "最善手：{cell}。活四になり勝ちが確定していた。",
+  "an.bfx.four": "最善手：{cell}。四になり五連を狙えた。",
+  "an.bfx.three": "最善手：{cell}。活三を作れた。",
+  "an.bfx.block": "最善手：{cell}。相手の活三を止められた。",
+  "an.bfx.blockLine": "最善手：{cell}。相手の{n}つ並びを分断できた。",
+  "an.bfx.extend": "最善手：{cell}。{n}つ並びを作れた。",
+  "an.bfx.build": "最善手：{cell}（AIの評価ではこちらが強い）。",
+  "an.chance": "勝率（{who}）：{a}% → {b}%。",
+  "an.lg.title": "盤面の見方",
+  "an.lg.played": "石の色付きの輪：その手の評価（緑＝最善、黄＝緩手、橙＝悪手、赤＝大悪手）",
+  "an.lg.best": "青い丸：最善手（打つべきだった場所）",
+  "an.lg.threat": "オレンジの円：止めるべき相手の活三",
+  "an.lg.num": "番号付きの半透明の石：続きの手を順番に（1, 2, 3…）"
 });
 </script>
 <script id="src-lang-zh">
@@ -9607,16 +9790,35 @@ I18N.add('zh', {
   "an.allMoves": "所有着法",
   "an.pickMove": "点击列表中的一步或曲线上的一点。",
   "an.moveHead": "第{n}手 · {who} · {cell}",
-  "an.lineInfo": "如果下在{cell}：AI认为最可能的后续（按数字顺序）。",
+  "an.lineInfo": "如果下在{cell}（蓝色圆），棋局会这样继续：按数字顺序。",
   "an.comboInfo": "必胜组合，一步一步（每步都威胁连五）。",
   "an.t.myLine": "错过必胜：本有{n}步的必胜组合。",
   "an.t.oppLine": "未阻止对手的组合：对手{n}步必胜。",
   "an.t.missedThree": "对手的活三未被应对（橙色圆圈）。",
-  "an.bestMove": "最佳着：{cell}（绿色箭头）。",
+  "an.bestMove": "最佳着：{cell}（蓝色圆）。",
   "an.backGame": "返回对局",
-  "an.showLine": "▶ 查看AI后续",
-  "an.showCombo": "▶ 查看组合",
-  "an.k.cls": "第{n}手（{who}）— {cls}：{desc}"
+  "an.showLine": "▶ 用最佳着重演",
+  "an.showCombo": "▶ 查看必胜组合",
+  "an.k.cls": "第{n}手（{who}）— {cls}：{desc}",
+  "an.why.best": "与AI的选择完全一致。",
+  "an.why.combo": "这一步发动必胜组合：之后每一步都威胁连五。",
+  "an.why.unique": "唯一保持优势的一步：其他走法都会失去优势。",
+  "an.pfx.oppFive": "这步之后，对手可在{cell}连五。",
+  "an.pfx.oppVcf": "这步之后，对手有从{cell}开始的必胜。",
+  "an.pfx.oppOpenFour": "这步之后，对手可在{cell}形成活四。",
+  "an.bfx.openFour": "最佳着：{cell}，形成活四（必胜）。",
+  "an.bfx.four": "最佳着：{cell}，形成冲四（威胁连五）。",
+  "an.bfx.three": "最佳着：{cell}，形成活三。",
+  "an.bfx.block": "最佳着：{cell}，封住对手的活三。",
+  "an.bfx.blockLine": "最佳着：{cell}，切断对手的{n}子连线。",
+  "an.bfx.extend": "最佳着：{cell}，形成{n}子连线。",
+  "an.bfx.build": "最佳着：{cell}（AI认为此处更强）。",
+  "an.chance": "胜率（{who}）：{a}% → {b}%。",
+  "an.lg.title": "棋盘图例",
+  "an.lg.played": "棋子上的彩色圆圈：这一步的评分（绿＝最佳，黄＝欠佳，橙＝失误，红＝败着）",
+  "an.lg.best": "蓝色圆：最佳着，应该落子的位置",
+  "an.lg.threat": "橙色圆：需要封堵的对手活三",
+  "an.lg.num": "带数字的半透明棋子：后续走法，按顺序（1, 2, 3…）"
 });
 </script>
 <script id="src-lang-ko">
@@ -10454,16 +10656,35 @@ I18N.add('ko', {
   "an.allMoves": "모든 수",
   "an.pickMove": "목록의 수나 그래프의 점을 눌러 보세요.",
   "an.moveHead": "{n}수 · {who} · {cell}",
-  "an.lineInfo": "{cell}에 두었다면: AI가 예상하는 가장 유력한 진행이에요 (번호 순서).",
+  "an.lineInfo": "{cell}(파란 원)에 두었다면 대국은 이렇게 이어졌을 거예요: 번호 순서대로.",
   "an.comboInfo": "필승 연계, 한 수씩 (매 수마다 5목 위협).",
   "an.t.myLine": "필승을 놓쳤어요: {n}수 만에 이기는 연계가 있었어요.",
   "an.t.oppLine": "상대 연계를 막지 못했어요: 상대가 {n}수 만에 필승.",
   "an.t.missedThree": "상대의 열린 3을 막지 않았어요 (주황 원).",
-  "an.bestMove": "최선수: {cell} (초록 화살표).",
+  "an.bestMove": "최선수: {cell} (파란 원).",
   "an.backGame": "대국으로 돌아가기",
-  "an.showLine": "▶ AI의 다음 수 보기",
-  "an.showCombo": "▶ 연계 보기",
-  "an.k.cls": "{n}수 ({who}) — {cls}: {desc}"
+  "an.showLine": "▶ 최선수로 다시 보기",
+  "an.showCombo": "▶ 필승 연계 보기",
+  "an.k.cls": "{n}수 ({who}) — {cls}: {desc}",
+  "an.why.best": "AI가 둘 수와 정확히 같아요.",
+  "an.why.combo": "이 수로 필승 연계가 시작돼요: 이후 매 수가 5목 위협이에요.",
+  "an.why.unique": "우세를 지키는 유일한 수: 다른 수는 모두 우세를 잃어요.",
+  "an.pfx.oppFive": "이 수 다음, 상대는 {cell}에서 5목을 만들 수 있어요.",
+  "an.pfx.oppVcf": "이 수 다음, 상대는 {cell}에서 시작하는 필승 수순이 있어요.",
+  "an.pfx.oppOpenFour": "이 수 다음, 상대는 {cell}에서 열린 4를 만들 수 있어요.",
+  "an.bfx.openFour": "최선수: {cell}, 열린 4가 되어 승리 확정이었어요.",
+  "an.bfx.four": "최선수: {cell}, 4가 되어 5목을 위협했어요.",
+  "an.bfx.three": "최선수: {cell}, 열린 3을 만들었어요.",
+  "an.bfx.block": "최선수: {cell}, 상대의 열린 3을 막았어요.",
+  "an.bfx.blockLine": "최선수: {cell}, 상대의 {n}개 줄을 끊었어요.",
+  "an.bfx.extend": "최선수: {cell}, {n}개 줄을 만들었어요.",
+  "an.bfx.build": "최선수: {cell} (AI가 여기서 더 강하다고 판단).",
+  "an.chance": "승률 ({who}): {a}% → {b}%.",
+  "an.lg.title": "판 범례",
+  "an.lg.played": "돌 위의 색 원: 둔 수의 평가 (초록 = 최선, 노랑 = 부정확, 주황 = 실수, 빨강 = 대실수)",
+  "an.lg.best": "파란 원: 최선수, 두었어야 할 자리",
+  "an.lg.threat": "주황 원: 막아야 할 상대의 열린 3",
+  "an.lg.num": "번호가 있는 반투명 돌: 이어지는 수를 순서대로 (1, 2, 3…)"
 });
 </script>
 <script id="src-lang-vi">
@@ -11301,16 +11522,35 @@ I18N.add('vi', {
   "an.allMoves": "Tất cả các nước",
   "an.pickMove": "Chạm vào một nước trong danh sách hoặc một điểm trên biểu đồ.",
   "an.moveHead": "Nước {n} · {who} · {cell}",
-  "an.lineInfo": "Nếu đi {cell}: đây là diễn biến khả dĩ nhất theo AI (các nước được đánh số).",
+  "an.lineInfo": "Nếu đi {cell} (vòng xanh dương), ván đấu sẽ tiếp diễn thế này: các nước đánh số theo thứ tự.",
   "an.comboInfo": "Đòn phối hợp thắng, từng nước một (mỗi nước đều đe dọa tạo năm).",
   "an.t.myLine": "Bỏ lỡ chiến thắng chắc chắn: có đòn phối hợp thắng trong {n} nước.",
   "an.t.oppLine": "Không chặn được đòn phối hợp của đối thủ: đối thủ thắng chắc trong {n} nước.",
   "an.t.missedThree": "Ba mở của đối thủ chưa được chặn (vòng cam).",
-  "an.bestMove": "Nước tốt nhất: {cell} (mũi tên xanh).",
+  "an.bestMove": "Nước tốt nhất: {cell} (vòng xanh dương).",
   "an.backGame": "Quay lại ván đấu",
-  "an.showLine": "▶ Xem diễn biến của AI",
-  "an.showCombo": "▶ Xem đòn phối hợp",
-  "an.k.cls": "Nước {n} ({who}) — {cls}: {desc}"
+  "an.showLine": "▶ Xem lại với nước tốt nhất",
+  "an.showCombo": "▶ Xem đòn phối hợp thắng",
+  "an.k.cls": "Nước {n} ({who}) — {cls}: {desc}",
+  "an.why.best": "Đúng nước mà AI sẽ đi.",
+  "an.why.combo": "Nước này mở đầu đòn phối hợp thắng: mỗi nước sau đều đe dọa tạo năm.",
+  "an.why.unique": "Nước duy nhất giữ được lợi thế: mọi nước khác đều đánh mất nó.",
+  "an.pfx.oppFive": "Sau nước này, đối thủ có thể tạo năm ở {cell}.",
+  "an.pfx.oppVcf": "Sau nước này, đối thủ có chiến thắng chắc chắn bắt đầu ở {cell}.",
+  "an.pfx.oppOpenFour": "Sau nước này, đối thủ có thể tạo bốn mở ở {cell}.",
+  "an.bfx.openFour": "Nước tốt nhất: {cell}, tạo bốn mở (thắng chắc).",
+  "an.bfx.four": "Nước tốt nhất: {cell}, tạo bốn (đe dọa năm).",
+  "an.bfx.three": "Nước tốt nhất: {cell}, tạo ba mở.",
+  "an.bfx.block": "Nước tốt nhất: {cell}, chặn ba mở của đối thủ.",
+  "an.bfx.blockLine": "Nước tốt nhất: {cell}, cắt đường {n} quân của đối thủ.",
+  "an.bfx.extend": "Nước tốt nhất: {cell}, tạo đường {n} quân.",
+  "an.bfx.build": "Nước tốt nhất: {cell} (AI đánh giá mạnh hơn ở đây).",
+  "an.chance": "Cơ hội thắng ({who}): {a}% → {b}%.",
+  "an.lg.title": "Chú thích bàn cờ",
+  "an.lg.played": "Vòng màu trên quân: đánh giá nước đã đi (xanh lá = tốt nhất, vàng = thiếu chính xác, cam = sai lầm, đỏ = sai lầm nghiêm trọng)",
+  "an.lg.best": "Vòng xanh dương: nước tốt nhất, chỗ lẽ ra nên đi",
+  "an.lg.threat": "Vòng cam: ba mở của đối thủ cần chặn",
+  "an.lg.num": "Quân trong suốt có số: diễn biến tiếp theo, từng nước (1, 2, 3…)"
 });
 </script>
 <script id="src-main">
@@ -11911,7 +12151,22 @@ self.onmessage = (e) => {
   // Qualité des coups : couleur et symbole (comme aux échecs)
   const CLS_COLOR = { brilliant: '#2ec4d6', best: '#3ec46d', good: '#9ccc65', inaccuracy: '#f2c94c', mistake: '#f0962a', blunder: '#e5483b' };
   const CLS_SYM = { brilliant: '!!', best: '★', good: '✓', inaccuracy: '?!', mistake: '?', blunder: '??' };
+  const BEST_COLOR = '#4f8cff';
   const cellName = (p, n = 15) => String.fromCharCode(65 + p.x) + (n - p.y);
+  // Légende des couleurs du plateau d'analyse
+  function boardLegend(withNums) {
+    const box = el('div', 'an-legend');
+    box.appendChild(el('span', 'label', t('an.lg.title')));
+    const row = (sw, text) => { const r = el('div', 'an-lg-row'); r.append(sw, el('span', '', text)); box.appendChild(r); };
+    const sw = (cls, txt) => { const d = el('i', 'an-sw ' + cls); if (txt) d.textContent = txt; return d; };
+    const ring = sw('ring'); const multi = el('span', 'an-sw-multi');
+    for (const k of ['best', 'inaccuracy', 'mistake', 'blunder']) { const d = sw('ring'); d.style.setProperty('--c', CLS_COLOR[k]); multi.appendChild(d); }
+    row(multi, t('an.lg.played'));
+    row(sw('alt'), t('an.lg.best'));
+    row(sw('threat'), t('an.lg.threat'));
+    if (withNums) row(sw('num', '1'), t('an.lg.num'));
+    return box;
+  }
 
   // Plateau dessiné dans un canvas (problèmes, analyse). marks : [{ x, y, kind: 'best'|'bad'|'good'|'num', label }]
   function boardCanvas(cv, g, marks = [], last = null) {
@@ -11936,6 +12191,11 @@ self.onmessage = (e) => {
         x.font = `bold ${Math.round(cell * 0.42)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText(m.label, P(m.x), P(m.y) + 1);
         if (m.ring) { x.strokeStyle = m.ring; x.lineWidth = Math.max(2, cell * 0.1); x.beginPath(); x.arc(P(m.x), P(m.y), R * 0.98, 0, Math.PI * 2); x.stroke(); }
+        continue;
+      }
+      if (m.kind === 'alt') {                       // meilleur coup : rond bleu plein + anneau
+        x.fillStyle = 'rgba(79,140,255,.45)'; x.beginPath(); x.arc(P(m.x), P(m.y), R * 0.9, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = BEST_COLOR; x.lineWidth = Math.max(2.5, cell * 0.13); x.beginPath(); x.arc(P(m.x), P(m.y), R * 0.95, 0, Math.PI * 2); x.stroke();
         continue;
       }
       if (m.kind === 'arrow') {                     // du coup joué vers le meilleur coup
@@ -12114,17 +12374,34 @@ self.onmessage = (e) => {
     const momentText = (m) => t('an.k.' + m.kind, { n: m.i + 1, who: whoLabel(rec, m.color), len: m.n || 0, cls: m.cls ? t('an.cls.' + m.cls) : '', desc: m.cls ? t('an.clsd.' + m.cls) : '' });
     const posAt = (k) => { const g = new Gomoku.Game({ variant: rec.variant, size: rec.size }); for (let j = 0; j < k; j++) g.play(...rec.moves[j]); return g; };
     const marksFor = (m) => {
-      const [x, y] = rec.moves[m.i], out = [m.cls ? { x, y, kind: 'cls', cls: m.cls } : { x, y, kind: m.sev ? 'bad' : 'good' }];
-      if (m.best) out.push({ ...m.best, kind: 'best' });
+      const q = a.moves[m.i], [x, y] = rec.moves[m.i], out = [{ x, y, kind: 'cls', cls: q.cls }];
+      const b = q.best || m.best;
+      if (b && !(b.x === x && b.y === y)) out.push({ ...b, kind: 'alt' });
+      return out;
+    };
+    // Explication précise d'un coup : ce qu'il a permis, ce que faisait le meilleur coup, la chance de gagner
+    const preciseLines = (q) => {
+      const out = [], cn = (p) => cellName(p, rec.size || 15);
+      if (q.cls === 'brilliant') out.push(t(q.why === 'combo' ? 'an.why.combo' : 'an.why.unique'));
+      else if (q.cls === 'best') out.push(t('an.why.best'));
+      const mo = a.moments.find((mm) => mm.i === q.i);
+      if (mo && ['missedWin', 'missedVcf', 'goodDefense'].includes(mo.kind)) out.push(momentText(mo));
+      if (q.playedFx) out.push(t('an.pfx.' + q.playedFx.kind, { cell: cn(q.playedFx.cell) }));
+      if (q.best) out.push(q.bestFx ? t('an.bfx.' + q.bestFx.kind, { cell: cn(q.best), n: q.bestFx.n || 0 }) : t('an.bestMove', { cell: cn(q.best) }));
+      if (q.before !== q.after) out.push(t('an.chance', { who: whoLabel(rec, q.color), a: q.before, b: q.after }));
       return out;
     };
     // 2. Version gratuite : le moment décisif + invitation au Club
     if (!full) {
       if (a.decisive) {
         const box = el('div', 'an-decisive');
-        box.append(el('span', 'label', t('an.decisive')), el('p', '', momentText(a.decisive)));
+        box.append(el('span', 'label', t('an.decisive')));
+        const dq = a.moves[a.decisive.i];
+        if (a.decisive.kind !== 'cls') box.appendChild(el('p', '', momentText(a.decisive)));
+        else box.appendChild(el('p', '', t('an.k.cls', { n: dq.i + 1, who: whoLabel(rec, dq.color), cls: t('an.cls.' + dq.cls), desc: '' }).replace(/[ :：]+$/, '')));
+        for (const line of preciseLines(dq)) box.appendChild(el('p', 'small', line));
         const cv = el('canvas', 'an-mini'); box.appendChild(cv);
-        box.appendChild(el('p', 'muted small', t('an.legend')));
+        box.appendChild(boardLegend(false));
         body.appendChild(box);
         const g = posAt(a.decisive.i + 1);
         requestAnimationFrame(() => boardCanvas(cv, g, marksFor(a.decisive)));
@@ -12185,7 +12462,7 @@ self.onmessage = (e) => {
     const lbl = el('span', 'an-pos');
     ctl.append(prev, range, next, lbl);
     const detail = el('div', 'an-detail');
-    viewer.append(vcv, ctl, detail, el('p', 'muted small', t('an.legend2')));
+    viewer.append(vcv, ctl, detail, boardLegend(true));
     body.appendChild(viewer);
     prev.onclick = () => { Sound.tap(); go(pos - 1); }; next.onclick = () => { Sound.tap(); go(pos + 1); };
     range.oninput = () => go(+range.value);
@@ -12204,7 +12481,7 @@ self.onmessage = (e) => {
     }
     body.appendChild(grid);
 
-    const lineMarks = (line, startNum = 1) => line.map((p, k) => ({ x: p.x, y: p.y, c: p.c, kind: 'ghost', label: String(startNum + k), ring: k === 0 ? '#3ec46d' : null }));
+    const lineMarks = (line, startNum = 1) => line.map((p, k) => ({ x: p.x, y: p.y, c: p.c, kind: 'ghost', label: String(startNum + k) }));
     function render() {
       range.value = pos;
       lbl.textContent = t('an.pos', { n: pos, total: N });
@@ -12222,6 +12499,7 @@ self.onmessage = (e) => {
           marks = lineMarks(tag.line);
         } else {
           marks = lineMarks(Coach.continuation(rec.moves, q.i, q.best, { size, variant: rec.variant }));
+          if (q.best) marks.unshift({ ...q.best, kind: 'alt' });
         }
       } else {
         g = posAt(pos);
@@ -12229,7 +12507,7 @@ self.onmessage = (e) => {
           const [x, y] = rec.moves[q.i];
           last = { x, y };
           marks.push({ x, y, kind: 'cls', cls: q.cls });
-          if (q.best) { marks.push({ ...q.best, kind: 'best' }, { x, y, tx: q.best.x, ty: q.best.y, kind: 'arrow' }); }
+          if (q.best) marks.push({ ...q.best, kind: 'alt' });
           for (const tg of q.tags) if (tg.kind === 'missedThree') for (const c of tg.cells) marks.push({ ...c, kind: 'key' });
         }
       }
@@ -12244,14 +12522,12 @@ self.onmessage = (e) => {
       if (mode === 'line') detail.appendChild(el('p', '', t('an.lineInfo', { cell: cellName(q.best, size) })));
       else if (mode === 'combo') detail.appendChild(el('p', '', t('an.comboInfo')));
       else {
-        detail.appendChild(el('p', '', t('an.clsd.' + q.cls)));
-        if (mo && mo.kind !== 'combo' && mo.kind !== 'cls') detail.appendChild(el('p', '', momentText(mo)));
+        for (const line of preciseLines(q)) detail.appendChild(el('p', '', line));
         for (const tg of q.tags) {
           if (tg.kind === 'myLine') detail.appendChild(el('p', 'an-warn', t('an.t.myLine', { n: Math.ceil(tg.line.length / 2) })));
           if (tg.kind === 'oppLine') detail.appendChild(el('p', 'an-warn', t('an.t.oppLine', { n: Math.ceil(tg.line.length / 2) })));
           if (tg.kind === 'missedThree') detail.appendChild(el('p', 'an-warn', t('an.t.missedThree')));
         }
-        if (q.best) detail.appendChild(el('p', 'an-best', t('an.bestMove', { cell: cellName(q.best, size) })));
       }
       const acts = el('div', 'an-acts');
       const btn = (label, fn) => { const b = el('button', 'btn ghost small', label); b.type = 'button'; b.onclick = () => { Sound.tap(); fn(); }; acts.appendChild(b); };
