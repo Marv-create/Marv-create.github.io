@@ -3,7 +3,7 @@
    et on met le cache à jour en arrière-plan. Une nouvelle version
    publiée sur le site est donc prise en compte au lancement suivant.
    ➜ Change CACHE à chaque mise à jour importante pour forcer le rafraîchissement. */
-const CACHE = 'gomoku-v28';
+const CACHE = 'gomoku-v31';
 const ASSETS = [
   './',
   './index.html',
