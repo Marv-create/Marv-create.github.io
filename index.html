@@ -694,6 +694,30 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .pres-card.pres-danger { background: linear-gradient(135deg, rgba(230,70,50,.22), rgba(230,70,50,.04)); border-color: rgba(240,90,60,.7); }
 .pres-danger .pres-ep { color: #ff7a5c; text-transform: uppercase; letter-spacing: .06em; font: 800 16px/1.2 system-ui, sans-serif; }
 .pres-card .pres-line:last-child { margin-bottom: 0; }
+/* Analyse Club : qualité des coups */
+.an-acc { white-space: nowrap; font-size: 19px; font-weight: 800; color: var(--accent); }
+.an-cls-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.an-cls-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,.06); }
+.an-cls-chip b, .an-cls-legend b { color: var(--c); font-weight: 800; }
+.an-cls-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; margin: 6px 0 2px; color: var(--muted, #aaa); }
+.an-curve-val { margin: 4px 0 0; font-size: 13px; text-align: center; }
+.an-card { background: var(--panel); border-radius: 14px; padding: 12px; }
+.an-card p { margin: 6px 0; }
+.an-moment { border-left: 4px solid var(--c, transparent) !important; }
+.an-moment b { color: var(--c); }
+.an-detail { background: var(--panel); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+.an-detail p { margin: 6px 0; font-size: 14px; }
+.an-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.an-detail-head strong { color: var(--c); }
+.an-sym { background: var(--c); color: #111; border-radius: 999px; min-width: 26px; height: 26px; display: inline-grid; place-items: center; font-size: 13px; font-weight: 800; padding: 0 5px; }
+.an-warn { color: #f3b06a; }
+.an-best { color: #7fd08a; }
+.an-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 5px; }
+.an-mv { border: 0; border-radius: 8px; padding: 4px 0; background: var(--panel); color: inherit; display: grid; justify-items: center; border-bottom: 3px solid var(--c); }
+.an-mv small { font-size: 10px; opacity: .7; }
+.an-mv b { color: var(--c); font-size: 13px; }
+.an-mv.on { outline: 2px solid #fff; }
 </style>
 </head>
 <body>
@@ -1443,6 +1467,53 @@ const AI = (() => {
     return bestMove;
   }
 
+  /* ---------- Notes de tous les coups (analyse de partie) ----------
+     Renvoie [{ x, y, s }] trié du meilleur au moins bon, du point de vue du joueur au trait.
+     `extra` (le coup réellement joué) est toujours noté, même s'il ne fait pas partie des candidats. */
+  function rootScores(game, opts = {}) {
+    const me = game.turn, depth = opts.depth || 4, width = opts.width || 10;
+    const deadline = performance.now() + (opts.time || 250);
+    const roots = ordered(game, me, width + 2);
+    if (opts.extra && !roots.some((p) => p.x === opts.extra.x && p.y === opts.extra.y) && game.isLegal(opts.extra.x, opts.extra.y, me))
+      roots.push({ x: opts.extra.x, y: opts.extra.y });
+    if (!roots.length) return [];
+    const baseLen = game.history.length;
+    const ctx = { nodes: 0, deadline, width };
+    let done = null;
+    for (let d = 1; d <= depth; d++) {
+      const scores = new Map();
+      try {
+        for (const m of roots) {
+          const r = game.play(m.x, m.y);
+          if (!r.ok) continue;
+          let s;
+          if (game.over) s = game.draw ? 0 : WIN;
+          else s = -negamax(game, d - 1, -Infinity, Infinity, 1, ctx);
+          game.undo();
+          scores.set(m, s);
+        }
+      } catch (e) {
+        if (!(e instanceof Timeout)) throw e;
+        while (game.history.length > baseLen) game.undo();
+        break;
+      }
+      done = scores;
+      roots.sort((a, b) => (scores.get(b) ?? -Infinity) - (scores.get(a) ?? -Infinity));
+      if ((scores.get(roots[0]) ?? 0) >= WIN - 100) break;
+    }
+    if (!done) {                       // pas même une profondeur terminée : note statique
+      done = new Map();
+      for (const m of roots) {
+        const r = game.play(m.x, m.y);
+        if (!r.ok) continue;
+        done.set(m, game.over ? (game.draw ? 0 : WIN) : -evaluate(game, game.turn));
+        game.undo();
+      }
+    }
+    return roots.filter((m) => done.has(m)).map((m) => ({ x: m.x, y: m.y, s: done.get(m) }))
+      .sort((a, b) => b.s - a.s);
+  }
+
   /* ---------- Point d'entrée ---------- */
   function chooseMove(game, level = 1, opts = {}) {
     const base = LEVELS[Math.max(1, Math.min(9, level | 0))];
@@ -1498,7 +1569,7 @@ const AI = (() => {
   }
 
   // evaluate, vcf, winningCells, winsAround : aussi utilisés par le coach (analyse, menaces, problèmes)
-  return { chooseMove, candidates, LEVELS, evaluate, vcf, winningCells, winsAround, WIN };
+  return { chooseMove, candidates, LEVELS, evaluate, vcf, winningCells, winsAround, WIN, rootScores };
 })();
 
 if (typeof module !== 'undefined') module.exports = AI;
@@ -2725,33 +2796,106 @@ const Coach = (() => {
   // Le coup (déjà posé) menace-t-il de faire cinq ?
   const isFour = (g, m, color) => AI.winsAround(g, m.x, m.y, color).length > 0;
 
-  // Chance de gagner des Noirs (0 à 1) d'après l'évaluation de l'IA
-  function blackChance(g) {
-    const me = g.turn, v = AI.evaluate(g, me);
-    const p = 1 / (1 + Math.exp(-Math.max(-60000, Math.min(60000, v)) / 3500));
-    return me === 1 ? p : 1 - p;
+
+  // Probabilité de gagner (0 à 1) pour le joueur au trait, d'après une note de l'IA
+  const chanceOf = (s) => (s >= AI.WIN / 4 ? 1 : s <= -AI.WIN / 4 ? 0
+    : 1 / (1 + Math.exp(-Math.max(-60000, Math.min(60000, s)) / 3500)));
+
+  // Qualité d'un coup, du meilleur au pire
+  const CLASSES = ['brilliant', 'best', 'good', 'inaccuracy', 'mistake', 'blunder'];
+  const worse = (a, b) => (CLASSES.indexOf(a) >= CLASSES.indexOf(b) ? a : b);
+  function classify(loss) {
+    if (loss <= 0.03) return 'best';
+    if (loss < 0.10) return 'good';
+    if (loss < 0.20) return 'inaccuracy';
+    if (loss < 0.35) return 'mistake';
+    return 'blunder';
   }
 
-  /* moves : [[x,y],…] · opts : { size, variant } · onProgress(0..1)
-     Renvoie { moments, curve, decisive, winner, counts } */
+  /* Ligne complète d'une victoire forcée par quatre (VCF) pour `color`, qui doit être au trait.
+     Renvoie [{ x, y, c }] (coups des deux camps, le dernier fait cinq) ou [] si pas de VCF. */
+  function vcfLine(g, color, maxMoves = 12) {
+    const seq = [], base = g.history.length, opp = other(color);
+    let won = false;
+    try {
+      for (let k = 0; k < maxMoves && !g.over && g.turn === color; k++) {
+        const wins = AI.winningCells(g, color);
+        const m = wins.length ? wins[0] : vcfFor(g, color, 12, 120, 2500);
+        if (!m || !g.play(m.x, m.y).ok) break;
+        seq.push({ x: m.x, y: m.y, c: color });
+        if (g.over) { won = g.winner === color; break; }
+        const block = AI.winningCells(g, color)[0];
+        if (!block || !g.play(block.x, block.y).ok) break;
+        seq.push({ x: block.x, y: block.y, c: opp });
+      }
+    } finally { while (g.history.length > base) g.undo(); }
+    return won ? seq : [];
+  }
+
+  // Cases où `color` ferait un quatre ouvert (= « trois ouvert » à surveiller)
+  function openThreeCells(g, color, max = 4) {
+    const out = [], save = g.turn;
+    g.turn = color;
+    try {
+      for (const p of AI.candidates(g, 1)) {
+        if (out.length >= max) break;
+        if (g.forbidden(p.x, p.y, color)) continue;
+        if (!g.play(p.x, p.y).ok) continue;
+        const w = g.over ? 0 : AI.winsAround(g, p.x, p.y, color).length;
+        g.undo();
+        if (w >= 2) out.push({ x: p.x, y: p.y });
+      }
+    } finally { g.turn = save; }
+    return out;
+  }
+
+  /* Analyse complète d'une partie.
+     moves : [[x,y],…] · opts : { size, variant } · onProgress(0..1)
+     Renvoie :
+       moves[i]  : { i, color, cls, loss, best, tags } — qualité de chaque coup
+       curve     : chance de gagner des Noirs avant chaque coup (+ position finale)
+       turning   : coups qui ont fait basculer la partie
+       accuracy  : précision de chaque camp (0 à 100)
+       opening   : { end, balance } — fin de l'ouverture et équilibre à ce moment
+       moments, decisive, counts : résumé (version gratuite, statistiques) */
   async function analyze(moves, opts = {}, onProgress) {
-    const g = new Gomoku.Game({ variant: opts.variant || 'freestyle', size: opts.size || 15 });
-    const moments = [], curve = [0.5];
+    const variant = opts.variant || 'freestyle', size = opts.size || 15;
+    const g = new Gomoku.Game({ variant, size });
+    const moments = [], curve = [], list = [];
     const counts = { 1: { err: 0, good: 0 }, 2: { err: 0, good: 0 } };
-    let lastYield = now();
+    const T = Math.max(100, Math.min(300, Math.round(12000 / Math.max(1, moves.length))));
+    let opening = null, lastYield = now();
+    const inCombo = { 1: false, 2: false };
     for (let i = 0; i < moves.length; i++) {
       const [x, y] = moves[i], m = { x, y }, c = g.turn, opp = other(c);
       const myWins = AI.winningCells(g, c), oppWins = AI.winningCells(g, opp);
       let found = null;
       if (myWins.length && !has(myWins, m)) found = { kind: 'missedWin', best: myWins[0], sev: 3 };
       else if (!myWins.length && oppWins.length === 1 && !has(oppWins, m)) found = { kind: 'missedBlock', best: oppWins[0], sev: 3 };
-      let myV = null, oppV = null;
-      if (!found && !myWins.length && !oppWins.length) {
+      let myV = null, oppV = null, myLine = null;
+      if (!myWins.length && !oppWins.length) {
         myV = vcfFor(g, c);
         oppV = vcfFor(g, opp);
       }
+      if (!found && myV && !same(myV, m)) myLine = vcfLine(g, c);
+      // Le coup joué lance-t-il une combinaison gagnante d'au moins 3 coups ?
+      const startsCombo = !myWins.length && !!myV && same(myV, m) && vcfLine(g, c).length >= 5;
+      const threesBefore = !myWins.length && !oppWins.length ? openThreeCells(g, opp) : [];
+
+      // Note de l'IA pour tous les coups possibles, dont celui joué
+      const scored = AI.rootScores(g, { depth: 4, width: 10, time: T, extra: m });
+      const top = scored[0], playedS = (scored.find((q) => same(q, m)) || { s: top ? top.s : 0 }).s;
+      let pBest = top ? chanceOf(top.s) : 0.5, pPlayed = chanceOf(playedS);
+      let best = top ? { x: top.x, y: top.y } : null;
+      if (myWins.length) { pBest = 1; best = myWins[0]; }
+      else if (myV) { pBest = 1; best = myV; }
+      else if (oppWins.length === 1) best = oppWins[0];
+
       const r = g.play(x, y);
       if (!r.ok) break;
+      const won = g.over && g.winner === c;
+      if (won) pPlayed = 1;
+      const tags = [];
       if (!found && !g.over && !myWins.length && !oppWins.length) {
         const four = isFour(g, m, c);
         if (myV && !four && !same(myV, m)) found = { kind: 'missedVcf', best: myV, sev: 2 };
@@ -2760,18 +2904,63 @@ const Coach = (() => {
           if (still) found = { kind: 'ignoredVcf', best: oppV, sev: 2 };
           else found = { kind: 'goodDefense', sev: 0 };
         }
+        // Trois ouvert adverse laissé en place (sans contre-attaque par un quatre)
+        if (!found && !four && threesBefore.length) {
+          const still = openThreeCells(g, opp).filter((p) => has(threesBefore, p));
+          if (still.length) tags.push({ kind: 'missedThree', cells: still });
+        }
       }
+      if (found && found.kind === 'ignoredVcf') { pPlayed = 0; const ln = vcfLine(g, opp); if (ln.length) tags.push({ kind: 'oppLine', line: ln }); }
+      if (found && found.kind === 'missedBlock') pPlayed = 0;
+      if (found && found.kind === 'missedVcf' && myLine && myLine.length) tags.push({ kind: 'myLine', line: myLine });
       if (found) {
         moments.push({ i, color: c, ...found });
         if (found.sev) counts[c].err++; else counts[c].good++;
       }
-      curve.push(g.over ? (g.winner === 1 ? 1 : g.winner === 2 ? 0 : 0.5) : blackChance(g));
+
+      // Qualité du coup (une erreur tactique prouvée l'emporte sur la note de l'IA)
+      if (found && found.sev && found.best) best = found.best;
+      const isBest = !!best && same(best, m) && !(found && found.sev);
+      let loss = isBest || won ? 0 : Math.max(0, pBest - pPlayed);
+      if (pBest >= 0.98 && pPlayed >= 0.9) loss = Math.min(loss, 0.03);   // toujours gagnant
+      if (pBest <= 0.02) loss = 0;                                         // déjà perdu, rien à reprocher
+      let cls = classify(loss);
+      const hopeless = pBest <= 0.05 && found && found.kind === 'ignoredVcf';   // aucune parade possible
+      if (found && found.sev && !hopeless) cls = worse(cls, found.kind === 'missedBlock' || found.kind === 'ignoredVcf' ? 'blunder' : 'mistake');
+      if (found && !found.sev && cls !== 'best') cls = worse('good', cls);
+      // Coup unique : le seul qui tient, et pas une simple parade ou une victoire directe
+      if ((cls === 'best') && isBest && !myWins.length && !oppWins.length && scored.length > 1) {
+        const second = scored.find((q) => !same(q, m));
+        if (second && pBest - chanceOf(second.s) >= 0.3 && pBest > 0.3 && pBest < 0.97) cls = 'brilliant';
+      }
+      // Coup brillant : il lance une combinaison gagnante d'au moins 3 coups
+      // (seulement le premier coup de la combinaison, pas chacun de ses quatre)
+      if (startsCombo && !inCombo[c] && (cls === 'best' || cls === 'good')) cls = 'brilliant';
+      inCombo[c] = startsCombo || (inCombo[c] && isFour(g, m, c));
+      if (CLASSES.indexOf(cls) < 3) tags.length = 0;   // coup correct : pas d'alerte à afficher
+      const alt = scored.find((q) => !same(q, m));
+      list.push({ i, color: c, cls, loss: Math.round(loss * 1000) / 1000, best: isBest ? null : best, tags,
+        alt: alt ? { x: alt.x, y: alt.y } : null, p: pBest });
+      curve.push(c === 1 ? pBest : 1 - pBest);
+
+      // Fin de l'ouverture : la première vraie menace (trois ouvert ou quatre)
+      if (!opening && i >= 2 && !g.over && (AI.winningCells(g, c).length || openThreeCells(g, c, 1).length))
+        opening = { end: i };
       if (now() - lastYield > 30) { if (onProgress) onProgress((i + 1) / moves.length); await new Promise((res) => setTimeout(res, 0)); lastYield = now(); }
     }
     const winner = g.over ? g.winner : 0;
+    if (g.over) curve.push(winner === 1 ? 1 : winner === 2 ? 0 : 0.5);
+    else { const sc = AI.rootScores(g, { depth: 4, width: 10, time: T })[0]; const p = sc ? chanceOf(sc.s) : 0.5; curve.push(g.turn === 1 ? p : 1 - p); }
+    // Lissage d'affichage : la note de l'IA oscille un peu d'un coup à l'autre (camp au trait).
+    // Les vrais basculements (plus de 20 points) restent nets.
+    const raw = curve.slice();
+    for (let k = 1; k < raw.length - 1; k++) {
+      if (Math.abs(raw[k] - raw[k - 1]) < 0.2 && Math.abs(raw[k] - raw[k + 1]) < 0.2)
+        curve[k] = (raw[k - 1] + 2 * raw[k] + raw[k + 1]) / 4;
+    }
     // Attaque finale : coups du gagnant qui menacent tous de faire cinq jusqu'à la victoire
     if (winner) {
-      const g2 = new Gomoku.Game({ variant: opts.variant || 'freestyle', size: opts.size || 15 });
+      const g2 = new Gomoku.Game({ variant, size });
       const fours = [];
       moves.forEach(([x, y], i) => { const c = g2.turn; g2.play(x, y); if (c === winner) fours.push({ i, four: g2.over || isFour(g2, { x, y }, c) }); });
       let k = fours.length - 1;
@@ -2780,15 +2969,71 @@ const Coach = (() => {
       if (len >= 3) { moments.push({ i: fours[k].i, color: winner, kind: 'combo', n: len, sev: 0 }); counts[winner].good++; }
     }
     moments.sort((a, b) => a.i - b.i);
-    // Moment décisif : la dernière grosse erreur du perdant, sinon l'attaque finale du gagnant
     let decisive = null;
     if (winner) {
       const loser = other(winner);
       const errs = moments.filter((mo) => mo.color === loser && mo.sev > 0);
       decisive = errs.length ? errs[errs.length - 1] : moments.find((mo) => mo.kind === 'combo') || null;
     }
+    // Rattrapage : si la recherche suivante (plus complète) montre que le coup a laissé
+    // une victoire forcée à l'adversaire, c'était une erreur même si la première note ne l'a pas vu.
+    for (const q of list) {
+      const next = curve[q.i + 1];
+      if (next == null) continue;
+      const after = q.color === 1 ? next : 1 - next;
+      if (after <= 0.05 && q.p >= 0.2 && q.p - after > q.loss) {
+        q.loss = Math.round((q.p - after) * 1000) / 1000;
+        q.cls = worse(q.cls, classify(q.loss));
+        if (!q.best) q.best = q.alt;
+      }
+    }
+    for (const q of list) { delete q.alt; delete q.p; }
+    // Tournants : les plus grosses erreurs (jusqu'à 3), dans l'ordre de la partie
+    // (+ les coups brillants qui ont fait gagner)
+    const turning = [...list.filter((q) => q.cls === 'mistake' || q.cls === 'blunder').sort((a, b) => b.loss - a.loss),
+      ...list.filter((q) => q.cls === 'brilliant')].slice(0, 3).map((q) => q.i).sort((a, b) => a - b);
+    // Moment décisif cohérent avec la note des coups : la plus grosse erreur du perdant,
+    // sinon le coup brillant du gagnant, sinon l'attaque finale.
+    if (winner) {
+      const loser = other(winner);
+      const worst = list.filter((q) => q.color === loser && CLASSES.indexOf(q.cls) >= 3).sort((a, b) => b.loss - a.loss)[0];
+      const shine = list.find((q) => q.color === winner && q.cls === 'brilliant');
+      const pickMoment = (q) => moments.find((mo) => mo.i === q.i && mo.sev) || { i: q.i, color: q.color, kind: 'cls', cls: q.cls, best: q.best, sev: q.cls === 'brilliant' ? 0 : 1 };
+      if (worst) decisive = pickMoment(worst);
+      else if (shine) decisive = pickMoment(shine);
+      else if (decisive && decisive.sev) decisive = moments.find((mo) => mo.kind === 'combo') || null;   // erreur sans parade possible
+    }
+    // Précision : 100 = que des meilleurs coups
+    const accuracy = {}, classes = {};
+    for (const c of [1, 2]) {
+      const mine = list.filter((q) => q.color === c);
+      accuracy[c] = mine.length ? Math.round(mine.reduce((sum, q) => sum + Math.max(0, 1 - q.loss / 0.5), 0) / mine.length * 100) : 0;
+      classes[c] = Object.fromEntries(CLASSES.map((k) => [k, mine.filter((q) => q.cls === k).length]));
+    }
+    if (!opening) opening = { end: Math.min(moves.length, 6) - 1 };
+    opening.balance = curve[Math.min(curve.length - 1, opening.end + 1)];
     if (onProgress) onProgress(1);
-    return { moments, curve, decisive, winner, counts, n: moves.length };
+    return { moments, curve, decisive, winner, counts, n: moves.length, moves: list, turning, accuracy, classes, opening, variant };
+  }
+
+  /* « Et si… » : la suite probable selon l'IA si on avait joué `alt` au coup i.
+     Renvoie [{ x, y, c }] (le coup alternatif puis jusqu'à `plies - 1` réponses). */
+  function continuation(moves, i, alt, opts = {}, plies = 5) {
+    const g = new Gomoku.Game({ variant: opts.variant || 'freestyle', size: opts.size || 15 });
+    for (let j = 0; j < i; j++) g.play(...moves[j]);
+    const out = [];
+    let m = alt;
+    for (let k = 0; k < plies && m && !g.over; k++) {
+      const c = g.turn;
+      if (!g.play(m.x, m.y).ok) break;
+      out.push({ x: m.x, y: m.y, c });
+      if (g.over) break;
+      const me = g.turn, wins = AI.winningCells(g, me), block = AI.winningCells(g, other(me));
+      if (wins.length) m = wins[0];
+      else if (block.length) m = block[0];
+      else { const sc = AI.rootScores(g, { depth: 2, width: 8, time: 120 })[0]; m = sc ? { x: sc.x, y: sc.y } : null; }
+    }
+    return out;
   }
 
   /* Menaces visibles sur le plateau (entraîneur), pour le joueur au trait :
@@ -2853,7 +3098,7 @@ const Coach = (() => {
     return { status: 'continue', reply: block };
   }
 
-  return { analyze, threats, decode, puzzleGame, puzzleMove, vcfFor };
+  return { analyze, continuation, vcfLine, threats, decode, puzzleGame, puzzleMove, vcfFor, CLASSES };
 })();
 
 if (typeof module !== 'undefined') module.exports = Coach;
@@ -4029,7 +4274,7 @@ I18N.add('fr', {
   "cs.clubOnly": "Club du Maître",
   "cs.fair": "Le jeu reste complet et gratuit : tous les niveaux, les Gardiens, le jeu en ligne et les titres. Le Club ne donne aucun avantage en partie classée.",
   "cs.perk.analysis": "Analyse de tes parties",
-  "cs.perk.analysis.d": "Le coup qui a tout fait basculer, chaque erreur avec le meilleur coup, et la courbe de la partie.",
+  "cs.perk.analysis.d": "Chaque coup noté de Brillant à Gaffe, la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'IA aurait jouée, sur un plateau rejouable.",
   "cs.perk.analysis.free": "résumé de la dernière partie",
   "cs.perk.analysis.club": "analyse complète de toutes tes parties",
   "cs.perk.puzzles": "Problèmes à résoudre",
@@ -4243,7 +4488,51 @@ I18N.add('fr', {
   "pres.dg.12": "La pression monte dès les premières pierres : {pct} % des parties gagnées en {n} coups ou moins.",
   "pres.dg.13": "Pas besoin de tout le plateau, juste des {n} premiers coups : assez pour gagner {pct} % des parties.",
   "pres.dg.14": "Chaque pierre posée est un ultimatum : {pct} % de victoires dans les {n} premiers coups.",
-  "pres.dg.15": "Spécialiste du blitz : règle {pct} % de ses parties en {n} coups ou moins."
+  "pres.dg.15": "Spécialiste du blitz : règle {pct} % de ses parties en {n} coups ou moins.",
+  "on.secuTitle": "Sécurité du compte",
+  "on.secuSub": "Ton mot de passe et ton code de récupération te permettent de retrouver ton compte sur un autre téléphone.",
+  "an.accuracy": "Précision {n} %",
+  "an.cls.brilliant": "Brillant",
+  "an.cls.best": "Meilleur coup",
+  "an.cls.good": "Bon coup",
+  "an.cls.inaccuracy": "Imprécision",
+  "an.cls.mistake": "Erreur",
+  "an.cls.blunder": "Gaffe",
+  "an.clsd.brilliant": "Coup remarquable : il lance une combinaison gagnante ou c'est le seul coup qui tient.",
+  "an.clsd.best": "Le coup que l'IA aurait joué.",
+  "an.clsd.good": "Coup solide : la partie reste bien en main.",
+  "an.clsd.inaccuracy": "Il y avait mieux : une occasion est passée ou la défense s'est un peu fragilisée.",
+  "an.clsd.mistake": "Ce coup donne un net avantage à l'adversaire.",
+  "an.clsd.blunder": "Coup perdant : il mène tout droit à la défaite.",
+  "an.more2": "Avec le Club du Maître : chaque coup noté (de Brillant à Gaffe), la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'IA aurait jouée.",
+  "an.curveTitle": "Chance de gagner, coup par coup",
+  "an.curveVal": "Après le coup {n} · Noirs {b} % · Blancs {w} %",
+  "an.curveStart": "Début · Noirs {b} % · Blancs {w} %",
+  "an.opening": "Ouverture",
+  "an.openingRange": "Coups 1 à {n} : la mise en place, avant la première vraie menace (trois ouvert ou quatre).",
+  "an.bal.even": "Position équilibrée à la sortie de l'ouverture (Noirs {b} % · Blancs {w} %).",
+  "an.bal.edge": "Léger avantage à la sortie de l'ouverture : {side} ({p} %).",
+  "an.bal.clear": "Net avantage à la sortie de l'ouverture : {side} ({p} %).",
+  "an.openingNote": "Au Gomoku libre, les Noirs jouent en premier et ont un avantage naturel.",
+  "an.openingSee": "Voir la position au coup {n}",
+  "an.turning": "Tournants de la partie",
+  "an.turnLine": "{cls} ({who}) : chance de gagner {from} % → {to} %",
+  "an.turningNone": "Aucune grosse erreur : la partie s'est jouée sur des détails.",
+  "an.board": "Rejouer la partie",
+  "an.legend2": "Flèche verte : meilleur coup · Cercle orange : menace à surveiller · Chiffres : suite de la partie",
+  "an.allMoves": "Tous les coups",
+  "an.pickMove": "Touche un coup de la liste ou un point de la courbe.",
+  "an.moveHead": "Coup {n} · {who} · {cell}",
+  "an.lineInfo": "Si {cell} avait été joué : voici la suite la plus probable selon l'IA (coups numérotés).",
+  "an.comboInfo": "La combinaison gagnante, coup par coup (chaque coup menace de faire cinq).",
+  "an.t.myLine": "Victoire forcée ratée : il y avait une combinaison gagnante en {n} coups.",
+  "an.t.oppLine": "Combinaison adverse non arrêtée : l'adversaire gagne de force en {n} coups.",
+  "an.t.missedThree": "Un trois ouvert adverse est resté sans réponse (cercle orange).",
+  "an.bestMove": "Meilleur coup : {cell} (flèche verte).",
+  "an.backGame": "Revenir à la partie",
+  "an.showLine": "▶ Voir la suite de l'IA",
+  "an.showCombo": "▶ Voir la combinaison",
+  "an.k.cls": "Coup {n} ({who}) — {cls} : {desc}"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -4834,7 +5123,7 @@ I18N.add('en', {
   "cs.clubOnly": "Master's Club",
   "cs.fair": "The game stays complete and free: all levels, the Guardians, online play and titles. The Club gives no advantage in ranked games.",
   "cs.perk.analysis": "Analysis of your games",
-  "cs.perk.analysis.d": "The move that turned the game, every mistake with the best move, and the game curve.",
+  "cs.perk.analysis.d": "Every move rated from Brilliant to Blunder, the advantage graph, turning points, missed combinations and the AI's continuation, on a replayable board.",
   "cs.perk.analysis.free": "summary of your last game",
   "cs.perk.analysis.club": "full analysis of all your games",
   "cs.perk.puzzles": "Puzzles",
@@ -5048,7 +5337,51 @@ I18N.add('en', {
   "pres.dg.12": "Pressure builds from the very first stones: {pct}% of games won in {n} moves or fewer.",
   "pres.dg.13": "No need for the whole board, just the first {n} moves: enough to win {pct}% of games.",
   "pres.dg.14": "Every stone is an ultimatum: {pct}% of wins within the first {n} moves.",
-  "pres.dg.15": "Blitz specialist: settles {pct}% of games in {n} moves or fewer."
+  "pres.dg.15": "Blitz specialist: settles {pct}% of games in {n} moves or fewer.",
+  "on.secuTitle": "Account security",
+  "on.secuSub": "Your password and recovery code let you get your account back on another phone.",
+  "an.accuracy": "Accuracy {n}%",
+  "an.cls.brilliant": "Brilliant",
+  "an.cls.best": "Best move",
+  "an.cls.good": "Good move",
+  "an.cls.inaccuracy": "Inaccuracy",
+  "an.cls.mistake": "Mistake",
+  "an.cls.blunder": "Blunder",
+  "an.clsd.brilliant": "Remarkable move: it starts a winning combination or is the only move that holds.",
+  "an.clsd.best": "The move the AI would have played.",
+  "an.clsd.good": "Solid move: the game stays under control.",
+  "an.clsd.inaccuracy": "There was better: a chance slipped by or the defense got a little weaker.",
+  "an.clsd.mistake": "This move gives the opponent a clear advantage.",
+  "an.clsd.blunder": "Losing move: it leads straight to defeat.",
+  "an.more2": "With the Master's Club: every move rated (Brilliant to Blunder), the advantage graph, turning points, missed combinations and the line the AI would have played.",
+  "an.curveTitle": "Chance of winning, move by move",
+  "an.curveVal": "After move {n} · Black {b}% · White {w}%",
+  "an.curveStart": "Start · Black {b}% · White {w}%",
+  "an.opening": "Opening",
+  "an.openingRange": "Moves 1 to {n}: the setup, before the first real threat (open three or four).",
+  "an.bal.even": "Balanced position after the opening (Black {b}% · White {w}%).",
+  "an.bal.edge": "Slight edge after the opening: {side} ({p}%).",
+  "an.bal.clear": "Clear advantage after the opening: {side} ({p}%).",
+  "an.openingNote": "In freestyle Gomoku, Black moves first and has a natural advantage.",
+  "an.openingSee": "See the position at move {n}",
+  "an.turning": "Turning points",
+  "an.turnLine": "{cls} ({who}): winning chance {from}% → {to}%",
+  "an.turningNone": "No big mistake: the game was decided by details.",
+  "an.board": "Replay the game",
+  "an.legend2": "Green arrow: best move · Orange circle: threat to watch · Numbers: continuation",
+  "an.allMoves": "All moves",
+  "an.pickMove": "Tap a move in the list or a point on the graph.",
+  "an.moveHead": "Move {n} · {who} · {cell}",
+  "an.lineInfo": "If {cell} had been played: here is the most likely continuation according to the AI (numbered moves).",
+  "an.comboInfo": "The winning combination, move by move (each move threatens five).",
+  "an.t.myLine": "Missed forced win: there was a winning combination in {n} moves.",
+  "an.t.oppLine": "Opponent's combination not stopped: they force a win in {n} moves.",
+  "an.t.missedThree": "An open three by the opponent was left unanswered (orange circle).",
+  "an.bestMove": "Best move: {cell} (green arrow).",
+  "an.backGame": "Back to the game",
+  "an.showLine": "▶ See the AI's continuation",
+  "an.showCombo": "▶ See the combination",
+  "an.k.cls": "Move {n} ({who}) — {cls}: {desc}"
 });
 </script>
 <script id="src-lang-es">
@@ -5637,7 +5970,7 @@ I18N.add('es', {
   "cs.clubOnly": "Club del Maestro",
   "cs.fair": "El juego sigue completo y gratis: todos los niveles, los Guardianes, el juego en línea y los títulos. El Club no da ninguna ventaja en partidas clasificatorias.",
   "cs.perk.analysis": "Análisis de tus partidas",
-  "cs.perk.analysis.d": "La jugada que lo cambió todo, cada error con la mejor jugada y la curva de la partida.",
+  "cs.perk.analysis.d": "Cada jugada evaluada de Brillante a Error grave, la curva de ventaja, los puntos de inflexión, las combinaciones perdidas y la continuación de la IA, en un tablero para repetir.",
   "cs.perk.analysis.free": "resumen de la última partida",
   "cs.perk.analysis.club": "análisis completo de todas tus partidas",
   "cs.perk.puzzles": "Problemas",
@@ -5851,7 +6184,51 @@ I18N.add('es', {
   "pres.dg.12": "La presión sube desde las primeras piedras: {pct} % de partidas ganadas en {n} jugadas o menos.",
   "pres.dg.13": "No necesita todo el tablero, solo las {n} primeras jugadas: suficiente para ganar el {pct} % de las partidas.",
   "pres.dg.14": "Cada piedra es un ultimátum: {pct} % de victorias en las {n} primeras jugadas.",
-  "pres.dg.15": "Especialista del blitz: resuelve el {pct} % de sus partidas en {n} jugadas o menos."
+  "pres.dg.15": "Especialista del blitz: resuelve el {pct} % de sus partidas en {n} jugadas o menos.",
+  "on.secuTitle": "Seguridad de la cuenta",
+  "on.secuSub": "Tu contraseña y tu código de recuperación te permiten recuperar tu cuenta en otro teléfono.",
+  "an.accuracy": "Precisión {n} %",
+  "an.cls.brilliant": "Brillante",
+  "an.cls.best": "Mejor jugada",
+  "an.cls.good": "Buena jugada",
+  "an.cls.inaccuracy": "Imprecisión",
+  "an.cls.mistake": "Error",
+  "an.cls.blunder": "Error grave",
+  "an.clsd.brilliant": "Jugada notable: inicia una combinación ganadora o es la única que aguanta.",
+  "an.clsd.best": "La jugada que habría hecho la IA.",
+  "an.clsd.good": "Jugada sólida: la partida sigue bajo control.",
+  "an.clsd.inaccuracy": "Había algo mejor: se escapó una ocasión o la defensa se debilitó un poco.",
+  "an.clsd.mistake": "Esta jugada da una clara ventaja al rival.",
+  "an.clsd.blunder": "Jugada perdedora: lleva directamente a la derrota.",
+  "an.more2": "Con el Club del Maestro: cada jugada evaluada (de Brillante a Error grave), la curva de ventaja, los puntos de inflexión, las combinaciones perdidas y la continuación de la IA.",
+  "an.curveTitle": "Probabilidad de ganar, jugada a jugada",
+  "an.curveVal": "Tras la jugada {n} · Negras {b} % · Blancas {w} %",
+  "an.curveStart": "Inicio · Negras {b} % · Blancas {w} %",
+  "an.opening": "Apertura",
+  "an.openingRange": "Jugadas 1 a {n}: la preparación, antes de la primera amenaza real (tres abierto o cuatro).",
+  "an.bal.even": "Posición equilibrada al salir de la apertura (Negras {b} % · Blancas {w} %).",
+  "an.bal.edge": "Ligera ventaja al salir de la apertura: {side} ({p} %).",
+  "an.bal.clear": "Clara ventaja al salir de la apertura: {side} ({p} %).",
+  "an.openingNote": "En el Gomoku libre, las negras juegan primero y tienen una ventaja natural.",
+  "an.openingSee": "Ver la posición en la jugada {n}",
+  "an.turning": "Puntos de inflexión",
+  "an.turnLine": "{cls} ({who}): probabilidad de ganar {from} % → {to} %",
+  "an.turningNone": "Ningún error grave: la partida se decidió por detalles.",
+  "an.board": "Repetir la partida",
+  "an.legend2": "Flecha verde: mejor jugada · Círculo naranja: amenaza a vigilar · Números: continuación",
+  "an.allMoves": "Todas las jugadas",
+  "an.pickMove": "Toca una jugada de la lista o un punto de la curva.",
+  "an.moveHead": "Jugada {n} · {who} · {cell}",
+  "an.lineInfo": "Si se hubiera jugado {cell}: esta es la continuación más probable según la IA (jugadas numeradas).",
+  "an.comboInfo": "La combinación ganadora, jugada a jugada (cada jugada amenaza con cinco).",
+  "an.t.myLine": "Victoria forzada perdida: había una combinación ganadora en {n} jugadas.",
+  "an.t.oppLine": "Combinación rival sin detener: el rival gana a la fuerza en {n} jugadas.",
+  "an.t.missedThree": "Un tres abierto del rival quedó sin respuesta (círculo naranja).",
+  "an.bestMove": "Mejor jugada: {cell} (flecha verde).",
+  "an.backGame": "Volver a la partida",
+  "an.showLine": "▶ Ver la continuación de la IA",
+  "an.showCombo": "▶ Ver la combinación",
+  "an.k.cls": "Jugada {n} ({who}) — {cls}: {desc}"
 });
 </script>
 <script id="src-lang-pt">
@@ -6440,7 +6817,7 @@ I18N.add('pt', {
   "cs.clubOnly": "Clube do Mestre",
   "cs.fair": "O jogo continua completo e grátis: todos os níveis, os Guardiões, o jogo online e os títulos. O Clube não dá nenhuma vantagem em partidas ranqueadas.",
   "cs.perk.analysis": "Análise das suas partidas",
-  "cs.perk.analysis.d": "A jogada que mudou tudo, cada erro com a melhor jogada e a curva da partida.",
+  "cs.perk.analysis.d": "Cada lance avaliado de Brilhante a Erro grave, a curva de vantagem, as viradas, as combinações perdidas e a continuação da IA, num tabuleiro para rever.",
   "cs.perk.analysis.free": "resumo da última partida",
   "cs.perk.analysis.club": "análise completa de todas as suas partidas",
   "cs.perk.puzzles": "Problemas",
@@ -6654,7 +7031,51 @@ I18N.add('pt', {
   "pres.dg.12": "A pressão sobe desde as primeiras pedras: {pct}% das partidas vencidas em {n} lances ou menos.",
   "pres.dg.13": "Não precisa do tabuleiro todo, só dos {n} primeiros lances: o bastante para vencer {pct}% das partidas.",
   "pres.dg.14": "Cada pedra é um ultimato: {pct}% de vitórias nos {n} primeiros lances.",
-  "pres.dg.15": "Especialista em blitz: resolve {pct}% das partidas em {n} lances ou menos."
+  "pres.dg.15": "Especialista em blitz: resolve {pct}% das partidas em {n} lances ou menos.",
+  "on.secuTitle": "Segurança da conta",
+  "on.secuSub": "Sua senha e seu código de recuperação permitem recuperar sua conta em outro celular.",
+  "an.accuracy": "Precisão {n}%",
+  "an.cls.brilliant": "Brilhante",
+  "an.cls.best": "Melhor lance",
+  "an.cls.good": "Bom lance",
+  "an.cls.inaccuracy": "Imprecisão",
+  "an.cls.mistake": "Erro",
+  "an.cls.blunder": "Erro grave",
+  "an.clsd.brilliant": "Lance notável: inicia uma combinação vencedora ou é o único que segura.",
+  "an.clsd.best": "O lance que a IA teria jogado.",
+  "an.clsd.good": "Lance sólido: a partida continua sob controle.",
+  "an.clsd.inaccuracy": "Havia algo melhor: uma chance passou ou a defesa enfraqueceu um pouco.",
+  "an.clsd.mistake": "Este lance dá uma clara vantagem ao adversário.",
+  "an.clsd.blunder": "Lance perdedor: leva direto à derrota.",
+  "an.more2": "Com o Clube do Mestre: cada lance avaliado (de Brilhante a Erro grave), a curva de vantagem, as viradas, as combinações perdidas e a continuação da IA.",
+  "an.curveTitle": "Chance de vencer, lance a lance",
+  "an.curveVal": "Após o lance {n} · Pretas {b}% · Brancas {w}%",
+  "an.curveStart": "Início · Pretas {b}% · Brancas {w}%",
+  "an.opening": "Abertura",
+  "an.openingRange": "Lances 1 a {n}: a preparação, antes da primeira ameaça real (três aberto ou quatro).",
+  "an.bal.even": "Posição equilibrada ao sair da abertura (Pretas {b}% · Brancas {w}%).",
+  "an.bal.edge": "Leve vantagem ao sair da abertura: {side} ({p}%).",
+  "an.bal.clear": "Clara vantagem ao sair da abertura: {side} ({p}%).",
+  "an.openingNote": "No Gomoku livre, as pretas jogam primeiro e têm uma vantagem natural.",
+  "an.openingSee": "Ver a posição no lance {n}",
+  "an.turning": "Viradas da partida",
+  "an.turnLine": "{cls} ({who}): chance de vencer {from}% → {to}%",
+  "an.turningNone": "Nenhum erro grave: a partida foi decidida nos detalhes.",
+  "an.board": "Rever a partida",
+  "an.legend2": "Seta verde: melhor lance · Círculo laranja: ameaça a vigiar · Números: continuação",
+  "an.allMoves": "Todos os lances",
+  "an.pickMove": "Toque num lance da lista ou num ponto da curva.",
+  "an.moveHead": "Lance {n} · {who} · {cell}",
+  "an.lineInfo": "Se {cell} tivesse sido jogado: esta é a continuação mais provável segundo a IA (lances numerados).",
+  "an.comboInfo": "A combinação vencedora, lance a lance (cada lance ameaça fazer cinco).",
+  "an.t.myLine": "Vitória forçada perdida: havia uma combinação vencedora em {n} lances.",
+  "an.t.oppLine": "Combinação adversária não parada: o adversário vence à força em {n} lances.",
+  "an.t.missedThree": "Um três aberto do adversário ficou sem resposta (círculo laranja).",
+  "an.bestMove": "Melhor lance: {cell} (seta verde).",
+  "an.backGame": "Voltar à partida",
+  "an.showLine": "▶ Ver a continuação da IA",
+  "an.showCombo": "▶ Ver a combinação",
+  "an.k.cls": "Lance {n} ({who}) — {cls}: {desc}"
 });
 </script>
 <script id="src-lang-de">
@@ -7243,7 +7664,7 @@ I18N.add('de', {
   "cs.clubOnly": "Meister-Club",
   "cs.fair": "Das Spiel bleibt vollständig und kostenlos: alle Stufen, die Wächter, Online-Spiel und Titel. Der Club bringt keinen Vorteil in Ranglistenpartien.",
   "cs.perk.analysis": "Analyse deiner Partien",
-  "cs.perk.analysis.d": "Der Zug, der alles entschied, jeder Fehler mit dem besten Zug und die Verlaufskurve.",
+  "cs.perk.analysis.d": "Jeder Zug bewertet von Brillant bis Patzer, Vorteilskurve, Wendepunkte, verpasste Kombinationen und die Fortsetzung der KI – auf einem Brett zum Nachspielen.",
   "cs.perk.analysis.free": "Zusammenfassung der letzten Partie",
   "cs.perk.analysis.club": "vollständige Analyse aller Partien",
   "cs.perk.puzzles": "Aufgaben",
@@ -7457,7 +7878,51 @@ I18N.add('de', {
   "pres.dg.12": "Der Druck steigt ab den ersten Steinen: {pct} % der Partien in {n} Zügen oder weniger gewonnen.",
   "pres.dg.13": "Braucht nicht das ganze Brett, nur die ersten {n} Züge: genug für {pct} % der Siege.",
   "pres.dg.14": "Jeder Stein ist ein Ultimatum: {pct} % Siege in den ersten {n} Zügen.",
-  "pres.dg.15": "Blitz als Spezialität: entscheidet {pct} % der Partien in {n} Zügen oder weniger."
+  "pres.dg.15": "Blitz als Spezialität: entscheidet {pct} % der Partien in {n} Zügen oder weniger.",
+  "on.secuTitle": "Kontosicherheit",
+  "on.secuSub": "Mit Passwort und Wiederherstellungscode findest du dein Konto auf einem anderen Handy wieder.",
+  "an.accuracy": "Genauigkeit {n} %",
+  "an.cls.brilliant": "Brillant",
+  "an.cls.best": "Bester Zug",
+  "an.cls.good": "Guter Zug",
+  "an.cls.inaccuracy": "Ungenauigkeit",
+  "an.cls.mistake": "Fehler",
+  "an.cls.blunder": "Patzer",
+  "an.clsd.brilliant": "Bemerkenswerter Zug: Er startet eine Gewinnkombination oder ist der einzige haltbare Zug.",
+  "an.clsd.best": "Der Zug, den die KI gespielt hätte.",
+  "an.clsd.good": "Solider Zug: Die Partie bleibt im Griff.",
+  "an.clsd.inaccuracy": "Es gab Besseres: Eine Chance wurde verpasst oder die Verteidigung etwas geschwächt.",
+  "an.clsd.mistake": "Dieser Zug verschafft dem Gegner einen klaren Vorteil.",
+  "an.clsd.blunder": "Verlustzug: Er führt direkt zur Niederlage.",
+  "an.more2": "Mit dem Meister-Club: jeder Zug bewertet (von Brillant bis Patzer), die Vorteilskurve, Wendepunkte, verpasste Kombinationen und die Fortsetzung der KI.",
+  "an.curveTitle": "Gewinnchance, Zug für Zug",
+  "an.curveVal": "Nach Zug {n} · Schwarz {b} % · Weiß {w} %",
+  "an.curveStart": "Start · Schwarz {b} % · Weiß {w} %",
+  "an.opening": "Eröffnung",
+  "an.openingRange": "Züge 1 bis {n}: der Aufbau vor der ersten echten Drohung (offene Drei oder Vier).",
+  "an.bal.even": "Ausgeglichene Stellung nach der Eröffnung (Schwarz {b} % · Weiß {w} %).",
+  "an.bal.edge": "Leichter Vorteil nach der Eröffnung: {side} ({p} %).",
+  "an.bal.clear": "Klarer Vorteil nach der Eröffnung: {side} ({p} %).",
+  "an.openingNote": "Beim freien Gomoku zieht Schwarz zuerst und hat einen natürlichen Vorteil.",
+  "an.openingSee": "Stellung nach Zug {n} ansehen",
+  "an.turning": "Wendepunkte",
+  "an.turnLine": "{cls} ({who}): Gewinnchance {from} % → {to} %",
+  "an.turningNone": "Kein großer Fehler: Die Partie wurde durch Details entschieden.",
+  "an.board": "Partie nachspielen",
+  "an.legend2": "Grüner Pfeil: bester Zug · Oranger Kreis: Drohung · Zahlen: Fortsetzung",
+  "an.allMoves": "Alle Züge",
+  "an.pickMove": "Tippe auf einen Zug in der Liste oder einen Punkt der Kurve.",
+  "an.moveHead": "Zug {n} · {who} · {cell}",
+  "an.lineInfo": "Wenn {cell} gespielt worden wäre: die wahrscheinlichste Fortsetzung laut KI (nummerierte Züge).",
+  "an.comboInfo": "Die Gewinnkombination, Zug für Zug (jeder Zug droht eine Fünf).",
+  "an.t.myLine": "Verpasster Zwangsgewinn: Es gab eine Gewinnkombination in {n} Zügen.",
+  "an.t.oppLine": "Gegnerische Kombination nicht gestoppt: Der Gegner gewinnt erzwungen in {n} Zügen.",
+  "an.t.missedThree": "Eine offene Drei des Gegners blieb unbeantwortet (oranger Kreis).",
+  "an.bestMove": "Bester Zug: {cell} (grüner Pfeil).",
+  "an.backGame": "Zurück zur Partie",
+  "an.showLine": "▶ Fortsetzung der KI ansehen",
+  "an.showCombo": "▶ Kombination ansehen",
+  "an.k.cls": "Zug {n} ({who}) — {cls}: {desc}"
 });
 </script>
 <script id="src-lang-ja">
@@ -8046,7 +8511,7 @@ I18N.add('ja', {
   "cs.clubOnly": "師範クラブ",
   "cs.fair": "全レベル、ガーディアン、オンライン対戦、称号はすべて無料のまま。クラブはランク戦で有利になりません。",
   "cs.perk.analysis": "対局の分析",
-  "cs.perk.analysis.d": "勝負を分けた一手、すべてのミスと最善手、対局の流れのグラフ。",
+  "cs.perk.analysis.d": "全ての手を妙手〜大悪手で評価。形勢グラフ、勝負の分かれ目、見逃した連続攻撃、AIの続きを再生できる盤で。",
   "cs.perk.analysis.free": "直前の対局の要約",
   "cs.perk.analysis.club": "すべての対局を完全分析",
   "cs.perk.puzzles": "問題",
@@ -8260,7 +8725,51 @@ I18N.add('ja', {
   "pres.dg.12": "最初の数手から圧が高まる：{pct}%を{n}手以内で勝利。",
   "pres.dg.13": "盤全体はいらない。最初の{n}手で十分：{pct}%の対局に勝つ。",
   "pres.dg.14": "一手一手が最後通告：最初の{n}手での勝利が{pct}%。",
-  "pres.dg.15": "電撃戦の専門家：{pct}%の対局を{n}手以内で決める。"
+  "pres.dg.15": "電撃戦の専門家：{pct}%の対局を{n}手以内で決める。",
+  "on.secuTitle": "アカウントの安全",
+  "on.secuSub": "パスワードと復旧コードがあれば、別のスマホでもアカウントを取り戻せます。",
+  "an.accuracy": "精度 {n}%",
+  "an.cls.brilliant": "妙手",
+  "an.cls.best": "最善手",
+  "an.cls.good": "好手",
+  "an.cls.inaccuracy": "緩手",
+  "an.cls.mistake": "悪手",
+  "an.cls.blunder": "大悪手",
+  "an.clsd.brilliant": "見事な一手：必勝の連続攻撃を始めるか、唯一持ちこたえる手。",
+  "an.clsd.best": "AIが選ぶ手。",
+  "an.clsd.good": "堅実な手。形勢を保っている。",
+  "an.clsd.inaccuracy": "もっと良い手があった。好機を逃したか、守りが少し弱まった。",
+  "an.clsd.mistake": "この手で相手がはっきり優勢になった。",
+  "an.clsd.blunder": "敗着：そのまま負けにつながる。",
+  "an.more2": "名人クラブなら：全ての手を評価（妙手〜大悪手）、形勢グラフ、勝負の分かれ目、見逃した連続攻撃、AIの続きの手。",
+  "an.curveTitle": "勝率の推移",
+  "an.curveVal": "{n}手目の後 · 黒 {b}% · 白 {w}%",
+  "an.curveStart": "開始 · 黒 {b}% · 白 {w}%",
+  "an.opening": "序盤",
+  "an.openingRange": "1〜{n}手目：最初の本当の脅威（活三か四）までの布石。",
+  "an.bal.even": "序盤終了時は互角（黒 {b}% · 白 {w}%）。",
+  "an.bal.edge": "序盤終了時、やや優勢：{side}（{p}%）。",
+  "an.bal.clear": "序盤終了時、はっきり優勢：{side}（{p}%）。",
+  "an.openingNote": "自由五目並べでは黒が先手で、もともと有利。",
+  "an.openingSee": "{n}手目の局面を見る",
+  "an.turning": "勝負の分かれ目",
+  "an.turnLine": "{cls}（{who}）：勝率 {from}% → {to}%",
+  "an.turningNone": "大きなミスなし。細部で勝負が決まった。",
+  "an.board": "対局を再生",
+  "an.legend2": "緑の矢印：最善手 · オレンジの円：注意すべき脅威 · 数字：続きの手",
+  "an.allMoves": "全ての手",
+  "an.pickMove": "リストの手かグラフの点をタップ。",
+  "an.moveHead": "{n}手目 · {who} · {cell}",
+  "an.lineInfo": "{cell}に打っていたら：AIが考える最も有力な続き（番号順）。",
+  "an.comboInfo": "必勝の連続攻撃（毎手、五連を狙う）。",
+  "an.t.myLine": "必勝を逃した：{n}手で勝てる連続攻撃があった。",
+  "an.t.oppLine": "相手の連続攻撃を止められず：{n}手で必勝。",
+  "an.t.missedThree": "相手の活三に対応しなかった（オレンジの円）。",
+  "an.bestMove": "最善手：{cell}（緑の矢印）。",
+  "an.backGame": "対局に戻る",
+  "an.showLine": "▶ AIの続きを見る",
+  "an.showCombo": "▶ 連続攻撃を見る",
+  "an.k.cls": "{n}手目（{who}）— {cls}：{desc}"
 });
 </script>
 <script id="src-lang-zh">
@@ -8849,7 +9358,7 @@ I18N.add('zh', {
   "cs.clubOnly": "大师俱乐部",
   "cs.fair": "游戏依然完整免费：所有难度、守护者、在线对战和称号。俱乐部不会在排位赛中带来任何优势。",
   "cs.perk.analysis": "对局分析",
-  "cs.perk.analysis.d": "扭转局势的一步、每个失误及最佳着法，以及对局曲线。",
+  "cs.perk.analysis.d": "每一步从妙手到败着评分，优势曲线、转折点、错过的组合以及AI后续，可在棋盘上复盘。",
   "cs.perk.analysis.free": "上一局摘要",
   "cs.perk.analysis.club": "所有对局的完整分析",
   "cs.perk.puzzles": "练习题",
@@ -9063,7 +9572,51 @@ I18N.add('zh', {
   "pres.dg.12": "从第一颗子起压力便陡增：{pct}%的对局在{n}手内获胜。",
   "pres.dg.13": "无需整个棋盘，前{n}手就够了：足以赢下{pct}%的对局。",
   "pres.dg.14": "每一手都是最后通牒：{pct}%在前{n}手内获胜。",
-  "pres.dg.15": "闪电战专家：{pct}%的对局在{n}手内解决。"
+  "pres.dg.15": "闪电战专家：{pct}%的对局在{n}手内解决。",
+  "on.secuTitle": "账号安全",
+  "on.secuSub": "凭密码和恢复码，你可以在其他手机上找回账号。",
+  "an.accuracy": "准确率 {n}%",
+  "an.cls.brilliant": "妙手",
+  "an.cls.best": "最佳着",
+  "an.cls.good": "好棋",
+  "an.cls.inaccuracy": "欠佳",
+  "an.cls.mistake": "失误",
+  "an.cls.blunder": "败着",
+  "an.clsd.brilliant": "精彩一手：发动必胜组合，或是唯一能守住的棋。",
+  "an.clsd.best": "AI会下的那一步。",
+  "an.clsd.good": "稳健的一步，局面依然可控。",
+  "an.clsd.inaccuracy": "有更好的选择：错过了机会，或防守略有松动。",
+  "an.clsd.mistake": "这一步让对手明显占优。",
+  "an.clsd.blunder": "败着：直接导致失败。",
+  "an.more2": "大师俱乐部：每一步评分（妙手到败着）、优势曲线、转折点、错过的组合以及AI的后续走法。",
+  "an.curveTitle": "每一步的胜率",
+  "an.curveVal": "第{n}手后 · 黑 {b}% · 白 {w}%",
+  "an.curveStart": "开局 · 黑 {b}% · 白 {w}%",
+  "an.opening": "开局",
+  "an.openingRange": "第1至{n}手：第一个真正威胁（活三或冲四）之前的布局。",
+  "an.bal.even": "开局结束时局面均衡（黑 {b}% · 白 {w}%）。",
+  "an.bal.edge": "开局结束时略占优势：{side}（{p}%）。",
+  "an.bal.clear": "开局结束时明显占优：{side}（{p}%）。",
+  "an.openingNote": "自由五子棋中黑方先行，天然占优。",
+  "an.openingSee": "查看第{n}手的局面",
+  "an.turning": "转折点",
+  "an.turnLine": "{cls}（{who}）：胜率 {from}% → {to}%",
+  "an.turningNone": "没有大失误，胜负取决于细节。",
+  "an.board": "复盘",
+  "an.legend2": "绿色箭头：最佳着 · 橙色圆圈：需注意的威胁 · 数字：后续走法",
+  "an.allMoves": "所有着法",
+  "an.pickMove": "点击列表中的一步或曲线上的一点。",
+  "an.moveHead": "第{n}手 · {who} · {cell}",
+  "an.lineInfo": "如果下在{cell}：AI认为最可能的后续（按数字顺序）。",
+  "an.comboInfo": "必胜组合，一步一步（每步都威胁连五）。",
+  "an.t.myLine": "错过必胜：本有{n}步的必胜组合。",
+  "an.t.oppLine": "未阻止对手的组合：对手{n}步必胜。",
+  "an.t.missedThree": "对手的活三未被应对（橙色圆圈）。",
+  "an.bestMove": "最佳着：{cell}（绿色箭头）。",
+  "an.backGame": "返回对局",
+  "an.showLine": "▶ 查看AI后续",
+  "an.showCombo": "▶ 查看组合",
+  "an.k.cls": "第{n}手（{who}）— {cls}：{desc}"
 });
 </script>
 <script id="src-lang-ko">
@@ -9652,7 +10205,7 @@ I18N.add('ko', {
   "cs.clubOnly": "마스터 클럽",
   "cs.fair": "모든 레벨, 가디언, 온라인 대전, 칭호까지 게임은 완전 무료예요. 클럽은 랭크 게임에서 어떤 이점도 주지 않아요.",
   "cs.perk.analysis": "대국 분석",
-  "cs.perk.analysis.d": "승부를 가른 수, 모든 실수와 최선의 수, 그리고 대국 흐름 그래프.",
+  "cs.perk.analysis.d": "모든 수를 묘수~대실수로 평가, 형세 그래프, 승부처, 놓친 연계, AI의 다음 수를 다시 보기 판에서.",
   "cs.perk.analysis.free": "마지막 대국 요약",
   "cs.perk.analysis.club": "모든 대국의 전체 분석",
   "cs.perk.puzzles": "문제 풀이",
@@ -9866,7 +10419,51 @@ I18N.add('ko', {
   "pres.dg.12": "첫 돌부터 압박이 올라가요: {pct}%를 {n}수 이내에 승리.",
   "pres.dg.13": "판 전체가 필요 없어요. 처음 {n}수면 {pct}%의 판을 이기기에 충분해요.",
   "pres.dg.14": "모든 돌이 최후통첩: 처음 {n}수 안의 승리 {pct}%.",
-  "pres.dg.15": "블리츠 전문가: {pct}%의 판을 {n}수 이내에 끝내요."
+  "pres.dg.15": "블리츠 전문가: {pct}%의 판을 {n}수 이내에 끝내요.",
+  "on.secuTitle": "계정 보안",
+  "on.secuSub": "비밀번호와 복구 코드가 있으면 다른 휴대폰에서도 계정을 되찾을 수 있어요.",
+  "an.accuracy": "정확도 {n}%",
+  "an.cls.brilliant": "묘수",
+  "an.cls.best": "최선수",
+  "an.cls.good": "좋은 수",
+  "an.cls.inaccuracy": "부정확",
+  "an.cls.mistake": "실수",
+  "an.cls.blunder": "대실수",
+  "an.clsd.brilliant": "놀라운 수: 필승 연계를 시작하거나 유일하게 버티는 수예요.",
+  "an.clsd.best": "AI가 두었을 수예요.",
+  "an.clsd.good": "탄탄한 수: 흐름을 잘 지키고 있어요.",
+  "an.clsd.inaccuracy": "더 좋은 수가 있었어요: 기회를 놓쳤거나 수비가 조금 약해졌어요.",
+  "an.clsd.mistake": "이 수로 상대가 확실히 유리해졌어요.",
+  "an.clsd.blunder": "패배로 직결되는 수예요.",
+  "an.more2": "마스터 클럽: 모든 수 평가(묘수~대실수), 형세 그래프, 승부처, 놓친 연계, AI가 이어갈 수.",
+  "an.curveTitle": "수마다 승률",
+  "an.curveVal": "{n}수 후 · 흑 {b}% · 백 {w}%",
+  "an.curveStart": "시작 · 흑 {b}% · 백 {w}%",
+  "an.opening": "포석",
+  "an.openingRange": "1~{n}수: 첫 번째 진짜 위협(열린 3 또는 4) 전까지의 포석.",
+  "an.bal.even": "포석이 끝났을 때 형세는 팽팽해요 (흑 {b}% · 백 {w}%).",
+  "an.bal.edge": "포석 후 약간 유리: {side} ({p}%).",
+  "an.bal.clear": "포석 후 확실히 유리: {side} ({p}%).",
+  "an.openingNote": "자유 오목에서는 흑이 먼저 두어 원래 유리해요.",
+  "an.openingSee": "{n}수 국면 보기",
+  "an.turning": "승부처",
+  "an.turnLine": "{cls} ({who}): 승률 {from}% → {to}%",
+  "an.turningNone": "큰 실수 없이 작은 차이로 승부가 갈렸어요.",
+  "an.board": "대국 다시 보기",
+  "an.legend2": "초록 화살표: 최선수 · 주황 원: 주의할 위협 · 숫자: 이어지는 수",
+  "an.allMoves": "모든 수",
+  "an.pickMove": "목록의 수나 그래프의 점을 눌러 보세요.",
+  "an.moveHead": "{n}수 · {who} · {cell}",
+  "an.lineInfo": "{cell}에 두었다면: AI가 예상하는 가장 유력한 진행이에요 (번호 순서).",
+  "an.comboInfo": "필승 연계, 한 수씩 (매 수마다 5목 위협).",
+  "an.t.myLine": "필승을 놓쳤어요: {n}수 만에 이기는 연계가 있었어요.",
+  "an.t.oppLine": "상대 연계를 막지 못했어요: 상대가 {n}수 만에 필승.",
+  "an.t.missedThree": "상대의 열린 3을 막지 않았어요 (주황 원).",
+  "an.bestMove": "최선수: {cell} (초록 화살표).",
+  "an.backGame": "대국으로 돌아가기",
+  "an.showLine": "▶ AI의 다음 수 보기",
+  "an.showCombo": "▶ 연계 보기",
+  "an.k.cls": "{n}수 ({who}) — {cls}: {desc}"
 });
 </script>
 <script id="src-lang-vi">
@@ -10455,7 +11052,7 @@ I18N.add('vi', {
   "cs.clubOnly": "Câu lạc bộ Bậc thầy",
   "cs.fair": "Trò chơi vẫn đầy đủ và miễn phí: mọi cấp độ, các Hộ vệ, chơi trực tuyến và danh hiệu. Câu lạc bộ không mang lại lợi thế nào trong ván xếp hạng.",
   "cs.perk.analysis": "Phân tích ván đấu",
-  "cs.perk.analysis.d": "Nước đi làm thay đổi ván đấu, mọi sai lầm kèm nước tốt nhất và đường diễn biến ván.",
+  "cs.perk.analysis.d": "Chấm từng nước từ Xuất sắc đến Sai lầm nghiêm trọng, biểu đồ lợi thế, bước ngoặt, đòn phối hợp bị bỏ lỡ và diễn biến của AI, trên bàn cờ xem lại.",
   "cs.perk.analysis.free": "tóm tắt ván gần nhất",
   "cs.perk.analysis.club": "phân tích đầy đủ mọi ván",
   "cs.perk.puzzles": "Bài tập",
@@ -10669,7 +11266,51 @@ I18N.add('vi', {
   "pres.dg.12": "Sức ép tăng ngay từ những quân đầu: {pct}% số ván thắng trong {n} nước hoặc ít hơn.",
   "pres.dg.13": "Không cần cả bàn cờ, chỉ {n} nước đầu: đủ để thắng {pct}% số ván.",
   "pres.dg.14": "Mỗi quân đặt xuống là một tối hậu thư: {pct}% chiến thắng trong {n} nước đầu.",
-  "pres.dg.15": "Chuyên gia cờ chớp: giải quyết {pct}% số ván trong {n} nước hoặc ít hơn."
+  "pres.dg.15": "Chuyên gia cờ chớp: giải quyết {pct}% số ván trong {n} nước hoặc ít hơn.",
+  "on.secuTitle": "Bảo mật tài khoản",
+  "on.secuSub": "Mật khẩu và mã khôi phục giúp bạn lấy lại tài khoản trên điện thoại khác.",
+  "an.accuracy": "Độ chính xác {n}%",
+  "an.cls.brilliant": "Xuất sắc",
+  "an.cls.best": "Nước tốt nhất",
+  "an.cls.good": "Nước tốt",
+  "an.cls.inaccuracy": "Thiếu chính xác",
+  "an.cls.mistake": "Sai lầm",
+  "an.cls.blunder": "Sai lầm nghiêm trọng",
+  "an.clsd.brilliant": "Nước đáng chú ý: mở đầu đòn phối hợp thắng hoặc là nước duy nhất giữ được thế.",
+  "an.clsd.best": "Nước mà AI sẽ đi.",
+  "an.clsd.good": "Nước chắc chắn: thế trận vẫn trong tầm kiểm soát.",
+  "an.clsd.inaccuracy": "Có nước tốt hơn: bỏ lỡ cơ hội hoặc phòng thủ hơi yếu đi.",
+  "an.clsd.mistake": "Nước này giúp đối thủ có lợi thế rõ rệt.",
+  "an.clsd.blunder": "Nước thua: dẫn thẳng đến thất bại.",
+  "an.more2": "Câu lạc bộ Cao thủ: chấm điểm từng nước (từ Xuất sắc đến Sai lầm nghiêm trọng), biểu đồ lợi thế, bước ngoặt, đòn phối hợp bị bỏ lỡ và nước tiếp theo của AI.",
+  "an.curveTitle": "Cơ hội thắng theo từng nước",
+  "an.curveVal": "Sau nước {n} · Đen {b}% · Trắng {w}%",
+  "an.curveStart": "Bắt đầu · Đen {b}% · Trắng {w}%",
+  "an.opening": "Khai cuộc",
+  "an.openingRange": "Nước 1 đến {n}: giai đoạn bố trí, trước mối đe dọa thật sự đầu tiên (ba mở hoặc bốn).",
+  "an.bal.even": "Thế cân bằng sau khai cuộc (Đen {b}% · Trắng {w}%).",
+  "an.bal.edge": "Lợi thế nhẹ sau khai cuộc: {side} ({p}%).",
+  "an.bal.clear": "Lợi thế rõ rệt sau khai cuộc: {side} ({p}%).",
+  "an.openingNote": "Trong Gomoku tự do, Đen đi trước và có lợi thế tự nhiên.",
+  "an.openingSee": "Xem thế cờ ở nước {n}",
+  "an.turning": "Bước ngoặt của ván",
+  "an.turnLine": "{cls} ({who}): cơ hội thắng {from}% → {to}%",
+  "an.turningNone": "Không có sai lầm lớn: ván đấu được quyết định bởi chi tiết.",
+  "an.board": "Xem lại ván đấu",
+  "an.legend2": "Mũi tên xanh: nước tốt nhất · Vòng cam: mối đe dọa cần để ý · Số: diễn biến tiếp theo",
+  "an.allMoves": "Tất cả các nước",
+  "an.pickMove": "Chạm vào một nước trong danh sách hoặc một điểm trên biểu đồ.",
+  "an.moveHead": "Nước {n} · {who} · {cell}",
+  "an.lineInfo": "Nếu đi {cell}: đây là diễn biến khả dĩ nhất theo AI (các nước được đánh số).",
+  "an.comboInfo": "Đòn phối hợp thắng, từng nước một (mỗi nước đều đe dọa tạo năm).",
+  "an.t.myLine": "Bỏ lỡ chiến thắng chắc chắn: có đòn phối hợp thắng trong {n} nước.",
+  "an.t.oppLine": "Không chặn được đòn phối hợp của đối thủ: đối thủ thắng chắc trong {n} nước.",
+  "an.t.missedThree": "Ba mở của đối thủ chưa được chặn (vòng cam).",
+  "an.bestMove": "Nước tốt nhất: {cell} (mũi tên xanh).",
+  "an.backGame": "Quay lại ván đấu",
+  "an.showLine": "▶ Xem diễn biến của AI",
+  "an.showCombo": "▶ Xem đòn phối hợp",
+  "an.k.cls": "Nước {n} ({who}) — {cls}: {desc}"
 });
 </script>
 <script id="src-main">
@@ -11267,6 +11908,11 @@ self.onmessage = (e) => {
     openDaily: () => openPuzzle(dailyPuzzle(), true)
   };
 
+  // Qualité des coups : couleur et symbole (comme aux échecs)
+  const CLS_COLOR = { brilliant: '#2ec4d6', best: '#3ec46d', good: '#9ccc65', inaccuracy: '#f2c94c', mistake: '#f0962a', blunder: '#e5483b' };
+  const CLS_SYM = { brilliant: '!!', best: '★', good: '✓', inaccuracy: '?!', mistake: '?', blunder: '??' };
+  const cellName = (p, n = 15) => String.fromCharCode(65 + p.x) + (n - p.y);
+
   // Plateau dessiné dans un canvas (problèmes, analyse). marks : [{ x, y, kind: 'best'|'bad'|'good'|'num', label }]
   function boardCanvas(cv, g, marks = [], last = null) {
     const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320;
@@ -11284,6 +11930,34 @@ self.onmessage = (e) => {
     }
     const col = { best: '#3ec46d', good: '#3ec46d', bad: '#e5483b', key: '#f0962a' };
     for (const m of marks) {
+      if (m.kind === 'ghost') {                     // suite proposée : pierre transparente numérotée
+        paintStone(x, P(m.x), P(m.y), R, m.c, STONES(), 0.62, 0);
+        x.fillStyle = m.c === 1 ? '#fff' : '#111';
+        x.font = `bold ${Math.round(cell * 0.42)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText(m.label, P(m.x), P(m.y) + 1);
+        if (m.ring) { x.strokeStyle = m.ring; x.lineWidth = Math.max(2, cell * 0.1); x.beginPath(); x.arc(P(m.x), P(m.y), R * 0.98, 0, Math.PI * 2); x.stroke(); }
+        continue;
+      }
+      if (m.kind === 'arrow') {                     // du coup joué vers le meilleur coup
+        const ax = P(m.x), ay = P(m.y), bx = P(m.tx), by = P(m.ty), ang = Math.atan2(by - ay, bx - ax);
+        const sx = ax + Math.cos(ang) * R, sy = ay + Math.sin(ang) * R, ex = bx - Math.cos(ang) * R * 1.05, ey = by - Math.sin(ang) * R * 1.05;
+        x.strokeStyle = x.fillStyle = m.color || '#3ec46d'; x.lineWidth = Math.max(2.5, cell * 0.14); x.lineCap = 'round';
+        x.globalAlpha = 0.9; x.beginPath(); x.moveTo(sx, sy); x.lineTo(ex, ey); x.stroke();
+        const h = cell * 0.42; x.beginPath(); x.moveTo(ex, ey);
+        x.lineTo(ex - h * Math.cos(ang - 0.45), ey - h * Math.sin(ang - 0.45)); x.lineTo(ex - h * Math.cos(ang + 0.45), ey - h * Math.sin(ang + 0.45));
+        x.closePath(); x.fill(); x.globalAlpha = 1;
+        continue;
+      }
+      if (m.kind === 'cls') {                       // qualité du coup : anneau + symbole
+        const cc = CLS_COLOR[m.cls] || '#fff';
+        x.strokeStyle = cc; x.lineWidth = Math.max(2, cell * 0.12);
+        x.beginPath(); x.arc(P(m.x), P(m.y), R * 0.98, 0, Math.PI * 2); x.stroke();
+        const bx = P(m.x) + R * 0.8, by = P(m.y) - R * 0.8, br = cell * 0.3;
+        x.fillStyle = cc; x.beginPath(); x.arc(bx, by, br, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#111'; x.font = `bold ${Math.round(cell * 0.3)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText(CLS_SYM[m.cls] || '', bx, by + 1);
+        continue;
+      }
       if (m.kind === 'num') {
         x.fillStyle = g.get(m.x, m.y) === 1 ? '#fff' : '#111';
         x.font = `bold ${Math.round(cell * 0.45)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -11414,97 +12088,208 @@ self.onmessage = (e) => {
       learn.reports = learn.reports.slice(0, 60); saveLearn();
     }
     body.innerHTML = '';
-    // 1. Résumé
+    const order = rec.humanColor ? [rec.humanColor, 3 - rec.humanColor] : [1, 2];
+    // 1. Résumé : résultat, précision et qualité des coups de chaque camp
     const res = a.winner ? t('an.won', { who: whoLabel(rec, a.winner) }) : t('an.drawn');
     body.appendChild(el('p', 'an-result', `${res} · ${t('an.moves', { n: a.n })}`));
     const sum = el('div', 'an-sum');
-    for (const c of rec.humanColor ? [rec.humanColor, 3 - rec.humanColor] : [1, 2]) {
+    for (const c of order) {
       const d = el('div', 'an-who');
-      d.append(el('strong', '', whoLabel(rec, c)), el('span', 'bad', t('an.errors', { n: a.counts[c].err })), el('span', 'good', t('an.goods', { n: a.counts[c].good })));
+      d.append(el('strong', '', whoLabel(rec, c)), el('span', 'an-acc', t('an.accuracy', { n: a.accuracy[c] })));
+      const chips = el('div', 'an-cls-row');
+      for (const k of Coach.CLASSES) {
+        if (!a.classes[c][k]) continue;
+        const ch = el('span', 'an-cls-chip'); ch.style.setProperty('--c', CLS_COLOR[k]);
+        ch.append(el('b', '', CLS_SYM[k]), document.createTextNode(String(a.classes[c][k])));
+        ch.title = t('an.cls.' + k); chips.appendChild(ch);
+      }
+      d.appendChild(chips);
       sum.appendChild(d);
     }
     body.appendChild(sum);
-    // 2. Moment décisif
-    const momentText = (m) => t('an.k.' + m.kind, { n: m.i + 1, who: whoLabel(rec, m.color), len: m.n || 0 });
+    const legend = el('p', 'an-cls-legend');
+    for (const k of Coach.CLASSES) { const sp = el('span'); sp.style.setProperty('--c', CLS_COLOR[k]); sp.append(el('b', '', CLS_SYM[k]), document.createTextNode(' ' + t('an.cls.' + k))); legend.appendChild(sp); }
+    body.appendChild(legend);
+
+    const momentText = (m) => t('an.k.' + m.kind, { n: m.i + 1, who: whoLabel(rec, m.color), len: m.n || 0, cls: m.cls ? t('an.cls.' + m.cls) : '', desc: m.cls ? t('an.clsd.' + m.cls) : '' });
     const posAt = (k) => { const g = new Gomoku.Game({ variant: rec.variant, size: rec.size }); for (let j = 0; j < k; j++) g.play(...rec.moves[j]); return g; };
     const marksFor = (m) => {
-      const [x, y] = rec.moves[m.i], out = [{ x, y, kind: m.sev ? 'bad' : 'good' }];
+      const [x, y] = rec.moves[m.i], out = [m.cls ? { x, y, kind: 'cls', cls: m.cls } : { x, y, kind: m.sev ? 'bad' : 'good' }];
       if (m.best) out.push({ ...m.best, kind: 'best' });
       return out;
     };
-    if (a.decisive) {
-      const box = el('div', 'an-decisive');
-      box.append(el('span', 'label', t('an.decisive')), el('p', '', momentText(a.decisive)));
-      const cv = el('canvas', 'an-mini'); box.appendChild(cv);
-      box.appendChild(el('p', 'muted small', t('an.legend')));
-      body.appendChild(box);
-      const g = posAt(a.decisive.i + 1); // le coup joué est visible, entouré de rouge
-      requestAnimationFrame(() => boardCanvas(cv, g, marksFor(a.decisive)));
-    } else body.appendChild(el('p', 'muted', t('an.clean')));
+    // 2. Version gratuite : le moment décisif + invitation au Club
     if (!full) {
+      if (a.decisive) {
+        const box = el('div', 'an-decisive');
+        box.append(el('span', 'label', t('an.decisive')), el('p', '', momentText(a.decisive)));
+        const cv = el('canvas', 'an-mini'); box.appendChild(cv);
+        box.appendChild(el('p', 'muted small', t('an.legend')));
+        body.appendChild(box);
+        const g = posAt(a.decisive.i + 1);
+        requestAnimationFrame(() => boardCanvas(cv, g, marksFor(a.decisive)));
+      } else body.appendChild(el('p', 'muted', t('an.clean')));
       const cta = el('div', 'an-cta');
-      cta.append(el('p', '', t('an.more')));
+      cta.append(el('p', '', t('an.more2')));
       const b = el('button', 'btn club-btn', '★ ' + t('club.discover')); b.type = 'button'; b.onclick = () => showClub();
       cta.appendChild(b);
       body.appendChild(cta);
       return;
     }
-    // 3. Courbe : qui menait la partie
-    const me = rec.humanColor || 1;
-    body.appendChild(el('span', 'label', t('an.curve', { who: whoLabel(rec, me) })));
+
+    // ===== Club du Maître : analyse complète et interactive =====
+    const N = rec.moves.length, size = rec.size || 15;
+    let pos = N, sel = null, mode = 'game';           // mode : 'game' | 'line' (suite de l'IA) | 'combo'
+    const select = (i, scroll) => { sel = i; pos = i + 1; mode = 'game'; render(); if (scroll) viewer.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+    // 3. Courbe d'avantage
+    body.appendChild(el('span', 'label', t('an.curveTitle')));
     const curve = el('canvas', 'an-curve'); body.appendChild(curve);
-    // 4. Rejouer coup par coup
+    const curveVal = el('p', 'an-curve-val'); body.appendChild(curveVal);
+
+    // 4. Ouverture
+    const op = a.opening, bal = op.balance, lead = bal >= 0.5 ? 1 : 2, lp = Math.round((lead === 1 ? bal : 1 - bal) * 100);
+    const opBox = el('div', 'an-card');
+    opBox.append(el('span', 'label', t('an.opening')), el('p', '', t('an.openingRange', { n: op.end + 1 })),
+      el('p', '', lp <= 55 ? t('an.bal.even', { b: Math.round(bal * 100), w: 100 - Math.round(bal * 100) })
+        : t(lp <= 65 ? 'an.bal.edge' : 'an.bal.clear', { side: t('pz.side.' + lead), p: lp })));
+    if ((a.variant || rec.variant || 'freestyle') === 'freestyle') opBox.appendChild(el('p', 'muted small', t('an.openingNote')));
+    const opBtn = el('button', 'btn ghost small', t('an.openingSee', { n: op.end + 1 })); opBtn.type = 'button';
+    opBtn.onclick = () => { Sound.tap(); select(op.end, true); };
+    opBox.appendChild(opBtn);
+    body.appendChild(opBox);
+
+    // 5. Tournants
+    body.appendChild(el('span', 'label', t('an.turning')));
+    if (a.turning.length) {
+      const tl = el('div', 'an-moments');
+      for (const i of a.turning) {
+        const q = a.moves[i];
+        const b = el('button', 'an-moment'); b.type = 'button'; b.style.setProperty('--c', CLS_COLOR[q.cls]);
+        const pBefore = a.curve[i], pAfter = a.curve[i + 1];
+        b.append(el('b', '', String(i + 1)), el('span', '', t('an.turnLine', { who: whoLabel(rec, q.color), cls: t('an.cls.' + q.cls),
+          from: Math.round((q.color === 1 ? pBefore : 1 - pBefore) * 100), to: Math.round((q.color === 1 ? pAfter : 1 - pAfter) * 100) })));
+        b.onclick = () => { Sound.tap(); select(i, true); };
+        tl.appendChild(b);
+      }
+      body.appendChild(tl);
+    } else body.appendChild(el('p', 'muted', t('an.turningNone')));
+
+    // 6. Plateau rejouable + explication du coup
+    body.appendChild(el('span', 'label', t('an.board')));
     const viewer = el('div', 'an-viewer');
     const vcv = el('canvas', 'an-board');
     const ctl = el('div', 'an-ctl');
     const prev = el('button', 'btn ghost small', '◀'), next = el('button', 'btn ghost small', '▶');
-    const range = el('input'); range.type = 'range'; range.min = 0; range.max = rec.moves.length; range.value = rec.moves.length;
+    const range = el('input'); range.type = 'range'; range.min = 0; range.max = N; range.value = N;
     const lbl = el('span', 'an-pos');
     ctl.append(prev, range, next, lbl);
-    const note = el('p', 'an-note');
-    viewer.append(vcv, ctl, note);
+    const detail = el('div', 'an-detail');
+    viewer.append(vcv, ctl, detail, el('p', 'muted small', t('an.legend2')));
     body.appendChild(viewer);
-    let pos = rec.moves.length;
-    const show = (k, m) => {
-      pos = Math.max(0, Math.min(rec.moves.length, k)); range.value = pos;
-      lbl.textContent = t('an.pos', { n: pos, total: rec.moves.length });
-      const g = posAt(pos);
-      const mo = m || a.moments.find((q) => q.i === pos);
-      note.textContent = mo ? momentText(mo) : '';
-      boardCanvas(vcv, g, mo ? marksFor(mo) : [], pos ? { x: rec.moves[pos - 1][0], y: rec.moves[pos - 1][1] } : null);
+    prev.onclick = () => { Sound.tap(); go(pos - 1); }; next.onclick = () => { Sound.tap(); go(pos + 1); };
+    range.oninput = () => go(+range.value);
+    function go(k) { pos = Math.max(0, Math.min(N, k)); sel = pos ? pos - 1 : null; mode = 'game'; render(); }
+
+    // 7. Tous les coups
+    body.appendChild(el('span', 'label', t('an.allMoves')));
+    const grid = el('div', 'an-grid');
+    const chipsByI = [];
+    for (const q of a.moves) {
+      const b = el('button', 'an-mv'); b.type = 'button'; b.style.setProperty('--c', CLS_COLOR[q.cls]);
+      b.append(el('small', '', String(q.i + 1)), el('b', '', CLS_SYM[q.cls]));
+      b.setAttribute('aria-label', `${q.i + 1} ${t('an.cls.' + q.cls)}`);
+      b.onclick = () => { Sound.tap(); select(q.i, true); };
+      grid.appendChild(b); chipsByI[q.i] = b;
+    }
+    body.appendChild(grid);
+
+    const lineMarks = (line, startNum = 1) => line.map((p, k) => ({ x: p.x, y: p.y, c: p.c, kind: 'ghost', label: String(startNum + k), ring: k === 0 ? '#3ec46d' : null }));
+    function render() {
+      range.value = pos;
+      lbl.textContent = t('an.pos', { n: pos, total: N });
+      chipsByI.forEach((b, i) => b.classList.toggle('on', i === sel));
+      const q = sel != null ? a.moves[sel] : null;
+      const mo = q ? a.moments.find((m) => m.i === q.i) : null;
+      detail.innerHTML = '';
+      let g, marks = [], last = null;
+      if (q && mode !== 'game') {
+        // Position avant le coup, avec la suite numérotée
+        g = posAt(q.i);
+        const tag = q.tags.find((tg) => tg.kind === 'myLine' || tg.kind === 'oppLine');
+        if (mode === 'combo' && tag) {
+          if (tag.kind === 'oppLine') { g.play(...rec.moves[q.i]); }
+          marks = lineMarks(tag.line);
+        } else {
+          marks = lineMarks(Coach.continuation(rec.moves, q.i, q.best, { size, variant: rec.variant }));
+        }
+      } else {
+        g = posAt(pos);
+        if (q) {
+          const [x, y] = rec.moves[q.i];
+          last = { x, y };
+          marks.push({ x, y, kind: 'cls', cls: q.cls });
+          if (q.best) { marks.push({ ...q.best, kind: 'best' }, { x, y, tx: q.best.x, ty: q.best.y, kind: 'arrow' }); }
+          for (const tg of q.tags) if (tg.kind === 'missedThree') for (const c of tg.cells) marks.push({ ...c, kind: 'key' });
+        }
+      }
+      boardCanvas(vcv, g, marks, last);
       drawCurve();
-    };
-    prev.onclick = () => show(pos - 1); next.onclick = () => show(pos + 1);
-    range.oninput = () => show(+range.value);
+      if (!q) { detail.appendChild(el('p', 'muted', t('an.pickMove'))); return; }
+      // Explication du coup
+      const head = el('div', 'an-detail-head'); head.style.setProperty('--c', CLS_COLOR[q.cls]);
+      head.append(el('b', 'an-sym', CLS_SYM[q.cls]), el('strong', '', t('an.cls.' + q.cls)),
+        el('span', 'muted', t('an.moveHead', { n: q.i + 1, who: whoLabel(rec, q.color), cell: cellName({ x: rec.moves[q.i][0], y: rec.moves[q.i][1] }, size) })));
+      detail.appendChild(head);
+      if (mode === 'line') detail.appendChild(el('p', '', t('an.lineInfo', { cell: cellName(q.best, size) })));
+      else if (mode === 'combo') detail.appendChild(el('p', '', t('an.comboInfo')));
+      else {
+        detail.appendChild(el('p', '', t('an.clsd.' + q.cls)));
+        if (mo && mo.kind !== 'combo' && mo.kind !== 'cls') detail.appendChild(el('p', '', momentText(mo)));
+        for (const tg of q.tags) {
+          if (tg.kind === 'myLine') detail.appendChild(el('p', 'an-warn', t('an.t.myLine', { n: Math.ceil(tg.line.length / 2) })));
+          if (tg.kind === 'oppLine') detail.appendChild(el('p', 'an-warn', t('an.t.oppLine', { n: Math.ceil(tg.line.length / 2) })));
+          if (tg.kind === 'missedThree') detail.appendChild(el('p', 'an-warn', t('an.t.missedThree')));
+        }
+        if (q.best) detail.appendChild(el('p', 'an-best', t('an.bestMove', { cell: cellName(q.best, size) })));
+      }
+      const acts = el('div', 'an-acts');
+      const btn = (label, fn) => { const b = el('button', 'btn ghost small', label); b.type = 'button'; b.onclick = () => { Sound.tap(); fn(); }; acts.appendChild(b); };
+      if (mode !== 'game') btn(t('an.backGame'), () => { mode = 'game'; render(); });
+      else {
+        if (q.best) btn(t('an.showLine'), () => { mode = 'line'; render(); });
+        if (q.tags.some((tg) => tg.line)) btn(t('an.showCombo'), () => { mode = 'combo'; render(); });
+      }
+      if (acts.children.length) detail.appendChild(acts);
+    }
     function drawCurve() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 3), w = curve.clientWidth || 300, h = 90;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3), w = curve.clientWidth || 300, h = 110;
       curve.width = w * dpr; curve.height = h * dpr; curve.style.height = h + 'px';
       const x = curve.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      x.fillStyle = 'rgba(255,255,255,.04)'; x.fillRect(0, 0, w, h);
-      x.strokeStyle = 'rgba(255,255,255,.18)'; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke(); x.setLineDash([]);
-      const N = a.curve.length - 1 || 1, X = (i) => (i / N) * w, Y = (v) => h - 6 - (me === 1 ? v : 1 - v) * (h - 12);
+      const M = a.curve.length - 1 || 1, X = (i) => 4 + (i / M) * (w - 8), Y = (v) => h - 6 - v * (h - 12);
+      x.fillStyle = 'rgba(245,241,231,.10)'; x.fillRect(0, 0, w, h / 2);
+      x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, h / 2, w, h / 2);
+      // Zone des Noirs (au-dessus de 50 %) et des Blancs (en dessous)
+      x.beginPath(); x.moveTo(X(0), Y(0.5));
+      a.curve.forEach((v, i) => x.lineTo(X(i), Y(v))); x.lineTo(X(M), Y(0.5)); x.closePath();
+      x.fillStyle = 'rgba(224,166,74,.22)'; x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.25)'; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(0, Y(0.5)); x.lineTo(w, Y(0.5)); x.stroke(); x.setLineDash([]);
       x.strokeStyle = '#e0a64a'; x.lineWidth = 2; x.beginPath();
       a.curve.forEach((v, i) => (i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v)))); x.stroke();
-      for (const m of a.moments) {
-        x.fillStyle = m.sev ? (m.color === me ? '#e5483b' : '#f0962a') : '#3ec46d';
-        x.beginPath(); x.arc(X(m.i + 1), Y(a.curve[m.i + 1]), 4, 0, Math.PI * 2); x.fill();
+      for (const q of a.moves) {
+        if (!['brilliant', 'mistake', 'blunder'].includes(q.cls)) continue;
+        const big = a.turning.includes(q.i);
+        x.fillStyle = CLS_COLOR[q.cls]; x.beginPath(); x.arc(X(q.i + 1), Y(a.curve[q.i + 1]), big ? 5.5 : 3.5, 0, Math.PI * 2); x.fill();
+        if (big) { x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); }
       }
-      x.strokeStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.moveTo(X(pos), 0); x.lineTo(X(pos), h); x.stroke();
+      x.font = '11px system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.textBaseline = 'top'; x.textAlign = 'left';
+      x.fillText(t('pz.side.1'), 6, 4); x.textBaseline = 'bottom'; x.fillText(t('pz.side.2'), 6, h - 2);
+      x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X(pos), 0); x.lineTo(X(pos), h); x.stroke();
+      const v = a.curve[Math.min(pos, M)];
+      curveVal.textContent = t(pos ? 'an.curveVal' : 'an.curveStart', { n: pos, b: Math.round(v * 100), w: 100 - Math.round(v * 100) });
     }
-    curve.onclick = (ev) => { const r = curve.getBoundingClientRect(); show(Math.round((ev.clientX - r.left) / r.width * (a.curve.length - 1))); };
-    // 5. Moments clés
-    if (a.moments.length) {
-      body.appendChild(el('span', 'label', t('an.moments')));
-      const list = el('div', 'an-moments');
-      for (const m of a.moments) {
-        const b = el('button', 'an-moment ' + (m.sev ? 'bad' : 'good')); b.type = 'button';
-        b.append(el('b', '', String(m.i + 1)), el('span', '', momentText(m)));
-        b.onclick = () => { Sound.tap(); show(m.i, m); viewer.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-        list.appendChild(b);
-      }
-      body.appendChild(list);
-    }
-    requestAnimationFrame(() => show(a.decisive ? a.decisive.i : rec.moves.length, a.decisive));
+    curve.onclick = (ev) => { const r = curve.getBoundingClientRect(); go(Math.round((ev.clientX - r.left - 4) / (r.width - 8) * (a.curve.length - 1))); };
+    requestAnimationFrame(() => (a.turning.length ? select(a.turning[a.turning.length - 1]) : go(N)));
   }
   $('#end-analyze').onclick = () => { Sound.tap(); openAnalysis(learn.games[0]); };
 
@@ -12105,24 +12890,6 @@ self.onmessage = (e) => {
     syncClub(me);
     startSocial();
     scheduleCloudSave();
-    // Mot de passe : protège le compte (connexion sur un autre téléphone)
-    const pwRow = el('div', 'key-row' + (me.has_password ? '' : ' warn'));
-    pwRow.appendChild(el('span', 'small', me.has_password ? t('pw.hasPassword') : t('pw.noPasswordYet')));
-    const pb = el('button', 'btn small ' + (me.has_password ? 'ghost' : ''), '🔒 ' + t(me.has_password ? 'pw.change' : 'pw.add'));
-    pb.type = 'button'; pb.onclick = () => passwordDialog(!!me.has_password);
-    pwRow.appendChild(pb);
-    body.appendChild(pwRow);
-    // Code de récupération : indispensable pour ne jamais perdre son compte
-    const keyRow = el('div', 'key-row' + (me.has_code ? '' : ' warn'));
-    keyRow.appendChild(el('span', 'small', me.has_code ? t('acc.hasCode') : t('acc.noCode')));
-    const kb = el('button', 'btn small ' + (me.has_code ? 'ghost' : ''), '🔑 ' + t(me.has_code ? 'acc.newCode' : 'acc.makeCode'));
-    kb.type = 'button';
-    kb.onclick = () => (me.has_code
-      ? modal({ title: t('acc.newCode'), text: t('acc.replaceWarn'), ok: t('acc.makeCode'), onOk: () => showRecoveryCode() })
-      : showRecoveryCode());
-    keyRow.appendChild(kb);
-    body.appendChild(keyRow);
-
     // Carte de grade
     const card = el('div', 'rank-card');
     const k = rankFromPlayer(me);
@@ -12194,6 +12961,29 @@ self.onmessage = (e) => {
     }
     body.append(tabs, pane);
     openSection(onl.section || 'friends');
+
+    // Sécurité du compte (tout en bas) : mot de passe et code de récupération
+    const secu = el('div', 'group');
+    secu.append(el('span', 'label', t('on.secuTitle')), el('p', 'muted small', t('on.secuSub')));
+    // Mot de passe : protège le compte (connexion sur un autre téléphone)
+    const pwRow = el('div', 'key-row' + (me.has_password ? '' : ' warn'));
+    pwRow.appendChild(el('span', 'small', me.has_password ? t('pw.hasPassword') : t('pw.noPasswordYet')));
+    const pb = el('button', 'btn small ' + (me.has_password ? 'ghost' : ''), '🔒 ' + t(me.has_password ? 'pw.change' : 'pw.add'));
+    pb.type = 'button'; pb.onclick = () => passwordDialog(!!me.has_password);
+    pwRow.appendChild(pb);
+    secu.appendChild(pwRow);
+    // Code de récupération : indispensable pour ne jamais perdre son compte
+    const keyRow = el('div', 'key-row' + (me.has_code ? '' : ' warn'));
+    keyRow.appendChild(el('span', 'small', me.has_code ? t('acc.hasCode') : t('acc.noCode')));
+    const kb = el('button', 'btn small ' + (me.has_code ? 'ghost' : ''), '🔑 ' + t(me.has_code ? 'acc.newCode' : 'acc.makeCode'));
+    kb.type = 'button';
+    kb.onclick = () => (me.has_code
+      ? modal({ title: t('acc.newCode'), text: t('acc.replaceWarn'), ok: t('acc.makeCode'), onOk: () => showRecoveryCode() })
+      : showRecoveryCode());
+    keyRow.appendChild(kb);
+    secu.appendChild(keyRow);
+
+    body.appendChild(secu);
 
     const del = el('button', 'btn ghost danger small-link', t('on.delete'));
     del.onclick = () => modal({ title: t('on.deleteTitle'), text: t('on.deleteText'), ok: t('on.deleteOk'),
