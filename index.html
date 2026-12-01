@@ -800,6 +800,15 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .chap-char { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
 .boss-tag { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; opacity: .7; }
 .end-quote { --c: #e0a64a; margin: 6px 0 2px; padding: 8px 12px; border-left: 3px solid var(--c); border-radius: 8px; background: color-mix(in srgb, var(--c) 12%, transparent); font-style: italic; font-size: 14px; text-align: left; }
+/* Swap2 */
+.sw-row { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 2px; cursor: pointer; }
+.sw-row input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.sw-row span { display: flex; flex-direction: column; gap: 2px; }
+.sw-row small { font-size: 12.5px; opacity: .75; line-height: 1.35; }
+.sw-choice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sw-choice .btn { flex: 1 1 40%; min-width: 0; padding: 10px 8px; font-size: 14px; }
+.sw-panel { margin: 10px 0 0; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid rgba(224,166,74,.45); }
+.sw-panel p { margin: 0; font-size: 13.5px; line-height: 1.4; opacity: .85; }
 </style>
 </head>
 <body>
@@ -903,6 +912,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
   <div id="msg"></div>
   <div class="clock" id="clock" hidden><span></span></div>
   <div class="board-wrap"><canvas id="board"></canvas></div>
+  <div class="sw-panel" id="sw-panel" hidden></div>
   <div class="actions">
     <button class="btn ghost" id="btn-undo" data-i18n="btn.undo"></button>
     <button class="btn ghost" id="btn-restart" data-i18n="btn.restart"></button>
@@ -3454,7 +3464,8 @@ const Online = (() => {
       try { return await res.json(); } catch (e) { return { ok: false, error: 'server' }; }
     },
     loadProgress: () => rpc('load_progress'),
-    joinQueue: (maxUp = 3) => rpc('join_queue', { p_max_up: maxUp }),
+    joinQueue: (maxUp = 3, swap2 = false) => rpc('join_queue', { p_max_up: maxUp, p_swap2: !!swap2 }),
+    swapChoose: (id, choice) => rpc('swap_choose', { p_match: id, p_choice: choice }),
     pollQueue: () => rpc('poll_queue'),
     leaveQueue: () => rpc('leave_queue'),
     getMatch: (id) => rpc('get_match', { p_match: id }),
@@ -3539,6 +3550,8 @@ const OnlineDemo = (() => {
       black: pub(player(m.black)), white: pub(player(m.white)),
       black_r: m.black_r, white_r: m.white_r, black_delta: m.black_delta, white_delta: m.white_delta,
       ranked: m.ranked !== false, move_s: m.move_s || R.C.MOVE_S,
+      opening: m.opening || 'free', phase: m.phase || 'play',
+      actor: m.actor ? (m.actor === m.black ? 1 : 2) : 0, my_action: m.actor === 'me',
       you: m.black === 'me' ? 1 : 2, demo: true };
   }
 
@@ -3554,7 +3567,8 @@ const OnlineDemo = (() => {
     };
     if (m.ranked === false) { record(null); return; }   // partie amicale : classement inchangé
     const sb = winner === 1 ? 1 : winner === 2 ? 0 : 0.5;
-    const nb = R.update(b, w, sb, R.C.BLACK_EDGE), nw = R.update(w, b, 1 - sb, -R.C.BLACK_EDGE);
+    const edge = m.opening === 'swap2' ? 0 : R.C.BLACK_EDGE;     // Swap2 : couleurs choisies, pas d'avantage Noir
+    const nb = R.update(b, w, sb, edge), nw = R.update(w, b, 1 - sb, -edge);
     m.black_r = b.r; m.white_r = w.r; m.black_delta = nb.r - b.r; m.white_delta = nw.r - w.r;
     for (const [p, n, s] of [[b, nb, sb], [w, nw, 1 - sb]]) {
       const idx = R.rankOf(n.r).index;
@@ -3567,14 +3581,42 @@ const OnlineDemo = (() => {
         p.wins += s === 1; p.losses += s === 0; p.draws += s === 0.5;
         p.streak = s === 1 ? p.streak + 1 : 0; p.best_streak = Math.max(p.best_streak, p.streak);
         p.peak_index = Math.max(p.peak_index == null ? -1 : p.peak_index, shown == null ? -1 : shown);
-        p.color_balance += p === b ? 1 : -1;
+        if (m.opening !== 'swap2') p.color_balance += p === b ? 1 : -1;
       }
     }
     record(Math.round(m.black === 'me' ? m.black_delta : m.white_delta));
   }
 
+  // Swap2 (démo) : actions du joueur simulé pendant l'ouverture
+  function botOpening(m) {
+    if (m.actor === 'me' || m.botThinking) return;
+    m.botThinking = true;
+    setTimeout(() => {
+      m.botThinking = false;
+      if (m.status !== 'active' || m.actor === 'me' || !m.phase || m.phase === 'play') return;
+      if (m.phase === 'choose2') { const r = Math.random(); choose(m, m.actor, r < 0.4 ? 'white' : r < 0.8 ? 'black' : 'place2'); return; }
+      if (m.phase === 'choose1') { choose(m, m.actor, Math.random() < 0.5 ? 'black' : 'white'); return; }
+      const g = new Gomoku.Game({ variant: 'freestyle' });
+      m.moves.forEach(([x, y], i) => g.set(x, y, i % 2 ? 2 : 1));
+      g.turn = m.turn;
+      const mv = m.moves.length === 0 ? { x: 7, y: 7 } : AI.chooseMove(g, 3, { time: 300 });
+      apply(m, mv.x, mv.y, m.turn);
+    }, 900 + Math.random() * 900);
+  }
+  function choose(m, who, choice) {
+    if (m.phase === 'choose2' && choice === 'place2') { m.phase = 'place2'; }
+    else {
+      const other = who === m.black ? m.white : m.black;
+      m.black = choice === 'black' ? who : other; m.white = choice === 'black' ? other : who;
+      m.phase = 'play'; m.actor = null;
+    }
+    m.deadline = Date.now() + (m.move_s || R.C.MOVE_S) * 1000;
+    save();
+  }
+
   function botTurn(m) {
     if (m.status !== 'active' || m.botThinking) return;
+    if (m.phase && m.phase !== 'play') { botOpening(m); return; }
     const botColor = m.black === 'me' ? 2 : 1;
     if (m.turn !== botColor) return;
     m.botThinking = true;
@@ -3596,6 +3638,8 @@ const OnlineDemo = (() => {
     m.board = m.board.slice(0, idx) + color + m.board.slice(idx + 1);
     m.moves.push([x, y]);
     m.turn = 3 - color;
+    if (m.phase === 'place3' && m.moves.length === 3) { m.phase = 'choose2'; m.actor = m.white; }
+    else if (m.phase === 'place2' && m.moves.length === 5) { m.phase = 'choose1'; m.actor = m.black; }
     m.deadline = Date.now() + (m.move_s || R.C.MOVE_S) * 1000;
     const g = new Gomoku.Game({ variant: 'freestyle' });
     m.moves.forEach(([a, b], i) => g.set(a, b, i % 2 ? 2 : 1));
@@ -3605,7 +3649,8 @@ const OnlineDemo = (() => {
   }
 
   function check(m) {
-    if (m.status === 'active' && Date.now() > m.deadline + 2000) finish(m, 3 - m.turn, 'timeout');
+    if (m.status === 'active' && Date.now() > m.deadline + 2000)
+      finish(m, m.phase && m.phase !== 'play' && m.actor ? (m.actor === m.black ? 2 : 1) : 3 - m.turn, 'timeout');
     botTurn(m);
   }
 
@@ -3788,7 +3833,7 @@ const OnlineDemo = (() => {
       await wait(600);
       if (!st.me) return { ok: false, error: 'no_account' };
       st.me.premium = true; save();
-      return { ok: true, premium_until: new Date(Date.now() + (product === 'club_annuel' ? 365 : 30) * 864e5).toISOString() };
+      return { ok: true, premium_until: product === 'club_a_vie' ? '2099-12-31T23:59:59.000Z' : new Date(Date.now() + (product === 'club_annuel' ? 365 : 30) * 864e5).toISOString() };
     },
     async loadProgress() { return st.save || null; }
   };
@@ -3809,9 +3854,9 @@ const OnlineDemo = (() => {
       return { ok: true, ...info() };
     },
     async me() { await wait(80); const i = info(); return i && { ...i, duels_from: S().duelsFrom }; },
-    async joinQueue(maxUp = 3) {
+    async joinQueue(maxUp = 3, swap2 = false) {
       await wait(150);
-      st.queue = { t0: Date.now(), at: Date.now() + 2500 + Math.random() * 3000, maxUp: Math.max(0, Math.min(3, maxUp)) };
+      st.queue = { t0: Date.now(), at: Date.now() + 2500 + Math.random() * 3000, maxUp: Math.max(0, Math.min(3, maxUp)), swap2: !!swap2 };
       return { status: 'searching', waited: 0 };
     },
     async pollQueue() {
@@ -3829,8 +3874,10 @@ const OnlineDemo = (() => {
       const bot = cands[0];
       const meBlack = st.me.color_balance <= 0;
       const id = st.next++;
+      const sw = q.swap2;          // démo : les joueurs simulés acceptent toujours Swap2
       st.matches[id] = { id, black: meBlack ? 'me' : bot.id, white: meBlack ? bot.id : 'me', board: '0'.repeat(225), moves: [],
-        turn: 1, status: 'active', deadline: Date.now() + 45000, ranked: true, move_s: R.C.MOVE_S };
+        turn: 1, status: 'active', deadline: Date.now() + (sw ? 75000 : 45000), ranked: true, move_s: R.C.MOVE_S,
+        opening: sw ? 'swap2' : 'free', phase: sw ? 'place3' : 'play', actor: sw ? (meBlack ? 'me' : bot.id) : null };
       st.queue = null; save();
       return { status: 'matched', match_id: id };
     },
@@ -3841,9 +3888,20 @@ const OnlineDemo = (() => {
       const m = st.matches[id];
       if (!m || m.status !== 'active') return { ok: false, error: 'finished' };
       const me = m.black === 'me' ? 1 : 2;
-      if (m.turn !== me) return { ok: false, error: 'not_your_turn' };
+      const opening = m.phase && m.phase !== 'play';
+      if (opening ? !((m.phase === 'place3' || m.phase === 'place2') && m.actor === 'me') : m.turn !== me)
+        return { ok: false, error: 'not_your_turn' };
       if (m.board[y * 15 + x] !== '0') return { ok: false, error: 'occupied' };
-      apply(m, x, y, me); check(m);
+      apply(m, x, y, m.turn); check(m);
+      return { ok: true, ...view(m) };
+    },
+    async swapChoose(id, choice) {
+      await wait(120);
+      const m = st.matches[id];
+      if (!m || m.status !== 'active') return { ok: false, error: 'finished' };
+      if (!['choose2', 'choose1'].includes(m.phase) || m.actor !== 'me') return { ok: false, error: 'not_your_turn' };
+      if (!(choice === 'black' || choice === 'white' || (choice === 'place2' && m.phase === 'choose2'))) return { ok: false, error: 'bad_choice' };
+      choose(m, 'me', choice); check(m);
       return { ok: true, ...view(m) };
     },
     async resign(id) { const m = st.matches[id]; if (m) finish(m, m.black === 'me' ? 2 : 1, 'resign'); return { ok: true, ...view(m) }; },
@@ -4017,12 +4075,10 @@ I18N.add('fr', {
 
 
 
-
   "boss.youFirst": "tu commences",
   "boss.bossFirst": "il commence",
   "boss.think": "réfléchit {n} s",
   "boss.timer": "{n} s par coup",
-
   "boss.beaten": "Vaincu ×{n}",
   "boss.fight": "Affronter",
   "boss.rematch": "Revanche",
@@ -4236,27 +4292,26 @@ I18N.add('fr', {
 
 
 
-
   "club.name": "Club du Maître",
   "club.discover": "Découvrir le Club du Maître",
   "club.member": "Membre du Club jusqu'au {date}",
   "club.memberShort": "Membre du Club · jusqu'au {date}",
-  "club.restore": "Restaurer mon abonnement",
-  "club.playOnly": "L'abonnement se prend dans l'application installée depuis Google Play. Il sera disponible dès la sortie du jeu sur le Play Store.",
+  "club.restore": "Restaurer mon achat",
+  "club.playOnly": "Le Club s'achète dans l'application installée depuis Google Play. Il sera disponible dès la sortie du jeu sur le Play Store.",
   "club.manage": "Gérer ou résilier mon abonnement sur Google Play",
-  "club.legal": "Abonnement à renouvellement automatique, payé via Google Play. Résiliable à tout moment dans Google Play > Paiements et abonnements ; il reste actif jusqu'à la fin de la période payée. Le jeu reste entièrement jouable sans abonnement.",
-  "club.needAccount": "Crée d'abord ton compte en ligne (onglet En ligne) : l'abonnement y est rattaché.",
+  "club.legal": "Abonnements à renouvellement automatique, ou achat unique « À vie », payés via Google Play. Un abonnement se résilie à tout moment dans Google Play > Paiements et abonnements ; il reste actif jusqu'à la fin de la période payée. Le jeu reste entièrement jouable sans le Club.",
+  "club.needAccount": "Crée d'abord ton compte en ligne (onglet En ligne) : le Club y est rattaché.",
   "club.err.no_account": "Aucun compte en ligne trouvé. Crée-le d'abord dans l'onglet En ligne.",
-  "club.err.token_used": "Cet abonnement est déjà rattaché à un autre compte du jeu.",
-  "club.err.expired": "Cet abonnement n'est plus actif.",
-  "club.err.server": "Vérification impossible pour le moment. Réessaie plus tard avec « Restaurer mon abonnement ».",
+  "club.err.token_used": "Cet achat est déjà rattaché à un autre compte du jeu.",
+  "club.err.expired": "Cet achat n'est plus actif.",
+  "club.err.server": "Vérification impossible pour le moment. Réessaie plus tard avec « Restaurer mon achat ».",
   "club.err.invalid_purchase": "Achat introuvable chez Google Play.",
   "club.err.not_signed_in": "Connexion au compte impossible. Ouvre l'onglet En ligne puis réessaie.",
   "club.err.bad_request": "Achat non reconnu.",
   "club.welcome": "Bienvenue au Club !",
   "club.welcomeText": "Bienvenue dans le Club, jusqu'au {date} : analyse complète de tes parties, tous les problèmes, aides « Menaces » illimitées, statistiques avancées, fiche de style et nom doré.",
-  "club.nothing": "Aucun abonnement trouvé sur ce compte Google.",
-  "club.restored": "Abonnement retrouvé !",
+  "club.nothing": "Aucun achat du Club trouvé sur ce compte Google.",
+  "club.restored": "Achat retrouvé : le Club est actif !",
   "pw.show": "Afficher le mot de passe",
   "pw.short": "Le mot de passe doit faire au moins 8 caractères.",
   "pw.long": "Mot de passe trop long (72 caractères maximum).",
@@ -4310,13 +4365,11 @@ I18N.add('fr', {
 
 
 
-
   "intro.skip": "Passer",
   "intro.title": "Aligne 5 pierres. C'est tout.",
   "intro.sub": "Touche la case dorée pour poser la 5e pierre.",
   "intro.done": "Bravo ! Cinq d'affilée : tu as gagné.",
   "intro.go": "Jouer ma première partie",
-
 
 
 
@@ -4339,7 +4392,6 @@ I18N.add('fr', {
   "resume.info": "Contre {who} · {n} coups",
   "resume.saved": "Partie gardée : touche « Continuer » pour la reprendre.",
   "btn.viewLine": "Voir la ligne",
-
   "cs.yearly": "Annuel — {price} / mois",
   "cs.yearlySub": "{price} facturés par an",
   "cs.monthly": "Mensuel — {price} / mois",
@@ -4375,7 +4427,6 @@ I18N.add('fr', {
   "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence.",
 
 
-
   "tab.learn": "Apprendre",
   "learn.heading": "Apprendre",
   "learn.intro": "Des problèmes pour s'entraîner et l'analyse de tes parties pour progresser.",
@@ -4401,7 +4452,6 @@ I18N.add('fr', {
   "btn.close": "Fermer",
   "pz.daily": "Problème du jour",
   "pz.title": "Problème n° {n}",
-
   "pz.yourMove": "À toi de jouer : touche une case.",
   "pz.continue": "Bien vu ! L'adversaire est obligé de bloquer. Continue.",
   "pz.solved": "Bravo, problème résolu !",
@@ -4834,7 +4884,34 @@ I18N.add('fr', {
   "ach.niv6.d": "Battre Kage (niveau 6).",
   "ach.niv7.d": "Battre Kaminari (niveau 7).",
   "ach.niv8.d": "Battre Gen (niveau 8).",
-  "char.say": "{who} : « {q} »"
+  "char.say": "{who} : « {q} »",
+  "sw.opt": "Ouverture Swap2",
+  "sw.optD": "Pour les joueurs confirmés. Utilisée seulement si ton adversaire l'accepte aussi ; sinon, ouverture normale.",
+  "sw.how": "Comment marche Swap2 ?",
+  "sw.title": "L'ouverture Swap2",
+  "sw.rules": "Elle supprime l'avantage du premier joueur. 1) Un joueur pose 3 pierres : Noire, Blanche, Noire. 2) L'autre choisit : jouer les Noirs, jouer les Blancs, ou poser 2 pierres de plus (Blanche puis Noire). 3) Dans ce dernier cas, le premier joueur choisit sa couleur. Ensuite, la partie continue normalement : c'est aux Blancs de jouer.",
+  "sw.colorLater": "couleur à choisir",
+  "sw.banner": "Ouverture Swap2 : les couleurs se choisissent après les premières pierres. Pas d'avantage Noir.",
+  "sw.place3": "Pose la pierre {k}/3 : {color}",
+  "sw.place2": "Pose la pierre {k}/2 : {color}",
+  "sw.chooseNow": "À toi de choisir",
+  "sw.oppPlace3": "{name} pose les 3 premières pierres…",
+  "sw.oppPlace2": "{name} pose 2 pierres de plus…",
+  "sw.oppChoose": "{name} choisit sa couleur…",
+  "sw.takeBlack": "Jouer les Noirs",
+  "sw.takeWhite": "Jouer les Blancs",
+  "sw.place2opt": "Poser 2 pierres de plus",
+  "sw.choose2": "Prends les Noirs ou les Blancs, ou pose 2 pierres de plus : ton adversaire choisira alors.",
+  "sw.choose1": "Ton adversaire a posé 2 pierres de plus : à toi de choisir ta couleur.",
+  "sw.youBlack": "Couleurs fixées : tu joues les Noirs.",
+  "sw.youWhite": "Couleurs fixées : tu joues les Blancs.",
+  "cs.life": "À vie — {price}",
+  "cs.lifeSub": "Un seul paiement, sans abonnement",
+  "cs.termsLife": "Paiement unique de {price}, sans renouvellement : le Club reste actif pour toujours sur ton compte. Si tu as déjà un abonnement, pense à le résilier dans Google Play.",
+  "cs.buyLife": "Acheter le Club à vie",
+  "club.memberLife": "Membre du Club à vie",
+  "club.memberShortLife": "Membre du Club · à vie",
+  "club.welcomeLife": "Bienvenue dans le Club, pour toujours : analyse complète de tes parties, tous les problèmes, aides « Menaces » illimitées, statistiques avancées, fiche de style et nom doré."
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -4938,12 +5015,10 @@ I18N.add('en', {
 
 
 
-
   "boss.youFirst": "you move first",
   "boss.bossFirst": "he moves first",
   "boss.think": "thinks {n} s",
   "boss.timer": "{n} s per move",
-
   "boss.beaten": "Defeated ×{n}",
   "boss.fight": "Face",
   "boss.rematch": "Rematch",
@@ -5157,27 +5232,26 @@ I18N.add('en', {
 
 
 
-
   "club.name": "Master's Club",
   "club.discover": "Discover the Master's Club",
   "club.member": "Club member until {date}",
   "club.memberShort": "Club member · until {date}",
-  "club.restore": "Restore my subscription",
-  "club.playOnly": "The subscription is available in the app installed from Google Play, as soon as the game is released on the Play Store.",
+  "club.restore": "Restore my purchase",
+  "club.playOnly": "The Club is purchased in the app installed from Google Play. It will be available as soon as the game is released on the Play Store.",
   "club.manage": "Manage or cancel my subscription on Google Play",
-  "club.legal": "Auto-renewing subscription paid through Google Play. Cancel anytime in Google Play > Payments & subscriptions; it stays active until the end of the paid period. The game is fully playable without a subscription.",
-  "club.needAccount": "First create your online account (Online tab): the subscription is linked to it.",
+  "club.legal": "Auto-renewing subscriptions, or a one-time “Lifetime” purchase, paid through Google Play. Cancel a subscription anytime in Google Play > Payments & subscriptions; it stays active until the end of the paid period. The game is fully playable without the Club.",
+  "club.needAccount": "First create your online account (Online tab): the Club is linked to it.",
   "club.err.no_account": "No online account found. Create it first in the Online tab.",
-  "club.err.token_used": "This subscription is already linked to another game account.",
-  "club.err.expired": "This subscription is no longer active.",
-  "club.err.server": "Verification isn't possible right now. Try again later with “Restore my subscription”.",
+  "club.err.token_used": "This purchase is already linked to another game account.",
+  "club.err.expired": "This purchase is no longer active.",
+  "club.err.server": "Verification is not possible right now. Try again later with “Restore my purchase”.",
   "club.err.invalid_purchase": "Purchase not found on Google Play.",
   "club.err.not_signed_in": "Can't reach your account. Open the Online tab and try again.",
   "club.err.bad_request": "Purchase not recognised.",
   "club.welcome": "Welcome to the Club!",
   "club.welcomeText": "Welcome to the Club, until {date}: full analysis of your games, all puzzles, unlimited “Threats” hints, advanced stats, style card and golden name.",
-  "club.nothing": "No subscription found on this Google account.",
-  "club.restored": "Subscription restored!",
+  "club.nothing": "No Club purchase found on this Google account.",
+  "club.restored": "Purchase found: the Club is active!",
   "pw.show": "Show password",
   "pw.short": "The password must be at least 8 characters.",
   "pw.long": "Password too long (72 characters max).",
@@ -5231,13 +5305,11 @@ I18N.add('en', {
 
 
 
-
   "intro.skip": "Skip",
   "intro.title": "Line up 5 stones. That's it.",
   "intro.sub": "Tap the golden spot to place the 5th stone.",
   "intro.done": "Well done! Five in a row: you win.",
   "intro.go": "Play my first game",
-
 
 
 
@@ -5260,7 +5332,6 @@ I18N.add('en', {
   "resume.info": "Against {who} · {n} moves",
   "resume.saved": "Game saved: tap “Continue” to resume it.",
   "btn.viewLine": "See the line",
-
   "cs.yearly": "Yearly — {price} / month",
   "cs.yearlySub": "{price} billed yearly",
   "cs.monthly": "Monthly — {price} / month",
@@ -5296,7 +5367,6 @@ I18N.add('en', {
   "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first.",
 
 
-
   "tab.learn": "Learn",
   "learn.heading": "Learn",
   "learn.intro": "Puzzles to train with and analysis of your games to improve.",
@@ -5322,7 +5392,6 @@ I18N.add('en', {
   "btn.close": "Close",
   "pz.daily": "Daily puzzle",
   "pz.title": "Puzzle #{n}",
-
   "pz.yourMove": "Your move: tap a spot.",
   "pz.continue": "Well spotted! The opponent has to block. Keep going.",
   "pz.solved": "Well done, puzzle solved!",
@@ -5755,7 +5824,34 @@ I18N.add('en', {
   "ach.niv6.d": "Beat Kage (level 6).",
   "ach.niv7.d": "Beat Kaminari (level 7).",
   "ach.niv8.d": "Beat Gen (level 8).",
-  "char.say": "{who}: “{q}”"
+  "char.say": "{who}: “{q}”",
+  "sw.opt": "Swap2 opening",
+  "sw.optD": "For experienced players. Used only if your opponent accepts it too; otherwise, normal opening.",
+  "sw.how": "How does Swap2 work?",
+  "sw.title": "The Swap2 opening",
+  "sw.rules": "It removes the first player's advantage. 1) One player places 3 stones: Black, White, Black. 2) The other chooses: play Black, play White, or place 2 more stones (White then Black). 3) In that last case, the first player chooses their color. Then the game continues normally: White to play.",
+  "sw.colorLater": "color to be chosen",
+  "sw.banner": "Swap2 opening: colors are chosen after the first stones. No Black advantage.",
+  "sw.place3": "Place stone {k}/3: {color}",
+  "sw.place2": "Place stone {k}/2: {color}",
+  "sw.chooseNow": "Your choice",
+  "sw.oppPlace3": "{name} is placing the first 3 stones…",
+  "sw.oppPlace2": "{name} is placing 2 more stones…",
+  "sw.oppChoose": "{name} is choosing a color…",
+  "sw.takeBlack": "Play Black",
+  "sw.takeWhite": "Play White",
+  "sw.place2opt": "Place 2 more stones",
+  "sw.choose2": "Take Black or White, or place 2 more stones: your opponent will then choose.",
+  "sw.choose1": "Your opponent placed 2 more stones: now you choose your color.",
+  "sw.youBlack": "Colors set: you play Black.",
+  "sw.youWhite": "Colors set: you play White.",
+  "cs.life": "Lifetime — {price}",
+  "cs.lifeSub": "One payment, no subscription",
+  "cs.termsLife": "One-time payment of {price}, no renewal: the Club stays active forever on your account. If you already have a subscription, remember to cancel it in Google Play.",
+  "cs.buyLife": "Buy the lifetime Club",
+  "club.memberLife": "Lifetime Club member",
+  "club.memberShortLife": "Club member · lifetime",
+  "club.welcomeLife": "Welcome to the Club, forever: full analysis of your games, all puzzles, unlimited “Threats” hints, advanced stats, style card and golden name."
 });
 </script>
 <script id="src-lang-es">
@@ -5857,12 +5953,10 @@ I18N.add('es', {
 
 
 
-
   "boss.youFirst": "empiezas tú",
   "boss.bossFirst": "empieza él",
   "boss.think": "piensa {n} s",
   "boss.timer": "{n} s por jugada",
-
   "boss.beaten": "Derrotado ×{n}",
   "boss.fight": "Enfrentar",
   "boss.rematch": "Revancha",
@@ -6076,27 +6170,26 @@ I18N.add('es', {
 
 
 
-
   "club.name": "Club del Maestro",
   "club.discover": "Descubre el Club del Maestro",
   "club.member": "Miembro del Club hasta el {date}",
   "club.memberShort": "Miembro · hasta el {date}",
-  "club.restore": "Restaurar mi suscripción",
-  "club.playOnly": "La suscripción está disponible en la app instalada desde Google Play, en cuanto el juego salga en Play Store.",
+  "club.restore": "Restaurar mi compra",
+  "club.playOnly": "El Club se compra en la app instalada desde Google Play. Estará disponible en cuanto el juego salga en Play Store.",
   "club.manage": "Gestionar o cancelar mi suscripción en Google Play",
-  "club.legal": "Suscripción con renovación automática pagada mediante Google Play. Cancélala cuando quieras en Google Play > Pagos y suscripciones; sigue activa hasta el final del periodo pagado. El juego es totalmente jugable sin suscripción.",
-  "club.needAccount": "Primero crea tu cuenta en línea (pestaña En línea): la suscripción va vinculada a ella.",
+  "club.legal": "Suscripciones con renovación automática o compra única «De por vida», pagadas a través de Google Play. Una suscripción se cancela en cualquier momento en Google Play > Pagos y suscripciones; sigue activa hasta el final del periodo pagado. El juego es totalmente jugable sin el Club.",
+  "club.needAccount": "Primero crea tu cuenta en línea (pestaña En línea): el Club se vincula a ella.",
   "club.err.no_account": "No se encontró cuenta en línea. Créala primero en la pestaña En línea.",
-  "club.err.token_used": "Esta suscripción ya está vinculada a otra cuenta del juego.",
-  "club.err.expired": "Esta suscripción ya no está activa.",
-  "club.err.server": "No se puede verificar ahora. Inténtalo más tarde con «Restaurar mi suscripción».",
+  "club.err.token_used": "Esta compra ya está vinculada a otra cuenta del juego.",
+  "club.err.expired": "Esta compra ya no está activa.",
+  "club.err.server": "No se puede verificar ahora. Vuelve a intentarlo más tarde con «Restaurar mi compra».",
   "club.err.invalid_purchase": "Compra no encontrada en Google Play.",
   "club.err.not_signed_in": "No se puede acceder a tu cuenta. Abre la pestaña En línea y reinténtalo.",
   "club.err.bad_request": "Compra no reconocida.",
   "club.welcome": "¡Bienvenido al Club!",
   "club.welcomeText": "Bienvenido al Club, hasta el {date}: análisis completo de tus partidas, todos los problemas, ayudas «Amenazas» ilimitadas, estadísticas avanzadas, ficha de estilo y nombre dorado.",
-  "club.nothing": "No se encontró suscripción en esta cuenta de Google.",
-  "club.restored": "¡Suscripción restaurada!",
+  "club.nothing": "No se encontró ninguna compra del Club en esta cuenta de Google.",
+  "club.restored": "Compra recuperada: ¡el Club está activo!",
   "pw.show": "Mostrar contraseña",
   "pw.short": "La contraseña debe tener al menos 8 caracteres.",
   "pw.long": "Contraseña demasiado larga (máximo 72).",
@@ -6150,13 +6243,11 @@ I18N.add('es', {
 
 
 
-
   "intro.skip": "Saltar",
   "intro.title": "Alinea 5 piedras. Eso es todo.",
   "intro.sub": "Toca la casilla dorada para poner la 5.ª piedra.",
   "intro.done": "¡Bien! Cinco seguidas: has ganado.",
   "intro.go": "Jugar mi primera partida",
-
 
 
 
@@ -6179,7 +6270,6 @@ I18N.add('es', {
   "resume.info": "Contra {who} · {n} jugadas",
   "resume.saved": "Partida guardada: toca «Continuar» para retomarla.",
   "btn.viewLine": "Ver la línea",
-
   "cs.yearly": "Anual — {price} / mes",
   "cs.yearlySub": "{price} facturados al año",
   "cs.monthly": "Mensual — {price} / mes",
@@ -6215,7 +6305,6 @@ I18N.add('es', {
   "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras.",
 
 
-
   "tab.learn": "Aprender",
   "learn.heading": "Aprender",
   "learn.intro": "Problemas para entrenar y análisis de tus partidas para progresar.",
@@ -6241,7 +6330,6 @@ I18N.add('es', {
   "btn.close": "Cerrar",
   "pz.daily": "Problema del día",
   "pz.title": "Problema n.º {n}",
-
   "pz.yourMove": "Te toca: toca una casilla.",
   "pz.continue": "¡Bien visto! El rival está obligado a bloquear. Sigue.",
   "pz.solved": "¡Bravo, problema resuelto!",
@@ -6674,7 +6762,34 @@ I18N.add('es', {
   "ach.niv6.d": "Vence a Kage (nivel 6).",
   "ach.niv7.d": "Vence a Kaminari (nivel 7).",
   "ach.niv8.d": "Vence a Gen (nivel 8).",
-  "char.say": "{who}: «{q}»"
+  "char.say": "{who}: «{q}»",
+  "sw.opt": "Apertura Swap2",
+  "sw.optD": "Para jugadores con experiencia. Solo se usa si tu rival también la acepta; si no, apertura normal.",
+  "sw.how": "¿Cómo funciona Swap2?",
+  "sw.title": "La apertura Swap2",
+  "sw.rules": "Elimina la ventaja del primer jugador. 1) Un jugador coloca 3 piedras: negra, blanca, negra. 2) El otro elige: jugar con negras, jugar con blancas o colocar 2 piedras más (blanca y luego negra). 3) En este último caso, el primer jugador elige su color. Después la partida sigue con normalidad: juegan las blancas.",
+  "sw.colorLater": "color por elegir",
+  "sw.banner": "Apertura Swap2: los colores se eligen tras las primeras piedras. Sin ventaja para negras.",
+  "sw.place3": "Coloca la piedra {k}/3: {color}",
+  "sw.place2": "Coloca la piedra {k}/2: {color}",
+  "sw.chooseNow": "Te toca elegir",
+  "sw.oppPlace3": "{name} coloca las 3 primeras piedras…",
+  "sw.oppPlace2": "{name} coloca 2 piedras más…",
+  "sw.oppChoose": "{name} elige su color…",
+  "sw.takeBlack": "Jugar con negras",
+  "sw.takeWhite": "Jugar con blancas",
+  "sw.place2opt": "Colocar 2 piedras más",
+  "sw.choose2": "Elige negras o blancas, o coloca 2 piedras más: tu rival elegirá entonces.",
+  "sw.choose1": "Tu rival colocó 2 piedras más: ahora eliges tu color.",
+  "sw.youBlack": "Colores fijados: juegas con negras.",
+  "sw.youWhite": "Colores fijados: juegas con blancas.",
+  "cs.life": "De por vida — {price}",
+  "cs.lifeSub": "Un solo pago, sin suscripción",
+  "cs.termsLife": "Pago único de {price}, sin renovación: el Club queda activo para siempre en tu cuenta. Si ya tienes una suscripción, recuerda cancelarla en Google Play.",
+  "cs.buyLife": "Comprar el Club de por vida",
+  "club.memberLife": "Miembro del Club de por vida",
+  "club.memberShortLife": "Miembro del Club · de por vida",
+  "club.welcomeLife": "Bienvenido al Club, para siempre: análisis completo de tus partidas, todos los problemas, ayudas «Amenazas» ilimitadas, estadísticas avanzadas, ficha de estilo y nombre dorado."
 });
 </script>
 <script id="src-lang-pt">
@@ -6776,12 +6891,10 @@ I18N.add('pt', {
 
 
 
-
   "boss.youFirst": "você começa",
   "boss.bossFirst": "ele começa",
   "boss.think": "pensa {n} s",
   "boss.timer": "{n} s por jogada",
-
   "boss.beaten": "Derrotado ×{n}",
   "boss.fight": "Enfrentar",
   "boss.rematch": "Revanche",
@@ -6995,27 +7108,26 @@ I18N.add('pt', {
 
 
 
-
   "club.name": "Clube do Mestre",
   "club.discover": "Conheça o Clube do Mestre",
   "club.member": "Membro do Clube até {date}",
   "club.memberShort": "Membro · até {date}",
-  "club.restore": "Restaurar minha assinatura",
-  "club.playOnly": "A assinatura fica disponível no app instalado pelo Google Play, assim que o jogo sair na Play Store.",
+  "club.restore": "Restaurar minha compra",
+  "club.playOnly": "O Clube é comprado no app instalado pelo Google Play. Estará disponível assim que o jogo sair na Play Store.",
   "club.manage": "Gerenciar ou cancelar minha assinatura no Google Play",
-  "club.legal": "Assinatura com renovação automática paga pelo Google Play. Cancele quando quiser em Google Play > Pagamentos e assinaturas; ela continua ativa até o fim do período pago. O jogo é totalmente jogável sem assinatura.",
-  "club.needAccount": "Primeiro crie sua conta online (aba Online): a assinatura fica ligada a ela.",
+  "club.legal": "Assinaturas com renovação automática ou compra única “Vitalício”, pagas pelo Google Play. Uma assinatura pode ser cancelada a qualquer momento em Google Play > Pagamentos e assinaturas; ela fica ativa até o fim do período pago. O jogo é totalmente jogável sem o Clube.",
+  "club.needAccount": "Primeiro crie sua conta online (aba Online): o Clube fica vinculado a ela.",
   "club.err.no_account": "Nenhuma conta online encontrada. Crie-a primeiro na aba Online.",
-  "club.err.token_used": "Esta assinatura já está ligada a outra conta do jogo.",
-  "club.err.expired": "Esta assinatura não está mais ativa.",
-  "club.err.server": "Não foi possível verificar agora. Tente mais tarde com “Restaurar minha assinatura”.",
+  "club.err.token_used": "Esta compra já está vinculada a outra conta do jogo.",
+  "club.err.expired": "Esta compra não está mais ativa.",
+  "club.err.server": "Não é possível verificar agora. Tente mais tarde com “Restaurar minha compra”.",
   "club.err.invalid_purchase": "Compra não encontrada no Google Play.",
   "club.err.not_signed_in": "Não foi possível acessar sua conta. Abra a aba Online e tente de novo.",
   "club.err.bad_request": "Compra não reconhecida.",
   "club.welcome": "Bem-vindo ao Clube!",
   "club.welcomeText": "Bem-vindo ao Clube, até {date}: análise completa das suas partidas, todos os problemas, ajudas “Ameaças” ilimitadas, estatísticas avançadas, ficha de estilo e nome dourado.",
-  "club.nothing": "Nenhuma assinatura encontrada nesta conta Google.",
-  "club.restored": "Assinatura restaurada!",
+  "club.nothing": "Nenhuma compra do Clube encontrada nesta conta Google.",
+  "club.restored": "Compra encontrada: o Clube está ativo!",
   "pw.show": "Mostrar senha",
   "pw.short": "A senha deve ter pelo menos 8 caracteres.",
   "pw.long": "Senha longa demais (máximo 72).",
@@ -7069,13 +7181,11 @@ I18N.add('pt', {
 
 
 
-
   "intro.skip": "Pular",
   "intro.title": "Alinhe 5 pedras. Só isso.",
   "intro.sub": "Toque o ponto dourado para colocar a 5ª pedra.",
   "intro.done": "Muito bem! Cinco seguidas: você venceu.",
   "intro.go": "Jogar minha primeira partida",
-
 
 
 
@@ -7098,7 +7208,6 @@ I18N.add('pt', {
   "resume.info": "Contra {who} · {n} jogadas",
   "resume.saved": "Partida salva: toque em “Continuar” para retomar.",
   "btn.viewLine": "Ver a linha",
-
   "cs.yearly": "Anual — {price} / mês",
   "cs.yearlySub": "{price} cobrados por ano",
   "cs.monthly": "Mensal — {price} / mês",
@@ -7134,7 +7243,6 @@ I18N.add('pt', {
   "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente.",
 
 
-
   "tab.learn": "Aprender",
   "learn.heading": "Aprender",
   "learn.intro": "Problemas para treinar e análise das suas partidas para evoluir.",
@@ -7160,7 +7268,6 @@ I18N.add('pt', {
   "btn.close": "Fechar",
   "pz.daily": "Problema do dia",
   "pz.title": "Problema nº {n}",
-
   "pz.yourMove": "Sua vez: toque numa casa.",
   "pz.continue": "Boa! O adversário é obrigado a bloquear. Continue.",
   "pz.solved": "Parabéns, problema resolvido!",
@@ -7593,7 +7700,34 @@ I18N.add('pt', {
   "ach.niv6.d": "Vença Kage (nível 6).",
   "ach.niv7.d": "Vença Kaminari (nível 7).",
   "ach.niv8.d": "Vença Gen (nível 8).",
-  "char.say": "{who}: “{q}”"
+  "char.say": "{who}: “{q}”",
+  "sw.opt": "Abertura Swap2",
+  "sw.optD": "Para jogadores experientes. Usada só se o adversário também aceitar; senão, abertura normal.",
+  "sw.how": "Como funciona o Swap2?",
+  "sw.title": "A abertura Swap2",
+  "sw.rules": "Ela elimina a vantagem do primeiro jogador. 1) Um jogador coloca 3 pedras: preta, branca, preta. 2) O outro escolhe: jogar com as pretas, jogar com as brancas ou colocar mais 2 pedras (branca e depois preta). 3) Nesse último caso, o primeiro jogador escolhe sua cor. Depois, a partida segue normalmente: as brancas jogam.",
+  "sw.colorLater": "cor a escolher",
+  "sw.banner": "Abertura Swap2: as cores são escolhidas após as primeiras pedras. Sem vantagem das pretas.",
+  "sw.place3": "Coloque a pedra {k}/3: {color}",
+  "sw.place2": "Coloque a pedra {k}/2: {color}",
+  "sw.chooseNow": "Sua vez de escolher",
+  "sw.oppPlace3": "{name} coloca as 3 primeiras pedras…",
+  "sw.oppPlace2": "{name} coloca mais 2 pedras…",
+  "sw.oppChoose": "{name} está escolhendo a cor…",
+  "sw.takeBlack": "Jogar com as pretas",
+  "sw.takeWhite": "Jogar com as brancas",
+  "sw.place2opt": "Colocar mais 2 pedras",
+  "sw.choose2": "Fique com as pretas ou as brancas, ou coloque mais 2 pedras: o adversário escolherá então.",
+  "sw.choose1": "Seu adversário colocou mais 2 pedras: agora você escolhe sua cor.",
+  "sw.youBlack": "Cores definidas: você joga com as pretas.",
+  "sw.youWhite": "Cores definidas: você joga com as brancas.",
+  "cs.life": "Vitalício — {price}",
+  "cs.lifeSub": "Um único pagamento, sem assinatura",
+  "cs.termsLife": "Pagamento único de {price}, sem renovação: o Clube fica ativo para sempre na sua conta. Se você já tem uma assinatura, lembre-se de cancelá-la no Google Play.",
+  "cs.buyLife": "Comprar o Clube vitalício",
+  "club.memberLife": "Membro vitalício do Clube",
+  "club.memberShortLife": "Membro do Clube · vitalício",
+  "club.welcomeLife": "Bem-vindo ao Clube, para sempre: análise completa das suas partidas, todos os problemas, dicas “Ameaças” ilimitadas, estatísticas avançadas, ficha de estilo e nome dourado."
 });
 </script>
 <script id="src-lang-de">
@@ -7695,12 +7829,10 @@ I18N.add('de', {
 
 
 
-
   "boss.youFirst": "du beginnst",
   "boss.bossFirst": "er beginnt",
   "boss.think": "denkt {n} s",
   "boss.timer": "{n} s pro Zug",
-
   "boss.beaten": "Besiegt ×{n}",
   "boss.fight": "Herausfordern",
   "boss.rematch": "Revanche",
@@ -7914,27 +8046,26 @@ I18N.add('de', {
 
 
 
-
   "club.name": "Meisterclub",
   "club.discover": "Den Meisterclub entdecken",
   "club.member": "Clubmitglied bis {date}",
   "club.memberShort": "Mitglied · bis {date}",
-  "club.restore": "Abo wiederherstellen",
-  "club.playOnly": "Das Abo gibt es in der App aus Google Play, sobald das Spiel im Play Store erscheint.",
+  "club.restore": "Kauf wiederherstellen",
+  "club.playOnly": "Der Club wird in der über Google Play installierten App gekauft. Er ist verfügbar, sobald das Spiel im Play Store erscheint.",
   "club.manage": "Abo bei Google Play verwalten oder kündigen",
-  "club.legal": "Automatisch verlängertes Abo über Google Play. Jederzeit kündbar unter Google Play > Zahlungen & Abos; aktiv bis zum Ende des bezahlten Zeitraums. Das Spiel ist ohne Abo voll spielbar.",
-  "club.needAccount": "Erstelle zuerst dein Online-Konto (Tab Online): das Abo ist daran gebunden.",
+  "club.legal": "Automatisch verlängerte Abos oder ein einmaliger Kauf „Lebenslang“, bezahlt über Google Play. Ein Abo ist jederzeit kündbar unter Google Play > Zahlungen & Abos; es bleibt bis zum Ende des bezahlten Zeitraums aktiv. Das Spiel ist ohne den Club voll spielbar.",
+  "club.needAccount": "Erstelle zuerst dein Online-Konto (Tab Online): Der Club wird damit verknüpft.",
   "club.err.no_account": "Kein Online-Konto gefunden. Erstelle es zuerst im Tab Online.",
-  "club.err.token_used": "Dieses Abo ist bereits mit einem anderen Spielkonto verbunden.",
-  "club.err.expired": "Dieses Abo ist nicht mehr aktiv.",
-  "club.err.server": "Überprüfung gerade nicht möglich. Versuche es später mit „Abo wiederherstellen“.",
+  "club.err.token_used": "Dieser Kauf ist bereits mit einem anderen Spielkonto verknüpft.",
+  "club.err.expired": "Dieser Kauf ist nicht mehr aktiv.",
+  "club.err.server": "Prüfung gerade nicht möglich. Versuche es später mit „Kauf wiederherstellen“.",
   "club.err.invalid_purchase": "Kauf bei Google Play nicht gefunden.",
   "club.err.not_signed_in": "Konto nicht erreichbar. Öffne den Tab Online und versuche es erneut.",
   "club.err.bad_request": "Kauf nicht erkannt.",
   "club.welcome": "Willkommen im Club!",
   "club.welcomeText": "Willkommen im Club, bis {date}: vollständige Analyse deiner Partien, alle Aufgaben, unbegrenzte „Gefahren“-Hilfen, erweiterte Statistiken, Stilkarte und goldener Name.",
-  "club.nothing": "Kein Abo in diesem Google-Konto gefunden.",
-  "club.restored": "Abo wiederhergestellt!",
+  "club.nothing": "Kein Club-Kauf in diesem Google-Konto gefunden.",
+  "club.restored": "Kauf gefunden: Der Club ist aktiv!",
   "pw.show": "Passwort anzeigen",
   "pw.short": "Das Passwort muss mindestens 8 Zeichen haben.",
   "pw.long": "Passwort zu lang (max. 72 Zeichen).",
@@ -7988,13 +8119,11 @@ I18N.add('de', {
 
 
 
-
   "intro.skip": "Überspringen",
   "intro.title": "Bilde eine Reihe aus 5 Steinen. Das ist alles.",
   "intro.sub": "Tippe auf das goldene Feld, um den 5. Stein zu setzen.",
   "intro.done": "Super! Fünf in einer Reihe: gewonnen.",
   "intro.go": "Mein erstes Spiel",
-
 
 
 
@@ -8017,7 +8146,6 @@ I18N.add('de', {
   "resume.info": "Gegen {who} · {n} Züge",
   "resume.saved": "Spiel gespeichert: tippe auf „Fortsetzen“.",
   "btn.viewLine": "Reihe ansehen",
-
   "cs.yearly": "Jährlich — {price} / Monat",
   "cs.yearlySub": "{price} jährlich abgerechnet",
   "cs.monthly": "Monatlich — {price} / Monat",
@@ -8053,7 +8181,6 @@ I18N.add('de', {
   "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt.",
 
 
-
   "tab.learn": "Lernen",
   "learn.heading": "Lernen",
   "learn.intro": "Aufgaben zum Üben und Analysen deiner Partien, um besser zu werden.",
@@ -8079,7 +8206,6 @@ I18N.add('de', {
   "btn.close": "Schließen",
   "pz.daily": "Tagesaufgabe",
   "pz.title": "Aufgabe Nr. {n}",
-
   "pz.yourMove": "Du bist dran: Tippe auf einen Punkt.",
   "pz.continue": "Gut gesehen! Der Gegner muss blocken. Weiter so.",
   "pz.solved": "Bravo, Aufgabe gelöst!",
@@ -8512,7 +8638,34 @@ I18N.add('de', {
   "ach.niv6.d": "Besiege Kage (Stufe 6).",
   "ach.niv7.d": "Besiege Kaminari (Stufe 7).",
   "ach.niv8.d": "Besiege Gen (Stufe 8).",
-  "char.say": "{who}: „{q}“"
+  "char.say": "{who}: „{q}“",
+  "sw.opt": "Swap2-Eröffnung",
+  "sw.optD": "Für erfahrene Spieler. Nur wenn dein Gegner sie auch annimmt; sonst normale Eröffnung.",
+  "sw.how": "Wie funktioniert Swap2?",
+  "sw.title": "Die Swap2-Eröffnung",
+  "sw.rules": "Sie beseitigt den Vorteil des ersten Spielers. 1) Ein Spieler setzt 3 Steine: Schwarz, Weiß, Schwarz. 2) Der andere wählt: Schwarz spielen, Weiß spielen oder 2 weitere Steine setzen (Weiß, dann Schwarz). 3) Im letzten Fall wählt der erste Spieler seine Farbe. Danach geht die Partie normal weiter: Weiß ist am Zug.",
+  "sw.colorLater": "Farbe noch offen",
+  "sw.banner": "Swap2-Eröffnung: Die Farben werden nach den ersten Steinen gewählt. Kein Vorteil für Schwarz.",
+  "sw.place3": "Setze Stein {k}/3: {color}",
+  "sw.place2": "Setze Stein {k}/2: {color}",
+  "sw.chooseNow": "Du wählst",
+  "sw.oppPlace3": "{name} setzt die ersten 3 Steine …",
+  "sw.oppPlace2": "{name} setzt 2 weitere Steine …",
+  "sw.oppChoose": "{name} wählt eine Farbe …",
+  "sw.takeBlack": "Schwarz spielen",
+  "sw.takeWhite": "Weiß spielen",
+  "sw.place2opt": "2 weitere Steine setzen",
+  "sw.choose2": "Nimm Schwarz oder Weiß, oder setze 2 weitere Steine: Dann wählt dein Gegner.",
+  "sw.choose1": "Dein Gegner hat 2 weitere Steine gesetzt: Jetzt wählst du deine Farbe.",
+  "sw.youBlack": "Farben stehen fest: Du spielst Schwarz.",
+  "sw.youWhite": "Farben stehen fest: Du spielst Weiß.",
+  "cs.life": "Lebenslang — {price}",
+  "cs.lifeSub": "Eine einzige Zahlung, kein Abo",
+  "cs.termsLife": "Einmalzahlung von {price}, keine Verlängerung: Der Club bleibt für immer auf deinem Konto aktiv. Wenn du schon ein Abo hast, kündige es in Google Play.",
+  "cs.buyLife": "Club lebenslang kaufen",
+  "club.memberLife": "Lebenslanges Club-Mitglied",
+  "club.memberShortLife": "Club-Mitglied · lebenslang",
+  "club.welcomeLife": "Willkommen im Club, für immer: vollständige Analyse deiner Partien, alle Aufgaben, unbegrenzte „Drohungen“-Hilfen, erweiterte Statistik, Stilprofil und goldener Name."
 });
 </script>
 <script id="src-lang-ja">
@@ -8614,12 +8767,10 @@ I18N.add('ja', {
 
 
 
-
   "boss.youFirst": "あなたが先手",
   "boss.bossFirst": "守護者が先手",
   "boss.think": "思考 {n} 秒",
   "boss.timer": "1 手 {n} 秒",
-
   "boss.beaten": "撃破 ×{n}",
   "boss.fight": "挑む",
   "boss.rematch": "再戦",
@@ -8833,27 +8984,26 @@ I18N.add('ja', {
 
 
 
-
   "club.name": "マスタークラブ",
   "club.discover": "マスタークラブを見る",
   "club.member": "{date}まで会員",
   "club.memberShort": "会員・{date}まで",
-  "club.restore": "購読を復元",
-  "club.playOnly": "購読はGoogle Playからインストールしたアプリで利用できます（Playストア公開後）。",
+  "club.restore": "購入を復元",
+  "club.playOnly": "クラブは Google Play からインストールしたアプリで購入できます。Play ストアでの公開と同時に利用可能になります。",
   "club.manage": "Google Playで購読を管理・解約",
-  "club.legal": "Google Playで支払う自動更新の購読です。Google Play＞お支払いと定期購入からいつでも解約でき、支払済み期間の終了まで有効です。購読なしでもすべて遊べます。",
-  "club.needAccount": "まずオンラインアカウントを作成してください（オンラインタブ）。購読はそこに紐づきます。",
+  "club.legal": "自動更新のサブスク、または「永久」の1回払い。支払いは Google Play で行われます。サブスクは Google Play >「お支払いと定期購入」でいつでも解約でき、支払済み期間の終わりまで有効です。クラブなしでもゲームはすべて遊べます。",
+  "club.needAccount": "まずオンラインアカウントを作成してください（オンラインタブ）。クラブはそのアカウントに紐づきます。",
   "club.err.no_account": "オンラインアカウントがありません。先にオンラインタブで作成してください。",
-  "club.err.token_used": "この購読はすでに別のゲームアカウントに紐づいています。",
-  "club.err.expired": "この購読は有効ではありません。",
-  "club.err.server": "現在確認できません。後で「購読を復元」からお試しください。",
+  "club.err.token_used": "この購入はすでに別のゲームアカウントに紐づいています。",
+  "club.err.expired": "この購入はもう有効ではありません。",
+  "club.err.server": "現在確認できません。あとで「購入を復元」からもう一度お試しください。",
   "club.err.invalid_purchase": "Google Playで購入が見つかりません。",
   "club.err.not_signed_in": "アカウントに接続できません。オンラインタブを開いて再試行してください。",
   "club.err.bad_request": "購入を認識できません。",
   "club.welcome": "クラブへようこそ！",
   "club.welcomeText": "クラブへようこそ（{date}まで）：対局の完全分析、全問題、「脅威」ヒント無制限、詳細統計、スタイルカード、金色の名前。",
-  "club.nothing": "このGoogleアカウントに購読はありません。",
-  "club.restored": "購読を復元しました！",
+  "club.nothing": "この Google アカウントにクラブの購入はありません。",
+  "club.restored": "購入を確認：クラブが有効になりました！",
   "pw.show": "パスワードを表示",
   "pw.short": "パスワードは8文字以上にしてください。",
   "pw.long": "パスワードが長すぎます（最大72文字）。",
@@ -8907,13 +9057,11 @@ I18N.add('ja', {
 
 
 
-
   "intro.skip": "スキップ",
   "intro.title": "石を5つ並べる。それだけ。",
   "intro.sub": "金色の点をタップして5つ目の石を置こう。",
   "intro.done": "お見事！5つ並んで勝ちです。",
   "intro.go": "最初の対局を始める",
-
 
 
 
@@ -8936,7 +9084,6 @@ I18N.add('ja', {
   "resume.info": "{who} 戦・{n}手",
   "resume.saved": "対局を保存しました。「続ける」で再開できます。",
   "btn.viewLine": "並びを見る",
-
   "cs.yearly": "年間 — 月あたり{price}",
   "cs.yearlySub": "年1回{price}のお支払い",
   "cs.monthly": "月額 — {price}",
@@ -8972,7 +9119,6 @@ I18N.add('ja', {
   "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。",
 
 
-
   "tab.learn": "学ぶ",
   "learn.heading": "学ぶ",
   "learn.intro": "練習用の問題と、上達のための対局分析。",
@@ -8998,7 +9144,6 @@ I18N.add('ja', {
   "btn.close": "閉じる",
   "pz.daily": "今日の問題",
   "pz.title": "問題 No.{n}",
-
   "pz.yourMove": "あなたの番：交点をタップ。",
   "pz.continue": "いい手！相手は受けるしかない。続けよう。",
   "pz.solved": "お見事、正解！",
@@ -9431,7 +9576,34 @@ I18N.add('ja', {
   "ach.niv6.d": "カゲ（レベル 6）に勝つ。",
   "ach.niv7.d": "カミナリ（レベル 7）に勝つ。",
   "ach.niv8.d": "ゲン（レベル 8）に勝つ。",
-  "char.say": "{who}「{q}」"
+  "char.say": "{who}「{q}」",
+  "sw.opt": "Swap2 オープニング",
+  "sw.optD": "上級者向け。相手も同意した場合だけ使われ、そうでなければ通常の開始になる。",
+  "sw.how": "Swap2 のしくみ",
+  "sw.title": "Swap2 オープニング",
+  "sw.rules": "先手の有利をなくすルール。1) 一人が黒・白・黒の3石を置く。2) もう一人が選ぶ：黒を持つ、白を持つ、またはさらに2石（白、黒の順）を置く。3) 最後の場合は、最初の人が自分の色を選ぶ。その後は通常どおり、白の番から続く。",
+  "sw.colorLater": "色は未定",
+  "sw.banner": "Swap2：最初の石のあとで色を選ぶ。黒の有利なし。",
+  "sw.place3": "{k}/3 個目を置く：{color}",
+  "sw.place2": "{k}/2 個目を置く：{color}",
+  "sw.chooseNow": "あなたが選ぶ番",
+  "sw.oppPlace3": "{name} が最初の3石を置いています…",
+  "sw.oppPlace2": "{name} がさらに2石を置いています…",
+  "sw.oppChoose": "{name} が色を選んでいます…",
+  "sw.takeBlack": "黒を持つ",
+  "sw.takeWhite": "白を持つ",
+  "sw.place2opt": "さらに2石置く",
+  "sw.choose2": "黒か白を選ぶか、さらに2石置く（その場合は相手が選ぶ）。",
+  "sw.choose1": "相手がさらに2石置いた。あなたが色を選ぶ番。",
+  "sw.youBlack": "色が決まった：あなたは黒。",
+  "sw.youWhite": "色が決まった：あなたは白。",
+  "cs.life": "永久 — {price}",
+  "cs.lifeSub": "1回払い・サブスクなし",
+  "cs.termsLife": "{price} の1回払いで更新なし。クラブはアカウントでずっと有効。すでにサブスクがある場合は Google Play で解約してください。",
+  "cs.buyLife": "永久クラブを購入",
+  "club.memberLife": "永久クラブ会員",
+  "club.memberShortLife": "クラブ会員・永久",
+  "club.welcomeLife": "永久にクラブへようこそ：対局の完全分析、すべての問題、「脅威」ヒント無制限、詳しい成績、スタイルカード、金色の名前。"
 });
 </script>
 <script id="src-lang-zh">
@@ -9533,12 +9705,10 @@ I18N.add('zh', {
 
 
 
-
   "boss.youFirst": "你先手",
   "boss.bossFirst": "他先手",
   "boss.think": "思考 {n} 秒",
   "boss.timer": "每步 {n} 秒",
-
   "boss.beaten": "已击败 ×{n}",
   "boss.fight": "挑战",
   "boss.rematch": "再战",
@@ -9752,27 +9922,26 @@ I18N.add('zh', {
 
 
 
-
   "club.name": "大师俱乐部",
   "club.discover": "了解大师俱乐部",
   "club.member": "会员有效期至{date}",
   "club.memberShort": "会员 · 至{date}",
-  "club.restore": "恢复订阅",
-  "club.playOnly": "订阅需在从Google Play安装的应用中购买，游戏上架后即可使用。",
+  "club.restore": "恢复购买",
+  "club.playOnly": "俱乐部需在从 Google Play 安装的应用中购买。游戏在 Play 商店上线后即可使用。",
   "club.manage": "在Google Play管理或取消订阅",
-  "club.legal": "通过Google Play付费的自动续订。可随时在Google Play >“付款和订阅”中取消，有效期持续到已付周期结束。不订阅也能完整游玩。",
-  "club.needAccount": "请先创建在线账号（在线标签），订阅将绑定到该账号。",
+  "club.legal": "自动续订的订阅，或一次性购买“永久”，均通过 Google Play 支付。订阅可随时在 Google Play >“付款和订阅”中取消，并在已付费期限结束前保持有效。不加入俱乐部也能完整游玩。",
+  "club.needAccount": "请先创建在线账号（“在线”页）：俱乐部将绑定到该账号。",
   "club.err.no_account": "未找到在线账号，请先在在线标签中创建。",
-  "club.err.token_used": "该订阅已绑定到另一个游戏账号。",
-  "club.err.expired": "该订阅已失效。",
-  "club.err.server": "暂时无法验证，请稍后通过“恢复订阅”重试。",
+  "club.err.token_used": "此购买已绑定到另一个游戏账号。",
+  "club.err.expired": "此购买已失效。",
+  "club.err.server": "暂时无法验证。请稍后通过“恢复购买”重试。",
   "club.err.invalid_purchase": "在Google Play中找不到该购买。",
   "club.err.not_signed_in": "无法连接账号，请打开在线标签后重试。",
   "club.err.bad_request": "无法识别该购买。",
   "club.welcome": "欢迎加入俱乐部！",
   "club.welcomeText": "欢迎加入俱乐部（至{date}）：完整对局分析、全部题目、无限“威胁”提示、高级统计、风格卡和金色昵称。",
-  "club.nothing": "此Google账号下没有订阅。",
-  "club.restored": "订阅已恢复！",
+  "club.nothing": "此 Google 账号中没有俱乐部购买记录。",
+  "club.restored": "已找到购买：俱乐部已激活！",
   "pw.show": "显示密码",
   "pw.short": "密码至少需要8个字符。",
   "pw.long": "密码过长（最多72个字符）。",
@@ -9826,13 +9995,11 @@ I18N.add('zh', {
 
 
 
-
   "intro.skip": "跳过",
   "intro.title": "连成5子，就这么简单。",
   "intro.sub": "点击金色位置，放下第5颗棋子。",
   "intro.done": "太棒了！五子连珠，你赢了。",
   "intro.go": "开始第一局",
-
 
 
 
@@ -9855,7 +10022,6 @@ I18N.add('zh', {
   "resume.info": "对手 {who} · {n}手",
   "resume.saved": "对局已保存：点击“继续”即可恢复。",
   "btn.viewLine": "查看连线",
-
   "cs.yearly": "年度 — 每月{price}",
   "cs.yearlySub": "每年收费{price}",
   "cs.monthly": "月度 — 每月{price}",
@@ -9891,7 +10057,6 @@ I18N.add('zh', {
   "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。",
 
 
-
   "tab.learn": "学习",
   "learn.heading": "学习",
   "learn.intro": "练习题和对局分析，助你进步。",
@@ -9917,7 +10082,6 @@ I18N.add('zh', {
   "btn.close": "关闭",
   "pz.daily": "每日一题",
   "pz.title": "第{n}题",
-
   "pz.yourMove": "轮到你：点击一个交叉点。",
   "pz.continue": "好棋！对手只能防守，继续。",
   "pz.solved": "太棒了，解题成功！",
@@ -10350,7 +10514,34 @@ I18N.add('zh', {
   "ach.niv6.d": "战胜暗影（等级 6）。",
   "ach.niv7.d": "战胜雷鸣（等级 7）。",
   "ach.niv8.d": "战胜玄老（等级 8）。",
-  "char.say": "{who}：“{q}”"
+  "char.say": "{who}：“{q}”",
+  "sw.opt": "Swap2 开局",
+  "sw.optD": "适合有经验的玩家。只有对手也接受时才会使用，否则为普通开局。",
+  "sw.how": "Swap2 怎么玩？",
+  "sw.title": "Swap2 开局",
+  "sw.rules": "它消除了先手优势。1) 一位玩家先放 3 颗子：黑、白、黑。2) 另一位选择：执黑、执白，或再放 2 颗子（先白后黑）。3) 若选择再放 2 颗，则由第一位玩家选择颜色。之后对局照常进行：轮到白方。",
+  "sw.colorLater": "颜色待定",
+  "sw.banner": "Swap2 开局：先放子，再选颜色。黑方没有优势。",
+  "sw.place3": "放第 {k}/3 颗：{color}",
+  "sw.place2": "放第 {k}/2 颗：{color}",
+  "sw.chooseNow": "轮到你选择",
+  "sw.oppPlace3": "{name} 正在放前 3 颗子…",
+  "sw.oppPlace2": "{name} 正在再放 2 颗子…",
+  "sw.oppChoose": "{name} 正在选择颜色…",
+  "sw.takeBlack": "执黑",
+  "sw.takeWhite": "执白",
+  "sw.place2opt": "再放 2 颗子",
+  "sw.choose2": "选择执黑或执白，或再放 2 颗子（然后由对手选择）。",
+  "sw.choose1": "对手又放了 2 颗子：现在由你选择颜色。",
+  "sw.youBlack": "颜色已定：你执黑。",
+  "sw.youWhite": "颜色已定：你执白。",
+  "cs.life": "永久 — {price}",
+  "cs.lifeSub": "一次付费，无需订阅",
+  "cs.termsLife": "一次性付费 {price}，不会续费：俱乐部在你的账号上永久有效。如果你已有订阅，记得在 Google Play 中取消。",
+  "cs.buyLife": "购买永久俱乐部",
+  "club.memberLife": "永久俱乐部会员",
+  "club.memberShortLife": "俱乐部会员 · 永久",
+  "club.welcomeLife": "欢迎永久加入俱乐部：完整的对局分析、全部题目、无限“威胁”提示、高级统计、风格卡和金色昵称。"
 });
 </script>
 <script id="src-lang-ko">
@@ -10452,12 +10643,10 @@ I18N.add('ko', {
 
 
 
-
   "boss.youFirst": "내가 선공",
   "boss.bossFirst": "수호자가 선공",
   "boss.think": "생각 {n}초",
   "boss.timer": "한 수에 {n}초",
-
   "boss.beaten": "격파 ×{n}",
   "boss.fight": "도전",
   "boss.rematch": "재대결",
@@ -10671,27 +10860,26 @@ I18N.add('ko', {
 
 
 
-
   "club.name": "마스터 클럽",
   "club.discover": "마스터 클럽 알아보기",
   "club.member": "{date}까지 회원",
   "club.memberShort": "회원 · {date}까지",
-  "club.restore": "구독 복원",
-  "club.playOnly": "구독은 Google Play에서 설치한 앱에서 가능하며, 게임 출시 후 이용할 수 있습니다.",
+  "club.restore": "구매 복원",
+  "club.playOnly": "클럽은 Google Play에서 설치한 앱에서 구매해요. 게임이 Play 스토어에 출시되면 바로 이용할 수 있어요.",
   "club.manage": "Google Play에서 구독 관리 또는 해지",
-  "club.legal": "Google Play로 결제되는 자동 갱신 구독입니다. Google Play > 결제 및 정기 결제에서 언제든 해지할 수 있으며, 결제한 기간이 끝날 때까지 유지됩니다. 구독 없이도 게임 전체를 즐길 수 있습니다.",
-  "club.needAccount": "먼저 온라인 계정을 만드세요(온라인 탭). 구독은 계정에 연결됩니다.",
+  "club.legal": "자동 갱신 구독 또는 ‘평생’ 1회 구매이며 Google Play로 결제돼요. 구독은 Google Play > 결제 및 구독에서 언제든 해지할 수 있고, 결제한 기간이 끝날 때까지 유지돼요. 클럽 없이도 게임 전체를 즐길 수 있어요.",
+  "club.needAccount": "먼저 온라인 계정을 만드세요(온라인 탭). 클럽은 그 계정에 연결돼요.",
   "club.err.no_account": "온라인 계정이 없습니다. 먼저 온라인 탭에서 만드세요.",
-  "club.err.token_used": "이 구독은 이미 다른 게임 계정에 연결되어 있습니다.",
-  "club.err.expired": "이 구독은 더 이상 활성 상태가 아닙니다.",
-  "club.err.server": "지금은 확인할 수 없습니다. 나중에 ‘구독 복원’으로 다시 시도하세요.",
+  "club.err.token_used": "이 구매는 이미 다른 게임 계정에 연결되어 있어요.",
+  "club.err.expired": "이 구매는 더 이상 유효하지 않아요.",
+  "club.err.server": "지금은 확인할 수 없어요. 나중에 ‘구매 복원’으로 다시 시도하세요.",
   "club.err.invalid_purchase": "Google Play에서 구매 내역을 찾을 수 없습니다.",
   "club.err.not_signed_in": "계정에 연결할 수 없습니다. 온라인 탭을 연 뒤 다시 시도하세요.",
   "club.err.bad_request": "구매를 인식할 수 없습니다.",
   "club.welcome": "클럽에 오신 걸 환영해요!",
   "club.welcomeText": "클럽에 오신 걸 환영해요 ({date}까지): 대국 전체 분석, 모든 문제, 무제한 ‘위협’ 도움, 고급 통계, 스타일 카드, 황금 이름.",
-  "club.nothing": "이 Google 계정에서 구독을 찾을 수 없습니다.",
-  "club.restored": "구독이 복원되었습니다!",
+  "club.nothing": "이 Google 계정에서 클럽 구매를 찾지 못했어요.",
+  "club.restored": "구매를 찾았어요: 클럽이 활성화됐어요!",
   "pw.show": "비밀번호 보기",
   "pw.short": "비밀번호는 8자 이상이어야 합니다.",
   "pw.long": "비밀번호가 너무 깁니다(최대 72자).",
@@ -10745,13 +10933,11 @@ I18N.add('ko', {
 
 
 
-
   "intro.skip": "건너뛰기",
   "intro.title": "돌 5개를 한 줄로. 그게 전부예요.",
   "intro.sub": "금색 칸을 눌러 5번째 돌을 놓으세요.",
   "intro.done": "잘했어요! 다섯 개가 이어져서 승리!",
   "intro.go": "첫 게임 시작",
-
 
 
 
@@ -10774,7 +10960,6 @@ I18N.add('ko', {
   "resume.info": "{who} 상대 · {n}수",
   "resume.saved": "게임이 저장됐어요. ‘계속하기’를 눌러 이어 하세요.",
   "btn.viewLine": "줄 보기",
-
   "cs.yearly": "연간 — 월 {price}",
   "cs.yearlySub": "연 {price} 결제",
   "cs.monthly": "월간 — 월 {price}",
@@ -10810,7 +10995,6 @@ I18N.add('ko', {
   "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다.",
 
 
-
   "tab.learn": "배우기",
   "learn.heading": "배우기",
   "learn.intro": "연습 문제와 대국 분석으로 실력을 키워요.",
@@ -10836,7 +11020,6 @@ I18N.add('ko', {
   "btn.close": "닫기",
   "pz.daily": "오늘의 문제",
   "pz.title": "문제 {n}번",
-
   "pz.yourMove": "당신 차례: 칸을 눌러요.",
   "pz.continue": "좋아요! 상대는 막을 수밖에 없어요. 계속하세요.",
   "pz.solved": "정답이에요, 잘했어요!",
@@ -11269,7 +11452,34 @@ I18N.add('ko', {
   "ach.niv6.d": "카게(레벨 6)에게 이기세요.",
   "ach.niv7.d": "카미나리(레벨 7)에게 이기세요.",
   "ach.niv8.d": "겐(레벨 8)에게 이기세요.",
-  "char.say": "{who}: “{q}”"
+  "char.say": "{who}: “{q}”",
+  "sw.opt": "Swap2 오프닝",
+  "sw.optD": "숙련자용이에요. 상대도 수락했을 때만 쓰이고, 아니면 일반 시작이에요.",
+  "sw.how": "Swap2는 어떻게 하나요?",
+  "sw.title": "Swap2 오프닝",
+  "sw.rules": "선수의 이점을 없애는 규칙이에요. 1) 한 사람이 흑, 백, 흑 순서로 돌 3개를 놓아요. 2) 상대가 고릅니다: 흑을 잡기, 백을 잡기, 또는 돌 2개(백, 흑 순서)를 더 놓기. 3) 마지막 경우에는 처음 사람이 색을 골라요. 그다음은 평소처럼 백 차례로 이어져요.",
+  "sw.colorLater": "색 미정",
+  "sw.banner": "Swap2 오프닝: 첫 돌들을 놓은 뒤 색을 골라요. 흑의 이점이 없어요.",
+  "sw.place3": "{k}/3번째 돌 놓기: {color}",
+  "sw.place2": "{k}/2번째 돌 놓기: {color}",
+  "sw.chooseNow": "당신이 고를 차례",
+  "sw.oppPlace3": "{name} 님이 첫 돌 3개를 놓는 중…",
+  "sw.oppPlace2": "{name} 님이 돌 2개를 더 놓는 중…",
+  "sw.oppChoose": "{name} 님이 색을 고르는 중…",
+  "sw.takeBlack": "흑으로 두기",
+  "sw.takeWhite": "백으로 두기",
+  "sw.place2opt": "돌 2개 더 놓기",
+  "sw.choose2": "흑이나 백을 고르거나, 돌 2개를 더 놓으세요(그러면 상대가 골라요).",
+  "sw.choose1": "상대가 돌 2개를 더 놓았어요. 이제 당신이 색을 골라요.",
+  "sw.youBlack": "색이 정해졌어요: 당신은 흑이에요.",
+  "sw.youWhite": "색이 정해졌어요: 당신은 백이에요.",
+  "cs.life": "평생 — {price}",
+  "cs.lifeSub": "한 번 결제, 구독 없음",
+  "cs.termsLife": "{price} 한 번 결제, 갱신 없음: 클럽이 계정에서 영원히 유지돼요. 이미 구독 중이라면 Google Play에서 해지하세요.",
+  "cs.buyLife": "평생 클럽 구매",
+  "club.memberLife": "평생 클럽 회원",
+  "club.memberShortLife": "클럽 회원 · 평생",
+  "club.welcomeLife": "영원히 클럽에 오신 걸 환영해요: 대국 전체 분석, 모든 문제, 무제한 ‘위협’ 힌트, 상세 기록, 스타일 카드, 황금 이름."
 });
 </script>
 <script id="src-lang-vi">
@@ -11371,12 +11581,10 @@ I18N.add('vi', {
 
 
 
-
   "boss.youFirst": "bạn đi trước",
   "boss.bossFirst": "hắn đi trước",
   "boss.think": "suy nghĩ {n} giây",
   "boss.timer": "{n} giây mỗi nước",
-
   "boss.beaten": "Đã đánh bại ×{n}",
   "boss.fight": "Thách đấu",
   "boss.rematch": "Tái đấu",
@@ -11590,27 +11798,26 @@ I18N.add('vi', {
 
 
 
-
   "club.name": "Câu lạc bộ Cao thủ",
   "club.discover": "Khám phá Câu lạc bộ Cao thủ",
   "club.member": "Thành viên đến {date}",
   "club.memberShort": "Thành viên · đến {date}",
-  "club.restore": "Khôi phục gói đăng ký",
-  "club.playOnly": "Gói đăng ký có trong ứng dụng cài từ Google Play, ngay khi trò chơi phát hành trên Play Store.",
+  "club.restore": "Khôi phục giao dịch",
+  "club.playOnly": "Câu lạc bộ được mua trong ứng dụng cài từ Google Play. Sẽ có ngay khi trò chơi phát hành trên Play Store.",
   "club.manage": "Quản lý hoặc hủy gói trên Google Play",
-  "club.legal": "Gói tự động gia hạn, thanh toán qua Google Play. Có thể hủy bất cứ lúc nào trong Google Play > Thanh toán và gói đăng ký; vẫn hoạt động đến hết kỳ đã trả. Trò chơi vẫn chơi đầy đủ khi không đăng ký.",
-  "club.needAccount": "Hãy tạo tài khoản trực tuyến trước (thẻ Trực tuyến): gói đăng ký gắn với tài khoản đó.",
+  "club.legal": "Gói đăng ký tự động gia hạn, hoặc mua một lần “Trọn đời”, thanh toán qua Google Play. Có thể hủy gói đăng ký bất cứ lúc nào trong Google Play > Thanh toán và gói đăng ký; gói vẫn hoạt động đến hết thời gian đã trả. Trò chơi vẫn chơi được đầy đủ mà không cần Câu lạc bộ.",
+  "club.needAccount": "Hãy tạo tài khoản trực tuyến trước (thẻ Trực tuyến): Câu lạc bộ được gắn với tài khoản đó.",
   "club.err.no_account": "Không tìm thấy tài khoản trực tuyến. Hãy tạo trong thẻ Trực tuyến.",
-  "club.err.token_used": "Gói này đã gắn với một tài khoản trò chơi khác.",
-  "club.err.expired": "Gói đăng ký này không còn hiệu lực.",
-  "club.err.server": "Hiện chưa xác minh được. Hãy thử lại sau với “Khôi phục gói đăng ký”.",
+  "club.err.token_used": "Giao dịch này đã gắn với một tài khoản khác.",
+  "club.err.expired": "Giao dịch này không còn hiệu lực.",
+  "club.err.server": "Hiện chưa thể xác minh. Hãy thử lại sau bằng “Khôi phục giao dịch”.",
   "club.err.invalid_purchase": "Không tìm thấy giao dịch trên Google Play.",
   "club.err.not_signed_in": "Không kết nối được tài khoản. Mở thẻ Trực tuyến rồi thử lại.",
   "club.err.bad_request": "Không nhận diện được giao dịch.",
   "club.welcome": "Chào mừng đến Câu lạc bộ!",
   "club.welcomeText": "Chào mừng đến Câu lạc bộ, đến {date}: phân tích đầy đủ ván đấu, tất cả bài tập, trợ giúp “Mối đe dọa” không giới hạn, thống kê nâng cao, thẻ phong cách và tên vàng.",
-  "club.nothing": "Không tìm thấy gói đăng ký trên tài khoản Google này.",
-  "club.restored": "Đã khôi phục gói đăng ký!",
+  "club.nothing": "Không tìm thấy giao dịch Câu lạc bộ nào trên tài khoản Google này.",
+  "club.restored": "Đã tìm thấy giao dịch: Câu lạc bộ đã kích hoạt!",
   "pw.show": "Hiện mật khẩu",
   "pw.short": "Mật khẩu phải có ít nhất 8 ký tự.",
   "pw.long": "Mật khẩu quá dài (tối đa 72 ký tự).",
@@ -11664,13 +11871,11 @@ I18N.add('vi', {
 
 
 
-
   "intro.skip": "Bỏ qua",
   "intro.title": "Xếp 5 quân thẳng hàng. Chỉ vậy thôi.",
   "intro.sub": "Chạm vào ô vàng để đặt quân thứ 5.",
   "intro.done": "Tuyệt! Năm quân liền nhau: bạn thắng.",
   "intro.go": "Chơi ván đầu tiên",
-
 
 
 
@@ -11693,7 +11898,6 @@ I18N.add('vi', {
   "resume.info": "Với {who} · {n} nước",
   "resume.saved": "Đã lưu ván: chạm “Tiếp tục” để chơi tiếp.",
   "btn.viewLine": "Xem hàng",
-
   "cs.yearly": "Theo năm — {price} / tháng",
   "cs.yearlySub": "Thanh toán {price} mỗi năm",
   "cs.monthly": "Theo tháng — {price} / tháng",
@@ -11729,7 +11933,6 @@ I18N.add('vi', {
   "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước.",
 
 
-
   "tab.learn": "Học",
   "learn.heading": "Học",
   "learn.intro": "Bài tập luyện và phân tích ván đấu để tiến bộ.",
@@ -11755,7 +11958,6 @@ I18N.add('vi', {
   "btn.close": "Đóng",
   "pz.daily": "Bài tập hôm nay",
   "pz.title": "Bài số {n}",
-
   "pz.yourMove": "Đến lượt bạn: chạm vào một ô.",
   "pz.continue": "Hay lắm! Đối thủ buộc phải chặn. Tiếp tục.",
   "pz.solved": "Tuyệt vời, đã giải xong!",
@@ -12188,7 +12390,34 @@ I18N.add('vi', {
   "ach.niv6.d": "Thắng Kage (cấp 6).",
   "ach.niv7.d": "Thắng Kaminari (cấp 7).",
   "ach.niv8.d": "Thắng Gen (cấp 8).",
-  "char.say": "{who}: “{q}”"
+  "char.say": "{who}: “{q}”",
+  "sw.opt": "Khai cuộc Swap2",
+  "sw.optD": "Dành cho người chơi có kinh nghiệm. Chỉ dùng khi đối thủ cũng chấp nhận; nếu không, khai cuộc bình thường.",
+  "sw.how": "Swap2 hoạt động thế nào?",
+  "sw.title": "Khai cuộc Swap2",
+  "sw.rules": "Nó xóa lợi thế của người đi trước. 1) Một người đặt 3 quân: Đen, Trắng, Đen. 2) Người kia chọn: cầm Đen, cầm Trắng, hoặc đặt thêm 2 quân (Trắng rồi Đen). 3) Trong trường hợp cuối, người thứ nhất chọn màu. Sau đó ván cờ tiếp tục bình thường: đến lượt Trắng.",
+  "sw.colorLater": "màu chưa chọn",
+  "sw.banner": "Khai cuộc Swap2: chọn màu sau những quân đầu tiên. Đen không có lợi thế.",
+  "sw.place3": "Đặt quân {k}/3: {color}",
+  "sw.place2": "Đặt quân {k}/2: {color}",
+  "sw.chooseNow": "Đến lượt bạn chọn",
+  "sw.oppPlace3": "{name} đang đặt 3 quân đầu tiên…",
+  "sw.oppPlace2": "{name} đang đặt thêm 2 quân…",
+  "sw.oppChoose": "{name} đang chọn màu…",
+  "sw.takeBlack": "Cầm quân Đen",
+  "sw.takeWhite": "Cầm quân Trắng",
+  "sw.place2opt": "Đặt thêm 2 quân",
+  "sw.choose2": "Chọn Đen hoặc Trắng, hoặc đặt thêm 2 quân: khi đó đối thủ sẽ chọn.",
+  "sw.choose1": "Đối thủ đã đặt thêm 2 quân: giờ bạn chọn màu.",
+  "sw.youBlack": "Đã chốt màu: bạn cầm quân Đen.",
+  "sw.youWhite": "Đã chốt màu: bạn cầm quân Trắng.",
+  "cs.life": "Trọn đời — {price}",
+  "cs.lifeSub": "Trả một lần, không đăng ký",
+  "cs.termsLife": "Thanh toán một lần {price}, không gia hạn: Câu lạc bộ có hiệu lực mãi mãi trên tài khoản của bạn. Nếu bạn đã đăng ký gói, hãy nhớ hủy trong Google Play.",
+  "cs.buyLife": "Mua Câu lạc bộ trọn đời",
+  "club.memberLife": "Thành viên Câu lạc bộ trọn đời",
+  "club.memberShortLife": "Thành viên CLB · trọn đời",
+  "club.welcomeLife": "Chào mừng bạn đến Câu lạc bộ, mãi mãi: phân tích đầy đủ các ván, tất cả bài tập, gợi ý “Mối đe dọa” không giới hạn, thống kê nâng cao, thẻ phong cách và tên vàng."
 });
 </script>
 <script id="src-main">
@@ -12326,6 +12555,7 @@ self.onmessage = (e) => {
     const pv = $('#modal-preview'); pv.innerHTML = '';
     if (preview) pv.appendChild(preview);
     $('#modal-ok').textContent = ok;
+    $('#modal-ok').hidden = !ok;
     $('#modal-cancel').textContent = cancel;
     $('#modal-cancel').hidden = !cancel;
     $('#modal-ok').onclick = () => { $('#modal').hidden = true; onOk && onOk(); };
@@ -12581,7 +12811,8 @@ self.onmessage = (e) => {
   }
 
   /* ---------- Club du Maître (abonnement Google Play) ---------- */
-  const CLUB_SKUS = { monthly: 'club_mensuel', yearly: 'club_annuel' };
+  const CLUB_SKUS = { monthly: 'club_mensuel', yearly: 'club_annuel', life: 'club_a_vie' };   // club_a_vie : achat unique
+  const isLifetime = () => !!profile.clubUntil && Date.parse(profile.clubUntil) > Date.parse('2090-01-01');
   const PLAY_BILLING = 'https://play.google.com/billing';
   async function billing() {
     if (!('getDigitalGoodsService' in window)) return null;     // uniquement dans l'application installée depuis Google Play
@@ -12596,7 +12827,7 @@ self.onmessage = (e) => {
 
   /* Écran du Club : aperçu personnel, ce qui reste à vie, ce qui dure le temps de l'abonnement,
      choix de la formule (annuel présélectionné), prix et renouvellement écrits avant le bouton. */
-  const PRICE_DEFAULT = { club_annuel: { value: 19.99, currency: 'EUR' }, club_mensuel: { value: 2.99, currency: 'EUR' } };
+  const PRICE_DEFAULT = { club_annuel: { value: 19.99, currency: 'EUR' }, club_mensuel: { value: 2.99, currency: 'EUR' }, club_a_vie: { value: 39.99, currency: 'EUR' } };
   const money = (v, cur) => { try { return new Intl.NumberFormat(I18N.lang, { style: 'currency', currency: cur }).format(v); } catch (e) { return v + ' ' + cur; } };
   // Durée d'essai gratuit annoncée par Google Play (ex. « P1W », « P7D ») ; 0 = pas d'essai
   function trialDays(iso) {
@@ -12685,10 +12916,12 @@ self.onmessage = (e) => {
     body.appendChild(showcase);
     body.appendChild(el('p', 'muted small club-fair', t('cs.fair')));
     if (active) {
-      body.appendChild(el('p', 'club-status', t('club.member', { date: fmtDate(profile.clubUntil) })));
-      const a = el('a', 'club-manage', t('club.manage'));
-      a.href = 'https://play.google.com/store/account/subscriptions'; a.target = '_blank'; a.rel = 'noopener';
-      body.appendChild(a);
+      body.appendChild(el('p', 'club-status', isLifetime() ? t('club.memberLife') : t('club.member', { date: fmtDate(profile.clubUntil) })));
+      if (!isLifetime()) {
+        const a = el('a', 'club-manage', t('club.manage'));
+        a.href = 'https://play.google.com/store/account/subscriptions'; a.target = '_blank'; a.rel = 'noopener';
+        body.appendChild(a);
+      }
       $('#club').hidden = false;
       return;
     }
@@ -12702,7 +12935,7 @@ self.onmessage = (e) => {
     const det = {};
     if (svc) { try { for (const d of await svc.getDetails(Object.values(CLUB_SKUS))) det[d.itemId] = d; } catch (e) {} }
     const priceOf = (sku) => (det[sku] && det[sku].price) || PRICE_DEFAULT[sku];
-    const trialOf = (sku) => (svc ? trialDays(det[sku] && det[sku].freeTrialPeriod) : 7);   // démo : essai de 7 jours
+    const trialOf = (sku) => (sku === CLUB_SKUS.life ? 0 : svc ? trialDays(det[sku] && det[sku].freeTrialPeriod) : 7);   // démo : essai de 7 jours ; pas d'essai pour l'achat à vie
     const py = priceOf(CLUB_SKUS.yearly), pm = priceOf(CLUB_SKUS.monthly);
     const saving = Math.max(0, Math.round((1 - py.value / (12 * pm.value)) * 100));
     let chosen = CLUB_SKUS.yearly;
@@ -12719,12 +12952,19 @@ self.onmessage = (e) => {
     plan(CLUB_SKUS.yearly, t('cs.yearly', { price: money(py.value / 12, py.currency) }), t('cs.yearlySub', { price: money(py.value, py.currency) }),
       saving ? '−' + saving + ' %' : '');
     plan(CLUB_SKUS.monthly, t('cs.monthly', { price: money(pm.value, pm.currency) }), '', '');
+    const pl = priceOf(CLUB_SKUS.life);
+    plan(CLUB_SKUS.life, t('cs.life', { price: money(pl.value, pl.currency) }), t('cs.lifeSub'), '');
     body.appendChild(plans);
     // 5. Bouton principal + conditions lisibles juste dessous
     const go = el('button', 'btn club-go'); go.type = 'button';
     const legal = el('p', 'club-terms');
     const update = () => {
       const p = priceOf(chosen), days = trialOf(chosen), per = t(chosen === CLUB_SKUS.yearly ? 'cs.perYear' : 'cs.perMonth');
+      if (chosen === CLUB_SKUS.life) {
+        go.textContent = t('cs.buyLife');
+        legal.textContent = t('cs.termsLife', { price: money(p.value, p.currency) });
+        return;
+      }
       go.textContent = days ? t('cs.trialGo', { n: days }) : t('cs.join');
       legal.textContent = days ? t('cs.termsTrial', { n: days, price: money(p.value, p.currency), per, r: Math.min(2, days - 1) })
         : t('cs.terms', { price: money(p.value, p.currency), per });
@@ -12808,7 +13048,7 @@ self.onmessage = (e) => {
     if (trial) { settings.clubTrial = { start: Date.now(), days: trial, sku, price: priceTxt }; save(); }
     closeClub();
     Sound.win(); buzz([40, 60, 40]);
-    modal({ title: '★ ' + t('club.welcome'), text: t('club.welcomeText', { date: fmtDate(v.premium_until) }), ok: t('btn.ok'), cancel: '' });
+    modal({ title: '★ ' + t('club.welcome'), text: isLifetime() ? t('club.welcomeLife') : t('club.welcomeText', { date: fmtDate(v.premium_until) }), ok: t('btn.ok'), cancel: '' });
     renderHome();
   }
 
@@ -12820,6 +13060,8 @@ self.onmessage = (e) => {
     try { list = await svc.listPurchases(); } catch (e) {}
     const mine = list.filter((p) => Object.values(CLUB_SKUS).includes(p.itemId));
     if (!mine.length) { if (verbose) toast(t('club.nothing')); return; }
+    // L'achat à vie en premier : il l'emporte sur tout abonnement
+    mine.sort((a, b) => (b.itemId === CLUB_SKUS.life) - (a.itemId === CLUB_SKUS.life));
     for (const p of mine) {
       const v = await api.verifyPurchase(p.purchaseToken, p.itemId).catch(() => null);
       if (v && v.ok) { profile.clubUntil = v.premium_until; saveProfile(); renderProfileCard(); if (verbose) toast(t('club.restored')); return; }
@@ -13627,7 +13869,8 @@ self.onmessage = (e) => {
     renderProtect();
     $('#in-name').value = playerName();
     const cbtn = $('#btn-club');
-    cbtn.textContent = Progress.clubActive(profile) ? '★ ' + t('club.memberShort', { date: fmtDate(profile.clubUntil) }) : '★ ' + t('club.discover');
+    cbtn.textContent = Progress.clubActive(profile)
+      ? '★ ' + (isLifetime() ? t('club.memberShortLife') : t('club.memberShort', { date: fmtDate(profile.clubUntil) })) : '★ ' + t('club.discover');
     cbtn.onclick = () => showClub();
     const nt = Progress.nextTitleProgress(profile), box = $('#next-title');
     box.innerHTML = '';
@@ -13793,11 +14036,11 @@ self.onmessage = (e) => {
     const tt = Progress.title(profile);
     for (const c of [1, 2]) {
       const chip = $('#p' + c);
-      chip.classList.toggle('active', !game.over && game.turn === c);
+      chip.classList.toggle('active', !game.over && (cfg.online && inOpening(cfg.online.state) ? cfg.online.state.actor === c : game.turn === c));
       let who, sub = colorName(c);
       if (cfg.online && cfg.online.state) {
-        const pl = cfg.online.state[c === 1 ? 'black' : 'white'];
-        who = pl.pseudo; sub = `${rankLabel(pl)} · ${colorName(c)}`;
+        const os = cfg.online.state, pl = os[c === 1 ? 'black' : 'white'];
+        who = pl.pseudo; sub = inOpening(os) ? rankLabel(pl) : `${rankLabel(pl)} · ${colorName(c)}`;
       } else if (cfg.mode === 'ai') {
         if (c === aiColor()) {
           who = cfg.boss ? `${cfg.boss.kanji} ${bossName(cfg.boss.id)}` : `${Progress.CHARS[cfg.level].kanji} ${lvlName(cfg.level)}`;
@@ -13807,12 +14050,13 @@ self.onmessage = (e) => {
       } else who = t('who.player', { n: c });
       chip.querySelector('.who').textContent = who;
       chip.querySelector('.sub').textContent = sub;
-      chip.querySelector('.dot').style.background =
-        `radial-gradient(circle at 35% 30%, ${renderer.stoneTheme[c === 1 ? 'black' : 'white'].slice(0, 2).join(',')})`;
+      chip.querySelector('.dot').style.background = cfg.online && inOpening(cfg.online.state)
+        ? 'radial-gradient(circle at 35% 30%, #9a9a9a, #4a4a4a)'          // Swap2 : couleur pas encore choisie
+        : `radial-gradient(circle at 35% 30%, ${renderer.stoneTheme[c === 1 ? 'black' : 'white'].slice(0, 2).join(',')})`;
       $('#cap-' + c).textContent = t('captures', { a: game.captures[c], b: game.variant.captureWin || 5 });
     }
     if (!game.over && cfg.online) {
-      setMsg(t(game.turn === cfg.humanColor ? 'on.yourTurn' : 'on.oppTurn'));
+      setMsg(onlTurnText());
     } else if (!game.over) {
       const thinking = game.turn === aiColor();
       setMsg(thinking ? t('msg.thinking') : t('msg.turn', { color: colorName(game.turn) }));
@@ -13828,7 +14072,7 @@ self.onmessage = (e) => {
 
   function onBoardTap(ev) {
     if (!game || game.over || game.turn === aiColor()) return;
-    if (cfg.online && (game.turn !== cfg.humanColor || onl.sending)) return;
+    if (cfg.online && (!onlMyMove() || onl.sending)) return;
     const pt = renderer.pick(ev.clientX, ev.clientY);
     if (!pt || game.get(pt.x, pt.y)) return;
     const f = game.forbidden(pt.x, pt.y);
@@ -14079,6 +14323,7 @@ self.onmessage = (e) => {
   }
 
   function stopOnline() {
+    $('#sw-panel').hidden = true; onl.swapKey = null;
     clearInterval(onl.poll); clearInterval(onl.clock); onl.poll = onl.clock = 0;
     if (onl.search) { clearInterval(onl.search); onl.search = null; }
     $('#search').hidden = true;
@@ -14157,6 +14402,16 @@ self.onmessage = (e) => {
     }
     range.appendChild(seg);
     body.append(range, el('p', 'muted small', t('on.rules', { s: Rating.C.MOVE_S })));
+    // Ouverture Swap2 (option) : appliquée seulement si l'adversaire l'accepte aussi
+    const sw = el('label', 'sw-row');
+    const box = el('input'); box.type = 'checkbox'; box.checked = !!settings.swap2;
+    box.onchange = () => { settings.swap2 = box.checked; save(); Sound.tap(); };
+    const swTxt = el('span');
+    swTxt.append(el('strong', '', t('sw.opt')), el('small', '', t('sw.optD')));
+    sw.append(box, swTxt);
+    const how = el('button', 'link-btn', t('sw.how')); how.type = 'button';
+    how.onclick = () => modal({ title: t('sw.title'), text: t('sw.rules'), ok: t('btn.ok'), cancel: '' });
+    body.append(sw, how);
 
     // Défis et demandes d'amis en attente
     const alerts = el('div', 'on-alerts'); alerts.id = 'on-alerts';
@@ -14775,7 +15030,7 @@ self.onmessage = (e) => {
     $('#search-info').textContent = t('on.searching');
     $('#search-meta').textContent = '';
     Sound.tap();
-    const first = await safe(() => api.joinQueue(settings.maxUp || 3), null);
+    const first = await safe(() => api.joinQueue(settings.maxUp || 3, !!settings.swap2), null);
     if (!first) { $('#search').hidden = true; return; }
     if (first.status === 'matched') return enterMatch(first.match_id);
     const t0 = Date.now();
@@ -14801,12 +15056,12 @@ self.onmessage = (e) => {
     if (resume || st.move_count > 0) return startOnlineGame(st);
     // Écran « face à face » : enjeux visibles avant la partie
     const meP = st.you === 1 ? st.black : st.white, opp = st.you === 1 ? st.white : st.black;
-    const edge = st.you === 1 ? Rating.C.BLACK_EDGE : -Rating.C.BLACK_EDGE;
+    const edge = st.opening === 'swap2' ? 0 : st.you === 1 ? Rating.C.BLACK_EDGE : -Rating.C.BLACK_EDGE;
     const stake = Rating.stakes({ r: meP.r, rd: meP.rd }, { r: opp.r, rd: opp.rd }, edge);
     const vs = $('#versus');
     const side = (p, c) => {
       const d = el('div', 'vs-side');
-      d.append(emblem(p, 'big'), el('strong', '', p.pseudo), el('small', '', `${rankLabel(p)} · ${colorName(c)}`));
+      d.append(emblem(p, 'big'), el('strong', '', p.pseudo), el('small', '', `${rankLabel(p)} · ${st.opening === 'swap2' ? t('sw.colorLater') : colorName(c)}`));
       return d;
     };
     const row = $('#vs-row'); row.innerHTML = '';
@@ -14839,7 +15094,8 @@ self.onmessage = (e) => {
     $('#cap-1').hidden = $('#cap-2').hidden = true;
     const banner = $('#ch-banner');
     banner.hidden = false; banner.classList.remove('boss'); banner.classList.add('online');
-    banner.textContent = st.ranked === false ? t('on.friendlyInfo', { s: st.move_s || 90 }) : t('on.banner', { s: Rating.C.MOVE_S });
+    banner.textContent = st.ranked === false ? t('on.friendlyInfo', { s: st.move_s || 90 })
+      : st.opening === 'swap2' ? t('sw.banner') : t('on.banner', { s: Rating.C.MOVE_S });
     $('#btn-undo').disabled = true;
     $('#end').hidden = true;
     show('screen-game');
@@ -14852,7 +15108,12 @@ self.onmessage = (e) => {
 
   // Aligne le plateau local sur celui du serveur (et anime les nouveaux coups).
   function syncBoard(st, animate = true) {
+    const prev = cfg.online.state;
+    // Swap2 : couleurs fixées → on le dit clairement
+    if (prev && inOpening(prev) && st.phase === 'play' && st.status === 'active') toast(t(st.you === 1 ? 'sw.youBlack' : 'sw.youWhite'));
     cfg.online.state = st;
+    if (st.you) cfg.humanColor = st.you;          // Swap2 : la couleur peut changer après le choix
+    swapPrompt(st);
     const n = 15;
     for (let i = 0; i < n * n; i++) {
       const v = +st.board[i], x = i % n, y = (i / n) | 0;
@@ -14883,35 +15144,92 @@ self.onmessage = (e) => {
     const st = await safe(() => api.getMatch(cfg.online.id), null);
     if (!st || st.error || !cfg || !cfg.online || st.id !== cfg.online.id) return;
     if (st.move_count !== cfg.online.state.move_count || st.status !== cfg.online.state.status) { syncBoard(st); refresh(); }
-    else { cfg.online.state = st; onl.deadlineAt = Date.now() + (st.deadline_ms || 0); }
+    else if (st.phase !== cfg.online.state.phase || st.you !== cfg.online.state.you) { syncBoard(st, false); refresh(); }
+    else { cfg.online.state = st; onl.deadlineAt = Date.now() + (st.deadline_ms || 0); swapPrompt(st); }
+  }
+
+  /* ---------- Swap2 : à qui d'agir, texte affiché, choix de couleur ---------- */
+  const inOpening = (os) => !!os && !!os.phase && os.phase !== 'play';
+  // Est-ce à moi d'agir (poser une pierre) ?
+  function onlMyMove() {
+    const os = cfg.online.state;
+    if (inOpening(os)) return !!os.my_action && (os.phase === 'place3' || os.phase === 'place2');
+    return game.turn === cfg.humanColor;
+  }
+  function onlMine() { const os = cfg.online.state; return inOpening(os) ? !!os.my_action : game.turn === cfg.humanColor; }
+  function onlTurnText() {
+    const os = cfg.online.state;
+    if (!inOpening(os)) return t(game.turn === cfg.humanColor ? 'on.yourTurn' : 'on.oppTurn');
+    const placed = os.move_count || 0;
+    if (os.my_action) {
+      if (os.phase === 'place3') return t('sw.place3', { k: placed + 1, color: colorName(game.turn) });
+      if (os.phase === 'place2') return t('sw.place2', { k: placed - 2, color: colorName(game.turn) });
+      return t('sw.chooseNow');
+    }
+    const opp = (os.you === 1 ? os.white : os.black) || {};
+    return t(os.phase === 'place3' ? 'sw.oppPlace3' : os.phase === 'place2' ? 'sw.oppPlace2' : 'sw.oppChoose', { name: opp.pseudo || '' });
+  }
+  // Choix Swap2 : sous le plateau (la position reste visible pendant qu'on choisit)
+  function swapPrompt(st) {
+    const panel = $('#sw-panel');
+    const show = inOpening(st) && st.my_action && (st.phase === 'choose2' || st.phase === 'choose1') && st.status === 'active';
+    if (!show) { panel.hidden = true; panel.innerHTML = ''; onl.swapKey = null; return; }
+    const key = st.id + ':' + st.phase;
+    if (onl.swapKey === key && !panel.hidden) return;
+    onl.swapKey = key;
+    panel.innerHTML = '';
+    panel.append(el('p', '', t(st.phase === 'choose2' ? 'sw.choose2' : 'sw.choose1')));
+    const row = el('div', 'sw-choice');
+    const opts = st.phase === 'choose2' ? [['black', 'sw.takeBlack'], ['white', 'sw.takeWhite'], ['place2', 'sw.place2opt']]
+      : [['black', 'sw.takeBlack'], ['white', 'sw.takeWhite']];
+    for (const [k, label] of opts) {
+      const b = el('button', 'btn' + (k === 'place2' ? ' ghost' : ''), t(label)); b.type = 'button';
+      b.onclick = async () => {
+        if (onl.swapBusy) return;
+        onl.swapBusy = true; Sound.tap();
+        row.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        const r = await safe(() => api.swapChoose(st.id, k), null);
+        onl.swapBusy = false;
+        if (!cfg || !cfg.online) return;
+        if (r && r.error === 'timeout') toast(t('on.tooLate'));
+        const ns = r && r.ok ? r : await safe(() => api.getMatch(st.id), null);
+        onl.swapKey = null;
+        if (ns && !ns.error) { syncBoard(ns, false); refresh(); }
+      };
+      row.appendChild(b);
+    }
+    panel.appendChild(row);
+    panel.hidden = false;
+    requestAnimationFrame(() => { try { panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} });
   }
 
   function drawClock() {
     if (!cfg || !cfg.online || game.over) { $('#clock').hidden = true; return; }
     const os = cfg.online.state, friendly = os.ranked === false;
-    const total = (os.move_count ? (os.move_s || Rating.C.MOVE_S) : (friendly ? 120 : 45)) * 1000;
+    const total = (os.move_count ? (os.move_s || Rating.C.MOVE_S) : (friendly ? 120 : os.opening === 'swap2' ? 75 : 45)) * 1000;
     const left = Math.max(0, onl.deadlineAt - Date.now());
     $('#clock').hidden = false;
     $('#clock span').style.width = (left / total * 100) + '%';
-    const mine = game.turn === cfg.humanColor;
+    const mine = onlMine();
     $('#clock').classList.toggle('urgent', mine && left < 8000);
     $('#clock').classList.toggle('opp', !mine);
     if (!$('#msg').classList.contains('warn'))
-      $('#msg').textContent = `${t(mine ? 'on.yourTurn' : 'on.oppTurn')} · ${t('unit.sec', { n: Math.ceil(left / 1000) })}`;
+      $('#msg').textContent = `${onlTurnText()} · ${t('unit.sec', { n: Math.ceil(left / 1000) })}`;
   }
 
   async function onlineMove(x, y) {
     onl.sending = true;
-    game.set(x, y, cfg.humanColor);              // affichage immédiat
-    game.history.push({ x, y, color: cfg.humanColor, captured: [] });
-    game.turn = 3 - cfg.humanColor;
+    const stone = game.turn;                     // pendant l'ouverture Swap2, on pose aussi pour l'autre couleur
+    game.set(x, y, stone);                       // affichage immédiat
+    game.history.push({ x, y, color: stone, captured: [] });
+    game.turn = 3 - stone;
     renderer.animate(x, y); Sound.stone(renderer.stoneTheme.sound); buzz(12);
     refresh();
     const r = await safe(() => api.playMove(cfg.online.id, x, y), null);
     onl.sending = false;
     if (!cfg || !cfg.online) return;
     if (!r || !r.ok) {                           // refusé : on revient à l'état du serveur
-      game.set(x, y, 0); game.history.pop(); game.turn = cfg.humanColor;
+      game.set(x, y, 0); game.history.pop(); game.turn = stone;
       if (r && r.error === 'timeout') toast(t('on.tooLate'));
       const st = await safe(() => api.getMatch(cfg.online.id), null);
       if (st && !st.error) syncBoard(st, false);
@@ -14936,13 +15254,14 @@ self.onmessage = (e) => {
   async function onlineEnd(st) {
     clearInterval(onl.poll); clearInterval(onl.clock); onl.poll = onl.clock = 0;
     $('#clock').hidden = true;
+    $('#sw-panel').hidden = true; onl.swapKey = null;                    // choix Swap2 encore affiché : on le retire
     refresh();
     const meColor = st.you, before = cfg.online.before;
     const result = st.winner === meColor ? 'win' : st.winner === 0 ? 'draw' : 'loss';
     const delta = Math.round((meColor === 1 ? st.black_delta : st.white_delta) || 0);
     const opp = (meColor === 1 ? st.white : st.black) || { pseudo: t('on.deleted'), rd: 350 };
     const friendly = st.ranked === false;
-    const edge = meColor === 1 ? Rating.C.BLACK_EDGE : -Rating.C.BLACK_EDGE;
+    const edge = st.opening === 'swap2' ? 0 : meColor === 1 ? Rating.C.BLACK_EDGE : -Rating.C.BLACK_EDGE;
     const expected = friendly ? 0.5 : Rating.expected((meColor === 1 ? st.black_r : st.white_r) + edge, meColor === 1 ? st.white_r : st.black_r, opp.rd);
     const me = await safe(() => api.me(), null);
     if (me) onl.me = me;
