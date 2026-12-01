@@ -2863,6 +2863,13 @@ const Coach = (() => {
     }
     return bestRun;
   }
+  // La raison du meilleur coup le distingue-t-elle du coup joué ?
+  const RANK = { five: 9, openFour: 8, four: 7, three: 6, block: 5, blockLine: 4, extend: 3, build: 0 };
+  function distinct(fb, fp) {
+    if (!fb || fb.kind === 'build') return false;
+    if (fb.kind !== fp.kind) return (RANK[fb.kind] || 0) > (RANK[fp.kind] || 0) || !['blockLine', 'extend'].includes(fb.kind);
+    return (fb.n || 0) > (fp.n || 0);
+  }
   function bestEffect(g, best, c) {
     const opp = other(c);
     const myBefore = openThreeCells(g, c, 6).length, oppBefore = openThreeCells(g, opp, 6).length;
@@ -2878,7 +2885,8 @@ const Coach = (() => {
     if (fx === 'build') {
       const mine = runThrough(g, best.x, best.y, c), theirs = runThrough(g, best.x, best.y, opp);
       if (theirs >= 2 && theirs >= mine) fx = { kind: 'blockLine', n: theirs };
-      else if (mine >= 2) fx = { kind: 'extend', n: mine + 1 };
+      else if (mine >= 1) fx = { kind: 'extend', n: mine + 1 };
+      else if (theirs >= 1) fx = { kind: 'blockLine', n: theirs };
     }
     return typeof fx === 'string' ? { kind: fx } : fx;
   }
@@ -2916,273 +2924,250 @@ const Coach = (() => {
     return null;
   }
 
-  /* Analyse complète d'une partie.
-     moves : [[x,y],…] · opts : { size, variant } · onProgress(0..1)
+  // Un coup tient-il ? Après lui, l'adversaire ne doit avoir ni cinq ni victoire forcée.
+  function holds(gx, p, c) {
+    const opp = other(c);
+    if (!p || !gx.isLegal(p.x, p.y, c) || !gx.play(p.x, p.y).ok) return false;
+    try { return gx.over ? gx.winner === c : !AI.winningCells(gx, opp).length && !vcfFor(gx, opp, 14, 400, 10000); }
+    finally { gx.undo(); }
+  }
+  // Cherche un coup qui tient vraiment (les proposés, puis les meilleurs de l'IA, puis les parades)
+  function findHolding(gx, c, m, first) {
+    const cands = [];
+    const add = (p) => { if (p && !(m && same(p, m)) && !has(cands, p)) cands.push({ x: p.x, y: p.y }); };
+    for (const p of first || []) add(p);
+    for (const p of AI.rootScores(gx, { depth: 2, width: 10, time: 150 }).slice(0, 6)) add(p);
+    for (const p of cands) if (holds(gx, p, c)) return p;
+    const d = findDefense(gx, c, m);
+    return d && holds(gx, d, c) ? d : null;
+  }
+
+  /* ================= Analyse complète d'une partie =================
+     Principe : UNE seule estimation par position (chance de gagner), utilisée partout
+     (courbe, « avant → après », note du coup, tournants). Chaque reproche est soit
+     mesuré par cette estimation, soit PROUVÉ (cinq, victoire forcée). Chaque meilleur
+     coup proposé est vérifié : après lui, l'adversaire n'a ni cinq ni victoire forcée.
+
      Renvoie :
-       moves[i]  : { i, color, cls, loss, best, tags } — qualité de chaque coup
-       curve     : chance de gagner des Noirs avant chaque coup (+ position finale)
-       turning   : coups qui ont fait basculer la partie
-       accuracy  : précision de chaque camp (0 à 100)
-       opening   : { end, balance } — fin de l'ouverture et équilibre à ce moment
-       moments, decisive, counts : résumé (version gratuite, statistiques) */
+       moves[i] : { i, color, cls, before, after, loss, best, bestFx, playedFx, why, proof, tags }
+         before/after : chance de gagner du joueur (0–100) avant et après son coup
+         proof : la note vient d'une preuve (pas de pourcentages affichés)
+       curve    : chance des Noirs à chaque position (n + 1 valeurs)
+       turning  : grosses erreurs (jusqu'à 3) · decisive : la plus grosse erreur du perdant
+       accuracy, classes, opening, moments, counts */
   async function analyze(moves, opts = {}, onProgress) {
     const variant = opts.variant || 'freestyle', size = opts.size || 15;
+    const N = moves.length;
     const g = new Gomoku.Game({ variant, size });
-    const moments = [], curve = [], list = [];
-    const counts = { 1: { err: 0, good: 0 }, 2: { err: 0, good: 0 } };
-    const T = Math.max(100, Math.min(300, Math.round(12000 / Math.max(1, moves.length))));
+    const T = Math.max(100, Math.min(300, Math.round(12000 / Math.max(1, N))));
+    const F = [];                 // faits bruts par position
+    const moments = [];
     let opening = null, lastYield = now();
-    const inCombo = { 1: false, 2: false };
-    for (let i = 0; i < moves.length; i++) {
+
+    // ---------- 1. Faits sur chaque position (avant le coup i) ----------
+    for (let i = 0; i < N; i++) {
       const [x, y] = moves[i], m = { x, y }, c = g.turn, opp = other(c);
-      const myWins = AI.winningCells(g, c), oppWins = AI.winningCells(g, opp);
-      let found = null;
-      if (myWins.length && !has(myWins, m)) found = { kind: 'missedWin', best: myWins[0], sev: 3 };
-      else if (!myWins.length && oppWins.length === 1 && !has(oppWins, m)) found = { kind: 'missedBlock', best: oppWins[0], sev: 3 };
-      let myV = null, oppV = null, myLine = null;
-      if (!myWins.length && !oppWins.length) {
-        myV = vcfFor(g, c);
-        oppV = vcfFor(g, opp);
-      }
-      if (!found && myV && !same(myV, m)) myLine = vcfLine(g, c);
-      // Le coup joué lance-t-il une combinaison gagnante d'au moins 3 coups ?
-      const startsCombo = !myWins.length && !!myV && same(myV, m) && vcfLine(g, c).length >= 5;
-      const threesBefore = !myWins.length && !oppWins.length ? openThreeCells(g, opp) : [];
-
-      // Note de l'IA pour tous les coups possibles, dont celui joué
-      const scored = AI.rootScores(g, { depth: 4, width: 10, time: T, extra: m });
-      const top = scored[0], playedS = (scored.find((q) => same(q, m)) || { s: top ? top.s : 0 }).s;
-      let pBest = top ? chanceOf(top.s) : 0.5, pPlayed = chanceOf(playedS);
-      let best = top ? { x: top.x, y: top.y } : null;
-      if (myWins.length) { pBest = 1; best = myWins[0]; }
-      else if (myV) { pBest = 1; best = myV; }
-      else if (oppWins.length === 1) best = oppWins[0];
-
-      // Ce que faisait le meilleur coup (calculé seulement s'il diffère du coup joué)
-      let bestFx = best && !same(best, m) ? bestEffect(g, best, c) : null;
-      // Si le coup joué fait la même chose, ce n'est pas ce qui les distingue
-      if (bestFx && bestFx.kind !== 'build' && bestEffect(g, m, c).kind === bestFx.kind) bestFx = { kind: 'build' };
-      const r = g.play(x, y);
-      if (!r.ok) break;
-      const won = g.over && g.winner === c;
-      let playedFx = best && !same(best, m) && !won ? playedEffect(g, opp) : null;
-      if (won) pPlayed = 1;
-      const tags = [];
-      if (!found && !g.over && !myWins.length && !oppWins.length) {
-        const four = isFour(g, m, c);
-        if (myV && !four && !same(myV, m)) found = { kind: 'missedVcf', best: myV, sev: 2 };
-        else if (oppV && !four) {
-          const still = AI.winningCells(g, opp).length || vcfFor(g, opp);
-          if (still) found = { kind: 'ignoredVcf', best: oppV, sev: 2 };
-          else found = { kind: 'goodDefense', sev: 0 };
-        }
-        // Trois ouvert adverse laissé en place (sans contre-attaque par un quatre)
-        if (!found && !four && threesBefore.length) {
-          const still = openThreeCells(g, opp).filter((p) => has(threesBefore, p));
-          if (still.length) tags.push({ kind: 'missedThree', cells: still });
-        }
-      }
-      let lostAnyway = false;
-      if (found && found.kind === 'ignoredVcf') {
-        // Y avait-il vraiment une parade ? On la cherche sur la position d'avant le coup.
-        g.undo();
-        const def = findDefense(g, c, m);
-        g.play(x, y);
-        const ln = vcfLine(g, opp);
-        if (def) {
-          found.best = def; bestFx = { kind: 'stopCombo' }; pPlayed = 0;
-          playedFx = ln.length ? { kind: 'oppVcf', cell: ln[0] } : playedFx;
-          if (ln.length) tags.push({ kind: 'oppLine', line: ln });
-        } else {
-          // Aucune parade : la partie était déjà perdue, l'erreur est plus tôt.
-          lostAnyway = true; found = null; pBest = 0; best = null; bestFx = null; playedFx = null;
-          tags.push({ kind: 'lostAnyway' });
-          if (ln.length) tags.push({ kind: 'oppLine', line: ln });
-        }
-      }
-      if (found && found.kind === 'missedBlock') { pPlayed = 0; bestFx = { kind: 'blockFive' }; }
-      if (found && found.kind === 'missedWin') bestFx = { kind: 'five' };
-      if (found && found.kind === 'missedVcf') bestFx = { kind: 'startCombo', n: myLine && myLine.length ? Math.ceil(myLine.length / 2) : 0 };
-      if (found && found.kind === 'missedVcf' && myLine && myLine.length) tags.push({ kind: 'myLine', line: myLine });
-      if (found) {
-        moments.push({ i, color: c, ...found });
-        if (found.sev) counts[c].err++; else counts[c].good++;
-      }
-
-      // Qualité du coup (une erreur tactique prouvée l'emporte sur la note de l'IA)
-      if (found && found.sev && found.best) best = found.best;
-      const isBest = !!best && same(best, m) && !(found && found.sev);
-      let loss = isBest || won ? 0 : Math.max(0, pBest - pPlayed);
-      if (pBest >= 0.98 && pPlayed >= 0.9) loss = Math.min(loss, 0.03);   // toujours gagnant
-      if (pBest <= 0.02) loss = 0;                                         // déjà perdu, rien à reprocher
-      let cls = classify(loss);
-      const hopeless = false;
-      if (found && found.sev && !hopeless) cls = worse(cls, found.kind === 'missedBlock' || found.kind === 'ignoredVcf' ? 'blunder' : 'mistake');
-      if (found && !found.sev && cls !== 'best') cls = worse('good', cls);
-      // Coup unique : le seul qui tient, et pas une simple parade ou une victoire directe
-      if ((cls === 'best') && isBest && !myWins.length && !oppWins.length && scored.length > 1) {
-        const second = scored.find((q) => !same(q, m));
-        if (second && pBest - chanceOf(second.s) >= 0.3 && pBest > 0.3 && pBest < 0.97) cls = 'brilliant';
-      }
-      // Coup brillant : il lance une combinaison gagnante d'au moins 3 coups
-      // (seulement le premier coup de la combinaison, pas chacun de ses quatre)
-      if (startsCombo && !inCombo[c] && (cls === 'best' || cls === 'good')) cls = 'brilliant';
-      inCombo[c] = startsCombo || (inCombo[c] && isFour(g, m, c));
-      if (lostAnyway) cls = 'good';
-      // Coup forcé : l'adversaire menaçait de faire cinq et le coup joué bloque
-      const forced = !myWins.length && oppWins.length >= 1 && has(oppWins, m);
-      if (forced && CLASSES.indexOf(cls) > 1) cls = 'best';
-      if (CLASSES.indexOf(cls) < 3 && !lostAnyway) tags.length = 0;
-      if (cls === 'best' || cls === 'brilliant') best = null;          // aussi bon que le meilleur : rien à montrer   // coup correct : pas d'alerte à afficher
-      const alt = scored.find((q) => !same(q, m));
-      list.push({ i, color: c, cls, loss: Math.round(loss * 1000) / 1000, best: isBest || !best ? null : best, tags,
-        alt: alt ? { x: alt.x, y: alt.y } : null, p: pBest, before: pBest,
-        why: cls === 'brilliant' ? (startsCombo ? 'combo' : 'unique') : forced ? 'forced' : null, bestFx, playedFx, forced });
-      curve.push(c === 1 ? pBest : 1 - pBest);
-
-      // Fin de l'ouverture : la première vraie menace (trois ouvert ou quatre)
-      if (!opening && i >= 2 && !g.over && (AI.winningCells(g, c).length || openThreeCells(g, c, 1).length))
-        opening = { end: i };
-      if (now() - lastYield > 30) { if (onProgress) onProgress((i + 1) / moves.length); await new Promise((res) => setTimeout(res, 0)); lastYield = now(); }
+      const f = { i, c, m };
+      f.myWins = AI.winningCells(g, c); f.oppWins = AI.winningCells(g, opp);
+      f.myV = !f.myWins.length && !f.oppWins.length ? vcfFor(g, c) : null;
+      f.oppV = !f.myWins.length && !f.oppWins.length ? vcfFor(g, opp) : null;
+      f.myLine = f.myV ? vcfLine(g, c) : [];
+      f.scored = AI.rootScores(g, { depth: 4, width: 10, time: T, extra: m });
+      const top = f.scored[0], pl = f.scored.find((q) => same(q, m));
+      f.top = top ? { x: top.x, y: top.y } : null;
+      f.pTop = top ? chanceOf(top.s) : 0.5;
+      f.pPlayed = pl ? chanceOf(pl.s) : f.pTop;
+      f.rsLoss = Math.max(0, f.pTop - f.pPlayed);
+      f.alt = f.scored.filter((q) => !same(q, m)).slice(0, 3).map((q) => ({ x: q.x, y: q.y }));
+      f.second = f.scored.find((q) => !same(q, m));
+      f.threesBefore = !f.myWins.length && !f.oppWins.length ? openThreeCells(g, opp) : [];
+      f.bestFxRaw = null;
+      if (!g.play(x, y).ok) break;
+      f.won = g.over && g.winner === c;
+      f.four = !g.over && isFour(g, m, c);
+      // Après le coup : l'adversaire a-t-il cinq ou une victoire forcée ?
+      f.oppFiveAfter = !g.over ? AI.winningCells(g, opp) : [];
+      f.oppVAfter = !g.over && !f.oppFiveAfter.length && !f.four ? vcfFor(g, opp) : null;
+      f.threesAfter = f.threesBefore.length && !f.four && !g.over ? openThreeCells(g, opp).filter((p) => has(f.threesBefore, p)) : [];
+      F.push(f);
+      if (!opening && i >= 2 && !g.over && (AI.winningCells(g, c).length || openThreeCells(g, c, 1).length)) opening = { end: i };
+      if (now() - lastYield > 30) { if (onProgress) onProgress(0.85 * (i + 1) / N); await new Promise((res) => setTimeout(res, 0)); lastYield = now(); }
     }
+    const n = F.length;
     const winner = g.over ? g.winner : 0;
-    if (g.over) curve.push(winner === 1 ? 1 : winner === 2 ? 0 : 0.5);
-    else { const sc = AI.rootScores(g, { depth: 4, width: 10, time: T })[0]; const p = sc ? chanceOf(sc.s) : 0.5; curve.push(g.turn === 1 ? p : 1 - p); }
-    // Lissage d'affichage : la note de l'IA oscille un peu d'un coup à l'autre (camp au trait).
-    // Les vrais basculements (plus de 20 points) restent nets.
-    const raw = curve.slice();
-    for (let k = 1; k < raw.length - 1; k++) {
-      if (Math.abs(raw[k] - raw[k - 1]) < 0.2 && Math.abs(raw[k] - raw[k + 1]) < 0.2)
-        curve[k] = (raw[k - 1] + 2 * raw[k] + raw[k + 1]) / 4;
-    }
-    // Attaque finale : coups du gagnant qui menacent tous de faire cinq jusqu'à la victoire
-    if (winner) {
-      const g2 = new Gomoku.Game({ variant, size });
-      const fours = [];
-      moves.forEach(([x, y], i) => { const c = g2.turn; g2.play(x, y); if (c === winner) fours.push({ i, four: g2.over || isFour(g2, { x, y }, c) }); });
-      let k = fours.length - 1;
-      while (k > 0 && fours[k - 1].four) k--;
-      const len = fours.length - k;
-      if (len >= 3) { moments.push({ i: fours[k].i, color: winner, kind: 'combo', n: len, sev: 0 }); counts[winner].good++; }
-    }
-    moments.sort((a, b) => a.i - b.i);
-    let decisive = null;
-    if (winner) {
-      const loser = other(winner);
-      const errs = moments.filter((mo) => mo.color === loser && mo.sev > 0);
-      decisive = errs.length ? errs[errs.length - 1] : moments.find((mo) => mo.kind === 'combo') || null;
-    }
     const posBefore = (i) => { const gx = new Gomoku.Game({ variant, size }); for (let k = 0; k < i; k++) gx.play(...moves[k]); return gx; };
-    // Un coup tient-il ? Après lui, l'adversaire ne doit avoir ni cinq ni victoire forcée.
-    const holds = (gx, p, c) => {
-      const opp = other(c);
-      if (!p || !gx.isLegal(p.x, p.y, c) || !gx.play(p.x, p.y).ok) return false;
-      try { return gx.over ? gx.winner === c : !AI.winningCells(gx, opp).length && !vcfFor(gx, opp, 12, 120, 2500); }
-      finally { gx.undo(); }
-    };
-    // Cherche un coup qui tient vraiment (le proposé, puis les meilleurs de l'IA, puis les parades)
-    const findHolding = (gx, c, m, first) => {
-      const cands = [];
-      const add = (p) => { if (p && !same(p, m) && !has(cands, p)) cands.push({ x: p.x, y: p.y }); };
-      for (const p of first) add(p);
-      for (const p of AI.rootScores(gx, { depth: 2, width: 10, time: 150 }).slice(0, 6)) add(p);
-      for (const p of cands) if (holds(gx, p, c)) return p;
-      return findDefense(gx, c, m);
-    };
 
-    // 1. Rattrapage : si la recherche suivante (plus complète) montre que le coup a laissé
-    //    une victoire forcée à l'adversaire, c'était une erreur… sauf si aucun autre coup ne tenait.
-    for (const q of list) {
-      if (q.forced) continue;                                        // parade obligatoire : rien à reprocher
-      const next = curve[q.i + 1];
-      if (next == null) continue;
-      const after = q.color === 1 ? next : 1 - next;
-      if (after <= 0.05 && q.p >= 0.2 && q.p - after > q.loss) {
-        q.loss = Math.round((q.p - after) * 1000) / 1000;
-        q.cls = worse(q.cls, classify(q.loss));
-        q.suspect = true;                                            // à confirmer à l'étape 2
+    // ---------- 2. Une seule estimation par position : E[k] = chance des Noirs ----------
+    // Deux mesures indépendantes de la même position (recherche du joueur au trait, et
+    // note du coup précédent dans la recherche d'avant) : leur moyenne gomme le biais du trait.
+    // Les faits prouvés (cinq, victoire forcée) l'emportent.
+    const E = [];
+    for (let k = 0; k <= n; k++) {
+      let mover, val;                                // val = chance du joueur au trait en k
+      if (k === n) {
+        if (winner) { E.push(winner === 1 ? 1 : 0); continue; }
+        if (g.over) { E.push(0.5); continue; }
+        const sc = AI.rootScores(g, { depth: 4, width: 10, time: T })[0];
+        const A = sc ? chanceOf(sc.s) : 0.5, B = n ? 1 - F[n - 1].pPlayed : A;
+        mover = g.turn; val = (A + B) / 2;
+      } else {
+        const f = F[k]; mover = f.c;
+        if (f.myWins.length || f.myV) val = 1;
+        else if (f.oppWins.length >= 2) val = 0;
+        else {
+          const A = f.pTop, B = k ? 1 - F[k - 1].pPlayed : A;
+          val = (A + B) / 2;
+          if (k && (F[k - 1].oppFiveAfter.length || F[k - 1].oppVAfter)) val = 1;   // l'autre lui a laissé une victoire forcée
+        }
       }
+      E.push(mover === 1 ? val : 1 - val);
     }
-    // 2. Vérification : chaque « meilleur coup » proposé doit vraiment tenir. Sinon on en cherche un ;
-    //    s'il n'y en a aucun, la position était déjà perdue et le coup n'est pas fautif.
+    const chanceFor = (k, color) => (color === 1 ? E[k] : 1 - E[k]);
+
+    // ---------- 3. Note de chaque coup ----------
+    const list = [];
+    const inCombo = { 1: false, 2: false };
+    for (const f of F) {
+      const i = f.i, c = f.c, opp = other(c), m = f.m;
+      const before = chanceFor(i, c), after = chanceFor(i + 1, c);
+      const drop = Math.max(0, before - after);
+      const q = { i, color: c, cls: 'good', before, after, loss: drop, best: null, bestFx: null, playedFx: null, why: null, proof: null, tags: [] };
+      const forced = !f.myWins.length && f.oppWins.length >= 1 && has(f.oppWins, m);
+      if (f.won) { q.cls = 'best'; q.why = 'five'; q.loss = 0; }
+      else if (f.myWins.length) {                                     // il fallait faire cinq
+        q.cls = 'mistake'; q.best = f.myWins[0]; q.bestFx = { kind: 'five' }; q.proof = 'missedWin';
+        q.loss = Math.max(drop, 0.2);
+        moments.push({ i, color: c, kind: 'missedWin', best: q.best, sev: 3 });
+      } else if (forced) {
+        q.cls = 'best'; q.why = 'forced'; q.loss = 0;
+        if (f.oppWins.length >= 2 || f.oppFiveAfter.length || f.oppVAfter) q.tags.push({ kind: 'lostAnyway' });
+      } else if (f.oppWins.length === 1) {                             // cinq adverse non bloqué
+        q.cls = 'blunder'; q.best = f.oppWins[0]; q.bestFx = { kind: 'blockFive' }; q.proof = 'missedBlock';
+        q.playedFx = { kind: 'oppFive', cell: f.oppWins[0] }; q.loss = Math.max(drop, before);
+        moments.push({ i, color: c, kind: 'missedBlock', best: q.best, sev: 3 });
+      } else if (f.oppWins.length >= 2) {                              // deux cinq adverses : déjà perdu
+        q.cls = 'good'; q.tags.push({ kind: 'lostAnyway' }); q.loss = 0;
+      } else if (f.myV && !same(f.myV, m) && !f.four) {                 // victoire forcée ratée
+        q.cls = 'mistake'; q.best = f.myV; q.proof = 'missedVcf'; q.loss = Math.max(drop, 0.2);
+        q.bestFx = { kind: 'startCombo', n: Math.ceil(f.myLine.length / 2) };
+        if (f.myLine.length) q.tags.push({ kind: 'myLine', line: f.myLine });
+        moments.push({ i, color: c, kind: 'missedVcf', best: f.myV, sev: 2 });
+        if (classify(q.loss) === 'blunder') q.cls = 'blunder';
+      } else if (f.oppFiveAfter.length || f.oppVAfter) {
+        // Après ce coup, l'adversaire gagne de force. Y avait-il un coup qui tenait ?
+        const gx = posBefore(i);
+        const h = findHolding(gx, c, m, [f.top, ...f.alt]);
+        const gy = posBefore(i + 1);
+        const ln = f.oppFiveAfter.length ? [] : vcfLine(gy, opp);
+        if (h) {
+          q.cls = 'blunder'; q.best = h; q.proof = 'allowedWin'; q.loss = Math.max(drop, before);
+          q.bestFx = f.oppV ? { kind: 'stopCombo' } : (() => { const fx = bestEffect(gx, h, c); return distinct(fx, bestEffect(gx, m, c)) ? fx : { kind: 'safe' }; })();
+          q.playedFx = f.oppFiveAfter.length ? { kind: 'oppFive', cell: f.oppFiveAfter[0] } : { kind: 'oppVcf', cell: ln.length ? ln[0] : f.oppVAfter };
+          if (ln.length) q.tags.push({ kind: 'oppLine', line: ln });
+          moments.push({ i, color: c, kind: f.oppV ? 'ignoredVcf' : 'allowedWin', best: h, sev: 2 });
+        } else {
+          q.cls = 'good'; q.loss = 0; q.tags.push({ kind: 'lostAnyway' });
+          if (ln.length) q.tags.push({ kind: 'oppLine', line: ln });
+        }
+      } else if (f.rsLoss <= 0.03 || (f.top && same(f.top, m))) {
+        q.cls = 'best'; q.loss = 0;                                    // aussi bon que le meilleur coup de l'IA
+        if (f.oppV && !f.oppVAfter) { q.why = 'defense'; moments.push({ i, color: c, kind: 'goodDefense', sev: 0 }); }
+      } else {
+        // Note mesurée : baisse de la chance de gagner, confirmée par la recherche
+        q.cls = classify(drop); q.loss = drop;
+        if (CLASSES.indexOf(q.cls) >= 3 && f.top) q.best = f.top;      // « bon coup » : pas de leçon inutile
+        if (q.cls === 'good') q.why = 'good';
+      }
+      // Coup brillant : seul coup qui tient (les autres font perdre beaucoup), ou longue combinaison trouvée
+      const startsCombo = !f.myWins.length && f.myV && same(f.myV, m) && f.myLine.length >= 7 && !inCombo[c];
+      if (q.cls === 'best' && !q.why && f.second && f.top && same(f.top, m) && f.pTop - chanceOf(f.second.s) >= 0.3 && before > 0.3 && before < 0.97) { q.cls = 'brilliant'; q.why = 'unique'; }
+      else if (startsCombo && (q.cls === 'best' || q.cls === 'good')) { q.cls = 'brilliant'; q.why = 'combo'; }
+      else if (!f.myWins.length && f.myV && same(f.myV, m) && !inCombo[c] && q.cls === 'best') q.why = 'combo';
+      inCombo[c] = (!!f.myV && same(f.myV, m)) || (inCombo[c] && f.four);
+      // Trois ouvert adverse laissé sans réponse : seulement si c'est vraiment ce qui coûte
+      if (CLASSES.indexOf(q.cls) >= 3 && f.threesAfter.length && !(q.bestFx && q.bestFx.kind === 'block')) q.tags.push({ kind: 'missedThree', cells: f.threesAfter });
+      q.f = f;
+      list.push(q);
+    }
+
+    // ---------- 4. Vérification des meilleurs coups proposés (notes mesurées) ----------
     for (const q of list) {
-      if (CLASSES.indexOf(q.cls) < 2 || q.tags.some((tg) => tg.kind === 'lostAnyway')) continue;
-      const c = q.color, m = { x: moves[q.i][0], y: moves[q.i][1] };
-      const gx = posBefore(q.i);
-      if (q.best && holds(gx, q.best, c)) { q.suspect = false; continue; }
-      const lostNow = (() => { gx.play(m.x, m.y); try { return !gx.over && (AI.winningCells(gx, other(c)).length > 0 || !!vcfFor(gx, other(c), 12, 120, 2500)); } finally { gx.undo(); } })();
-      if (!lostNow && !q.suspect) continue;                          // coup joué pas perdant : l'avis de l'IA suffit
-      const h = findHolding(gx, c, m, [q.best, q.alt]);
-      if (h) {
-        if (!q.best || !same(h, q.best)) { q.best = h; q.bestFx = bestEffect(gx, h, c); }
-        if (!q.playedFx) { gx.play(m.x, m.y); q.playedFx = playedEffect(gx, other(c)); gx.undo(); }
-      } else if (lostNow) {
-        // Aucun coup ne tenait : déjà perdu, l'erreur est plus tôt
-        q.cls = 'good'; q.loss = 0; q.best = null; q.bestFx = null; q.playedFx = null; q.p = 0;
-        q.tags = [{ kind: 'lostAnyway' }];
-      } else { q.best = null; }
-      q.suspect = false;
+      if (!q.best || q.proof) continue;
+      const f = q.f, c = q.color, gx = posBefore(q.i);
+      if (!holds(gx, q.best, c)) {
+        const h = findHolding(gx, c, f.m, f.alt);
+        if (h) q.best = h; else { q.best = null; }
+      }
+      if (q.best) {
+        let fx = bestEffect(gx, q.best, c);
+        if (!distinct(fx, bestEffect(gx, f.m, c))) fx = { kind: 'build' };   // pas ce qui les distingue
+        q.bestFx = fx;
+        if (!q.playedFx && gx.play(f.m.x, f.m.y).ok) {
+          const t3 = openThreeCells(gx, other(c), 1)[0];
+          if (t3) q.playedFx = { kind: 'oppOpenFour', cell: t3 };
+          gx.undo();
+        }
+      } else if (CLASSES.indexOf(q.cls) >= 2) q.cls = 'good';             // aucun coup meilleur prouvé : pas de reproche
     }
-    // Un coup forcé (blocage obligatoire) suivi d'une défaite : déjà perdu aussi
-    for (const q of list) {
-      if (!q.forced) continue;
-      const next = curve[q.i + 1];
-      if (next != null && (q.color === 1 ? next : 1 - next) <= 0.05) q.tags = [{ kind: 'lostAnyway' }];
-    }
-    // 3. Partie déjà perdue à un coup : on remonte pour trouver le coup qui a laissé passer la combinaison
+
+    // ---------- 5. Partie déjà perdue : remonter jusqu'au vrai coup fautif ----------
     for (const q of list) {
       if (!q.tags.some((tg) => tg.kind === 'lostAnyway')) continue;
       const c = q.color, opp = other(c);
       for (let j = q.i - 2; j >= Math.max(0, q.i - 10); j -= 2) {
         const pj = list[j];
-        if (pj.tags.some((tg) => tg.kind === 'lostAnyway')) continue;          // déjà perdu là aussi : remonter
-        if (CLASSES.indexOf(pj.cls) >= 4 && pj.best) break;                      // erreur déjà trouvée, avec une vraie parade
-        if (pj.forced) continue;
-        const gx = posBefore(j), mj = { x: moves[j][0], y: moves[j][1] };
-        const oppHadIt = (() => { const sv = gx.turn; gx.turn = opp; try { return AI.winningCells(gx, opp).length > 0 || !!vcfFor(gx, opp, 12, 100, 2500); } finally { gx.turn = sv; } })();
-        const h = findHolding(gx, c, mj, [pj.best, pj.alt]);
-        if (!h) continue;                                                       // aucun coup ne tenait : remonter encore
-        // Un coup tenait ici et n'a pas été joué : c'est l'erreur.
-        pj.cls = 'blunder'; pj.loss = Math.round(Math.max(pj.loss, Math.min(1, pj.p || 0.5)) * 1000) / 1000;
-        pj.best = h; pj.bestFx = oppHadIt ? { kind: 'stopCombo' } : bestEffect(gx, h, c);
-        pj.playedFx = oppHadIt ? (() => { gx.play(mj.x, mj.y); try { const l = vcfLine(gx, opp); return l.length ? { kind: 'oppVcf', cell: l[0] } : null; } finally { gx.undo(); } })()
-          : { kind: 'allowedCombo', cell: { x: moves[j + 1][0], y: moves[j + 1][1] } };
+        if (!pj || pj.tags.some((tg) => tg.kind === 'lostAnyway')) continue;
+        if (CLASSES.indexOf(pj.cls) >= 4 && pj.best) break;            // erreur déjà trouvée et prouvée
+        if (pj.why === 'forced') continue;
+        const gx = posBefore(j), mj = pj.f.m;
+        const h = findHolding(gx, c, mj, [pj.best, pj.f.top, ...pj.f.alt]);
+        if (!h) continue;                                                // rien ne tenait ici non plus
+        pj.cls = 'blunder'; pj.best = h; pj.proof = 'allowedCombo';
+        pj.loss = Math.max(pj.loss, pj.before);
+        pj.bestFx = bestEffect(gx, h, c);
+        if (!distinct(pj.bestFx, bestEffect(gx, mj, c))) pj.bestFx = { kind: 'safe' };
+        pj.playedFx = { kind: 'allowedCombo', cell: { x: moves[j + 1][0], y: moves[j + 1][1] } };
+        pj.tags = pj.tags.filter((tg) => tg.kind !== 'missedThree');
+        moments.push({ i: j, color: c, kind: 'allowedCombo', best: h, sev: 2 });
         break;
       }
     }
-    for (const q of list) { delete q.suspect; }
-    for (const q of list) {
-      q.after = Math.max(0, Math.min(1, q.before - q.loss));
-      if (q.tags.some((tg) => tg.kind === 'lostAnyway')) { q.before = 0; q.after = 0; q.cls = q.forced ? 'best' : 'good'; }
-      q.before = Math.round(q.before * 100); q.after = Math.round(q.after * 100);
-      delete q.alt; delete q.p; delete q.forced;
+
+    // ---------- 6. Synthèse ----------
+    if (winner) {                                                        // attaque finale du gagnant
+      const fours = [];
+      const g2 = new Gomoku.Game({ variant, size });
+      moves.slice(0, n).forEach(([x, y], i) => { const c = g2.turn; g2.play(x, y); if (c === winner) fours.push({ i, four: g2.over || isFour(g2, { x, y }, c) }); });
+      let k = fours.length - 1;
+      while (k > 0 && fours[k - 1].four) k--;
+      if (fours.length - k >= 3) moments.push({ i: fours[k].i, color: winner, kind: 'combo', n: fours.length - k, sev: 0 });
     }
-    // Tournants : les plus grosses erreurs (jusqu'à 3), dans l'ordre de la partie
-    // (+ les coups brillants qui ont fait gagner)
-    const turning = [...list.filter((q) => q.cls === 'mistake' || q.cls === 'blunder').sort((a, b) => b.loss - a.loss),
-      ...list.filter((q) => q.cls === 'brilliant')].slice(0, 3).map((q) => q.i).sort((a, b) => a - b);
-    // Moment décisif cohérent avec la note des coups : la plus grosse erreur du perdant,
-    // sinon le coup brillant du gagnant, sinon l'attaque finale.
-    if (winner) {
-      const loser = other(winner);
-      const worst = list.filter((q) => q.color === loser && CLASSES.indexOf(q.cls) >= 3).sort((a, b) => b.loss - a.loss)[0];
-      const shine = list.find((q) => q.color === winner && q.cls === 'brilliant');
-      const pickMoment = (q) => moments.find((mo) => mo.i === q.i && mo.sev) || { i: q.i, color: q.color, kind: 'cls', cls: q.cls, best: q.best, sev: q.cls === 'brilliant' ? 0 : 1 };
-      if (worst) decisive = pickMoment(worst);
-      else if (shine) decisive = pickMoment(shine);
-      else if (decisive && decisive.sev) decisive = moments.find((mo) => mo.kind === 'combo') || null;   // erreur sans parade possible
-    }
-    // Précision : 100 = que des meilleurs coups
+    moments.sort((a, b) => a.i - b.i);
+    const counts = { 1: { err: 0, good: 0 }, 2: { err: 0, good: 0 } };
     const accuracy = {}, classes = {};
     for (const c of [1, 2]) {
       const mine = list.filter((q) => q.color === c);
       accuracy[c] = mine.length ? Math.round(mine.reduce((sum, q) => sum + Math.max(0, 1 - q.loss / 0.5), 0) / mine.length * 100) : 0;
       classes[c] = Object.fromEntries(CLASSES.map((k) => [k, mine.filter((q) => q.cls === k).length]));
+      counts[c].err = classes[c].mistake + classes[c].blunder;
+      counts[c].good = classes[c].brilliant + mine.filter((q) => q.why === 'defense').length;
     }
-    if (!opening) opening = { end: Math.min(moves.length, 6) - 1 };
-    opening.balance = curve[Math.min(curve.length - 1, opening.end + 1)];
+    const errors = list.filter((q) => q.cls === 'mistake' || q.cls === 'blunder');
+    const turning = errors.slice().sort((a, b) => b.loss - a.loss).slice(0, 3).map((q) => q.i).sort((a, b) => a - b);
+    let decisive = null;
+    if (winner) {
+      const worst = errors.filter((q) => q.color !== winner).sort((a, b) => b.loss - a.loss)[0];
+      if (worst) decisive = { i: worst.i, color: worst.color, kind: 'cls', cls: worst.cls, best: worst.best, sev: 1 };
+    }
+    if (!opening) opening = { end: Math.min(n, 6) - 1 };
+    opening.balance = E[Math.min(E.length - 1, opening.end + 1)];
+    for (const q of list) {
+      q.before = Math.round(q.before * 100); q.after = Math.round(q.after * 100);
+      q.loss = Math.round(q.loss * 1000) / 1000;
+      delete q.f;
+    }
     if (onProgress) onProgress(1);
-    return { moments, curve, decisive, winner, counts, n: moves.length, moves: list, turning, accuracy, classes, opening, variant };
+    return { moments, curve: E, decisive, winner, counts, n, moves: list, turning, accuracy, classes, opening, variant };
   }
 
   /* « Et si… » : la suite probable selon l'IA si on avait joué `alt` au coup i.
@@ -3863,7 +3848,6 @@ I18N.add('fr', {
 'ch.go': 'Relever', 'ch.banner': 'Défi · {name} : {desc}',
 
 
-
   'profile.heading': 'Profil', 'label.name': "Ton nom", 'label.nextTitle': 'Prochain titre', 'label.titles': 'Titres',
   'label.stats': 'Statistiques', 'ach.count': 'Succès ({n}/{total})', 'label.settings': 'Réglages',
   'opt.confirm': 'Toucher deux fois pour poser', 'opt.confirmHint': 'Évite les erreurs sur petit écran',
@@ -3905,7 +3889,6 @@ I18N.add('fr', {
 
 
 
-
   'title.apprenti': 'Apprenti', 'title.initie': 'Initié', 'title.tacticien': 'Tacticien', 'title.stratege': 'Stratège',
   'title.expert': 'Expert', 'title.maitre': 'Maître', 'title.grandmaitre': 'Grand Maître', 'title.legende': 'Légende',
   'ach.premiere.n': 'Premier sang', 'ach.premiere.d': 'Gagner une partie contre l\'IA.',
@@ -3944,7 +3927,6 @@ I18N.add('fr', {
   'ch.c16.n': 'Le Grand Maître', 'ch.c16.d': 'Battre le Grand Maître sans annuler.',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -4187,7 +4169,6 @@ I18N.add('fr', {
 
 
 
-
   "club.name": "Club du Maître",
   "club.discover": "Découvrir le Club du Maître",
 
@@ -4195,10 +4176,8 @@ I18N.add('fr', {
 
 
 
-
   "club.member": "Membre du Club jusqu'au {date}",
   "club.memberShort": "Membre du Club · jusqu'au {date}",
-
 
 
   "club.restore": "Restaurer mon abonnement",
@@ -4217,7 +4196,6 @@ I18N.add('fr', {
   "club.welcomeText": "Bienvenue dans le Club, jusqu'au {date} : analyse complète de tes parties, tous les problèmes, aides « Menaces » illimitées, statistiques avancées, fiche de style et nom doré.",
   "club.nothing": "Aucun abonnement trouvé sur ce compte Google.",
   "club.restored": "Abonnement retrouvé !",
-
 
 
 
@@ -4280,13 +4258,11 @@ I18N.add('fr', {
 
 
 
-
   "intro.skip": "Passer",
   "intro.title": "Aligne 5 pierres. C'est tout.",
   "intro.sub": "Touche la case dorée pour poser la 5e pierre.",
   "intro.done": "Bravo ! Cinq d'affilée : tu as gagné.",
   "intro.go": "Jouer ma première partie",
-
 
 
 
@@ -4321,7 +4297,6 @@ I18N.add('fr', {
 
 
 
-
   "cs.yearly": "Annuel — {price} / mois",
   "cs.yearlySub": "{price} facturés par an",
   "cs.monthly": "Mensuel — {price} / mois",
@@ -4334,7 +4309,6 @@ I18N.add('fr', {
   "nudge.later": "Plus tard",
 
 
-
   "nudge.promo": "{rank} ! Ce grade mérite d'être affiché en or.",
   "nudge.seeClub": "Voir le Club",
   "nudge.styleLink": "Toi aussi, montre ton style",
@@ -4342,7 +4316,6 @@ I18N.add('fr', {
   "trial.text": "Ton essai se termine dans {n} jour(s). Sans action de ta part, l'abonnement démarre : {price} {per}. Tu peux l'annuler à tout moment dans Google Play ; ta progression et tes parties restent à toi.",
   "trial.manage": "Gérer dans Google Play",
   "trial.keep": "Continuer avec le Club",
-
   "on.findOpp": "Trouver un adversaire",
   "on.introSimple": "Affronte des joueurs du monde entier. Un pseudo suffit pour commencer.",
   "on.choosePseudo": "Choisis ton pseudo",
@@ -4361,9 +4334,7 @@ I18N.add('fr', {
 
 
 
-
   "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence.",
-
 
 
 
@@ -4469,12 +4440,11 @@ I18N.add('fr', {
   "an.r.loss": "Défaite",
   "an.r.draw": "Nul",
   "an.r.local": "Partie à deux",
-  "an.k.missedWin": "Coup {n} ({who}) : une victoire immédiate était possible.",
-  "an.k.missedBlock": "Coup {n} ({who}) : l'adversaire menaçait d'aligner cinq, il fallait bloquer.",
-  "an.k.missedVcf": "Coup {n} ({who}) : une attaque gagnante (suite de menaces) était possible.",
-  "an.k.ignoredVcf": "Coup {n} ({who}) : l'adversaire préparait une attaque imparable, la case clé était à défendre.",
-  "an.k.goodDefense": "Coup {n} ({who}) : belle parade, l'attaque adverse est cassée.",
-  "an.k.combo": "Coup {n} ({who}) : début de l'attaque finale, {len} menaces d'affilée.",
+
+
+
+
+
   "stats.title": "Mes progrès",
   "stats.puzzles": "problèmes résolus",
   "stats.analyses": "parties analysées",
@@ -4596,19 +4566,17 @@ I18N.add('fr', {
   "pres.dg.15": "Spécialiste du blitz : règle {pct} % de ses parties en {n} coups ou moins.",
   "on.secuTitle": "Sécurité du compte",
   "on.secuSub": "Ton mot de passe et ton code de récupération te permettent de retrouver ton compte sur un autre téléphone.",
-  "an.accuracy": "Précision {n} %",
   "an.cls.brilliant": "Brillant",
   "an.cls.best": "Meilleur coup",
   "an.cls.good": "Bon coup",
   "an.cls.inaccuracy": "Imprécision",
   "an.cls.mistake": "Erreur",
   "an.cls.blunder": "Gaffe",
-  "an.clsd.brilliant": "Coup remarquable : il lance une combinaison gagnante ou c'est le seul coup qui tient.",
-  "an.clsd.best": "Le coup que l'IA aurait joué.",
-  "an.clsd.good": "Coup solide : la partie reste bien en main.",
-  "an.clsd.inaccuracy": "Il y avait mieux : une occasion est passée ou la défense s'est un peu fragilisée.",
-  "an.clsd.mistake": "Ce coup donne un net avantage à l'adversaire.",
-  "an.clsd.blunder": "Coup perdant : il mène tout droit à la défaite.",
+
+
+
+
+
   "an.more2": "Avec le Club du Maître : chaque coup noté (de Brillant à Gaffe), la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'IA aurait jouée.",
   "an.curveTitle": "Chance de gagner, coup par coup",
   "an.curveVal": "Après le coup {n} · Noirs {b} % · Blancs {w} %",
@@ -4629,14 +4597,12 @@ I18N.add('fr', {
   "an.moveHead": "Coup {n} · {who} · {cell}",
   "an.lineInfo": "Si {cell} avait été joué (rond bleu), voici comment la partie aurait continué : coups numérotés dans l'ordre.",
   "an.comboInfo": "La combinaison gagnante, coup par coup (chaque coup menace de faire cinq).",
-  "an.t.myLine": "Victoire forcée ratée : il y avait une combinaison gagnante en {n} coups.",
-  "an.t.oppLine": "Combinaison adverse non arrêtée : l'adversaire gagne de force en {n} coups.",
+
   "an.t.missedThree": "Un trois ouvert adverse est resté sans réponse (cercle jaune en pointillés).",
   "an.bestMove": "Meilleur coup : {cell} (rond bleu).",
   "an.backGame": "Revenir à la partie",
   "an.showLine": "▶ Rejouer avec le meilleur coup",
   "an.showCombo": "▶ Voir la combinaison gagnante",
-  "an.k.cls": "Coup {n} ({who}) — {cls} : {desc}",
   "an.why.best": "Exactement le coup que l'IA aurait joué.",
   "an.why.combo": "Ce coup lance une combinaison gagnante : chaque coup suivant menace de faire cinq.",
   "an.why.unique": "Seul coup qui gardait l'avantage : tous les autres le faisaient perdre.",
@@ -4671,7 +4637,16 @@ I18N.add('fr', {
   "pres.oneWin": "Une première victoire au compteur, et ce n'est qu'un début.",
   "pres.seasoned.1": "{n} victoires au compteur : une vraie expérience du plateau.",
   "pres.seasoned.2": "{n} victoires : un adversaire qui connaît le terrain.",
-  "pres.seasoned.3": "Habitué des grandes batailles : déjà {n} victoires."
+  "pres.seasoned.3": "Habitué des grandes batailles : déjà {n} victoires.",
+  "an.decisiveHead": "Coup {n} ({who}) — {cls}",
+  "an.why.five": "Cinq alignés : victoire.",
+  "an.why.defense": "Bonne parade : la combinaison adverse est cassée.",
+  "an.turn.allowed": "{cls} ({who}) : a laissé une victoire forcée à l'adversaire",
+  "an.turn.missed": "{cls} ({who}) : a laissé passer une victoire",
+  "stats.k.allowedWin": "victoire forcée laissée à l'adversaire",
+  "stats.k.allowedCombo": "combinaison adverse laissée possible",
+  "an.bfx.safe": "Meilleur coup : {cell}, qui ne laissait aucune victoire forcée à l'adversaire.",
+  "an.why.good": "Bon coup : presque aussi fort que le meilleur coup de l'IA (moins de 10 points d'écart)."
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -4688,7 +4663,6 @@ I18N.add('en', {
   'ch.heading': 'The Master\'s Path', 'ch.progress': '{n} / {total} challenges completed. Each one unlocks the next.',
   'ch.allDone': 'All challenges completed. Respect, Master.', 'ch.noUndo': 'no undo',
 'ch.go': 'Start', 'ch.banner': 'Challenge · {name}: {desc}',
-
 
 
   'profile.heading': 'Profile', 'label.name': "Your name", 'label.nextTitle': 'Next title', 'label.titles': 'Titles',
@@ -4732,7 +4706,6 @@ I18N.add('en', {
 
 
 
-
   'title.apprenti': 'Apprentice', 'title.initie': 'Initiate', 'title.tacticien': 'Tactician', 'title.stratege': 'Strategist',
   'title.expert': 'Expert', 'title.maitre': 'Master', 'title.grandmaitre': 'Grandmaster', 'title.legende': 'Legend',
   'ach.premiere.n': 'First blood', 'ach.premiere.d': 'Win a game against the AI.',
@@ -4771,7 +4744,6 @@ I18N.add('en', {
   'ch.c16.n': 'The Grandmaster', 'ch.c16.d': 'Beat the Grandmaster without undoing.',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -5014,7 +4986,6 @@ I18N.add('en', {
 
 
 
-
   "club.name": "Master's Club",
   "club.discover": "Discover the Master's Club",
 
@@ -5022,10 +4993,8 @@ I18N.add('en', {
 
 
 
-
   "club.member": "Club member until {date}",
   "club.memberShort": "Club member · until {date}",
-
 
 
   "club.restore": "Restore my subscription",
@@ -5044,7 +5013,6 @@ I18N.add('en', {
   "club.welcomeText": "Welcome to the Club, until {date}: full analysis of your games, all puzzles, unlimited “Threats” hints, advanced stats, style card and golden name.",
   "club.nothing": "No subscription found on this Google account.",
   "club.restored": "Subscription restored!",
-
 
 
 
@@ -5107,13 +5075,11 @@ I18N.add('en', {
 
 
 
-
   "intro.skip": "Skip",
   "intro.title": "Line up 5 stones. That's it.",
   "intro.sub": "Tap the golden spot to place the 5th stone.",
   "intro.done": "Well done! Five in a row: you win.",
   "intro.go": "Play my first game",
-
 
 
 
@@ -5148,7 +5114,6 @@ I18N.add('en', {
 
 
 
-
   "cs.yearly": "Yearly — {price} / month",
   "cs.yearlySub": "{price} billed yearly",
   "cs.monthly": "Monthly — {price} / month",
@@ -5161,7 +5126,6 @@ I18N.add('en', {
   "nudge.later": "Later",
 
 
-
   "nudge.promo": "{rank}! This rank deserves to shine in gold.",
   "nudge.seeClub": "See the Club",
   "nudge.styleLink": "Show your style too",
@@ -5169,7 +5133,6 @@ I18N.add('en', {
   "trial.text": "Your trial ends in {n} day(s). If you do nothing, the subscription starts: {price} {per}. You can cancel anytime in Google Play; your progress and games stay yours.",
   "trial.manage": "Manage in Google Play",
   "trial.keep": "Continue with the Club",
-
   "on.findOpp": "Find an opponent",
   "on.introSimple": "Play people from all over the world. A username is all you need to start.",
   "on.choosePseudo": "Choose your username",
@@ -5188,9 +5151,7 @@ I18N.add('en', {
 
 
 
-
   "on.colorsFair": "Online, colors are assigned by the server to stay fair: whoever played Black least recently goes first.",
-
 
 
 
@@ -5296,12 +5257,11 @@ I18N.add('en', {
   "an.r.loss": "Loss",
   "an.r.draw": "Draw",
   "an.r.local": "Two-player game",
-  "an.k.missedWin": "Move {n} ({who}): an immediate win was possible.",
-  "an.k.missedBlock": "Move {n} ({who}): the opponent threatened five, it had to be blocked.",
-  "an.k.missedVcf": "Move {n} ({who}): a winning attack (a chain of threats) was possible.",
-  "an.k.ignoredVcf": "Move {n} ({who}): the opponent was setting up an unstoppable attack; the key spot needed defending.",
-  "an.k.goodDefense": "Move {n} ({who}): great defence, the enemy attack is broken.",
-  "an.k.combo": "Move {n} ({who}): start of the final attack, {len} threats in a row.",
+
+
+
+
+
   "stats.title": "My progress",
   "stats.puzzles": "puzzles solved",
   "stats.analyses": "games analysed",
@@ -5423,19 +5383,17 @@ I18N.add('en', {
   "pres.dg.15": "Blitz specialist: settles {pct}% of games in {n} moves or fewer.",
   "on.secuTitle": "Account security",
   "on.secuSub": "Your password and recovery code let you get your account back on another phone.",
-  "an.accuracy": "Accuracy {n}%",
   "an.cls.brilliant": "Brilliant",
   "an.cls.best": "Best move",
   "an.cls.good": "Good move",
   "an.cls.inaccuracy": "Inaccuracy",
   "an.cls.mistake": "Mistake",
   "an.cls.blunder": "Blunder",
-  "an.clsd.brilliant": "Remarkable move: it starts a winning combination or is the only move that holds.",
-  "an.clsd.best": "The move the AI would have played.",
-  "an.clsd.good": "Solid move: the game stays under control.",
-  "an.clsd.inaccuracy": "There was better: a chance slipped by or the defense got a little weaker.",
-  "an.clsd.mistake": "This move gives the opponent a clear advantage.",
-  "an.clsd.blunder": "Losing move: it leads straight to defeat.",
+
+
+
+
+
   "an.more2": "With the Master's Club: every move rated (Brilliant to Blunder), the advantage graph, turning points, missed combinations and the line the AI would have played.",
   "an.curveTitle": "Chance of winning, move by move",
   "an.curveVal": "After move {n} · Black {b}% · White {w}%",
@@ -5456,14 +5414,12 @@ I18N.add('en', {
   "an.moveHead": "Move {n} · {who} · {cell}",
   "an.lineInfo": "If {cell} had been played (blue circle), here is how the game would have continued: moves numbered in order.",
   "an.comboInfo": "The winning combination, move by move (each move threatens five).",
-  "an.t.myLine": "Missed forced win: there was a winning combination in {n} moves.",
-  "an.t.oppLine": "Opponent's combination not stopped: they force a win in {n} moves.",
+
   "an.t.missedThree": "An open three by the opponent was left unanswered (dashed yellow circle).",
   "an.bestMove": "Best move: {cell} (blue circle).",
   "an.backGame": "Back to the game",
   "an.showLine": "▶ Replay with the best move",
   "an.showCombo": "▶ See the winning combination",
-  "an.k.cls": "Move {n} ({who}) — {cls}: {desc}",
   "an.why.best": "Exactly the move the AI would have played.",
   "an.why.combo": "This move starts a winning combination: every following move threatens five.",
   "an.why.unique": "The only move that kept the advantage: every other move gave it away.",
@@ -5498,7 +5454,16 @@ I18N.add('en', {
   "pres.oneWin": "A first win on the board, and this is only the beginning.",
   "pres.seasoned.1": "{n} wins on the record: real experience at the board.",
   "pres.seasoned.2": "{n} wins: an opponent who knows the ground.",
-  "pres.seasoned.3": "Used to big battles: already {n} wins."
+  "pres.seasoned.3": "Used to big battles: already {n} wins.",
+  "an.decisiveHead": "Move {n} ({who}) — {cls}",
+  "an.why.five": "Five in a row: victory.",
+  "an.why.defense": "Good defense: the opponent's combination is broken.",
+  "an.turn.allowed": "{cls} ({who}): left the opponent a forced win",
+  "an.turn.missed": "{cls} ({who}): missed a win",
+  "stats.k.allowedWin": "forced win left to the opponent",
+  "stats.k.allowedCombo": "opponent combination allowed",
+  "an.bfx.safe": "Best move: {cell}, which left the opponent no forced win.",
+  "an.why.good": "Good move: almost as strong as the AI's best move (less than 10 points apart)."
 });
 </script>
 <script id="src-lang-es">
@@ -5513,7 +5478,6 @@ I18N.add('es', {
   'ch.heading': 'El camino del Maestro', 'ch.progress': '{n} / {total} desafíos superados. Cada uno desbloquea el siguiente.',
   'ch.allDone': 'Todos los desafíos superados. Respeto, Maestro.', 'ch.noUndo': 'sin deshacer',
 'ch.go': 'Aceptar', 'ch.banner': 'Desafío · {name}: {desc}',
-
 
 
   'profile.heading': 'Perfil', 'label.name': "Tu nombre", 'label.nextTitle': 'Próximo título', 'label.titles': 'Títulos',
@@ -5557,7 +5521,6 @@ I18N.add('es', {
 
 
 
-
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Táctico', 'title.stratege': 'Estratega',
   'title.expert': 'Experto', 'title.maitre': 'Maestro', 'title.grandmaitre': 'Gran Maestro', 'title.legende': 'Leyenda',
   'ach.premiere.n': 'Primera sangre', 'ach.premiere.d': 'Gana una partida contra la IA.',
@@ -5596,7 +5559,6 @@ I18N.add('es', {
   'ch.c16.n': 'El Gran Maestro', 'ch.c16.d': 'Vence al Gran Maestro sin deshacer.',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -5839,7 +5801,6 @@ I18N.add('es', {
 
 
 
-
   "club.name": "Club del Maestro",
   "club.discover": "Descubre el Club del Maestro",
 
@@ -5847,10 +5808,8 @@ I18N.add('es', {
 
 
 
-
   "club.member": "Miembro del Club hasta el {date}",
   "club.memberShort": "Miembro · hasta el {date}",
-
 
 
   "club.restore": "Restaurar mi suscripción",
@@ -5869,7 +5828,6 @@ I18N.add('es', {
   "club.welcomeText": "Bienvenido al Club, hasta el {date}: análisis completo de tus partidas, todos los problemas, ayudas «Amenazas» ilimitadas, estadísticas avanzadas, ficha de estilo y nombre dorado.",
   "club.nothing": "No se encontró suscripción en esta cuenta de Google.",
   "club.restored": "¡Suscripción restaurada!",
-
 
 
 
@@ -5932,13 +5890,11 @@ I18N.add('es', {
 
 
 
-
   "intro.skip": "Saltar",
   "intro.title": "Alinea 5 piedras. Eso es todo.",
   "intro.sub": "Toca la casilla dorada para poner la 5.ª piedra.",
   "intro.done": "¡Bien! Cinco seguidas: has ganado.",
   "intro.go": "Jugar mi primera partida",
-
 
 
 
@@ -5973,7 +5929,6 @@ I18N.add('es', {
 
 
 
-
   "cs.yearly": "Anual — {price} / mes",
   "cs.yearlySub": "{price} facturados al año",
   "cs.monthly": "Mensual — {price} / mes",
@@ -5986,7 +5941,6 @@ I18N.add('es', {
   "nudge.later": "Más tarde",
 
 
-
   "nudge.promo": "¡{rank}! Este rango merece brillar en oro.",
   "nudge.seeClub": "Ver el Club",
   "nudge.styleLink": "Muestra tu estilo tú también",
@@ -5994,7 +5948,6 @@ I18N.add('es', {
   "trial.text": "Tu prueba termina en {n} día(s). Si no haces nada, empieza la suscripción: {price} {per}. Puedes cancelarla cuando quieras en Google Play; tu progreso y tus partidas siguen siendo tuyos.",
   "trial.manage": "Gestionar en Google Play",
   "trial.keep": "Seguir con el Club",
-
   "on.findOpp": "Buscar rival",
   "on.introSimple": "Juega contra personas de todo el mundo. Solo necesitas un apodo.",
   "on.choosePseudo": "Elige tu apodo",
@@ -6013,9 +5966,7 @@ I18N.add('es', {
 
 
 
-
   "on.colorsFair": "En línea, el servidor asigna los colores para ser justo: empieza quien menos ha jugado con negras.",
-
 
 
 
@@ -6121,12 +6072,11 @@ I18N.add('es', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dos",
-  "an.k.missedWin": "Jugada {n} ({who}): era posible ganar de inmediato.",
-  "an.k.missedBlock": "Jugada {n} ({who}): el rival amenazaba con cinco, había que bloquear.",
-  "an.k.missedVcf": "Jugada {n} ({who}): era posible un ataque ganador (cadena de amenazas).",
-  "an.k.ignoredVcf": "Jugada {n} ({who}): el rival preparaba un ataque imparable; había que defender la casilla clave.",
-  "an.k.goodDefense": "Jugada {n} ({who}): gran defensa, el ataque rival queda roto.",
-  "an.k.combo": "Jugada {n} ({who}): inicio del ataque final, {len} amenazas seguidas.",
+
+
+
+
+
   "stats.title": "Mi progreso",
   "stats.puzzles": "problemas resueltos",
   "stats.analyses": "partidas analizadas",
@@ -6248,19 +6198,17 @@ I18N.add('es', {
   "pres.dg.15": "Especialista del blitz: resuelve el {pct} % de sus partidas en {n} jugadas o menos.",
   "on.secuTitle": "Seguridad de la cuenta",
   "on.secuSub": "Tu contraseña y tu código de recuperación te permiten recuperar tu cuenta en otro teléfono.",
-  "an.accuracy": "Precisión {n} %",
   "an.cls.brilliant": "Brillante",
   "an.cls.best": "Mejor jugada",
   "an.cls.good": "Buena jugada",
   "an.cls.inaccuracy": "Imprecisión",
   "an.cls.mistake": "Error",
   "an.cls.blunder": "Error grave",
-  "an.clsd.brilliant": "Jugada notable: inicia una combinación ganadora o es la única que aguanta.",
-  "an.clsd.best": "La jugada que habría hecho la IA.",
-  "an.clsd.good": "Jugada sólida: la partida sigue bajo control.",
-  "an.clsd.inaccuracy": "Había algo mejor: se escapó una ocasión o la defensa se debilitó un poco.",
-  "an.clsd.mistake": "Esta jugada da una clara ventaja al rival.",
-  "an.clsd.blunder": "Jugada perdedora: lleva directamente a la derrota.",
+
+
+
+
+
   "an.more2": "Con el Club del Maestro: cada jugada evaluada (de Brillante a Error grave), la curva de ventaja, los puntos de inflexión, las combinaciones perdidas y la continuación de la IA.",
   "an.curveTitle": "Probabilidad de ganar, jugada a jugada",
   "an.curveVal": "Tras la jugada {n} · Negras {b} % · Blancas {w} %",
@@ -6281,14 +6229,12 @@ I18N.add('es', {
   "an.moveHead": "Jugada {n} · {who} · {cell}",
   "an.lineInfo": "Si se hubiera jugado {cell} (círculo azul), así habría seguido la partida: jugadas numeradas en orden.",
   "an.comboInfo": "La combinación ganadora, jugada a jugada (cada jugada amenaza con cinco).",
-  "an.t.myLine": "Victoria forzada perdida: había una combinación ganadora en {n} jugadas.",
-  "an.t.oppLine": "Combinación rival sin detener: el rival gana a la fuerza en {n} jugadas.",
+
   "an.t.missedThree": "Un tres abierto del rival quedó sin respuesta (círculo amarillo punteado).",
   "an.bestMove": "Mejor jugada: {cell} (círculo azul).",
   "an.backGame": "Volver a la partida",
   "an.showLine": "▶ Repetir con la mejor jugada",
   "an.showCombo": "▶ Ver la combinación ganadora",
-  "an.k.cls": "Jugada {n} ({who}) — {cls}: {desc}",
   "an.why.best": "Exactamente la jugada que habría hecho la IA.",
   "an.why.combo": "Esta jugada inicia una combinación ganadora: cada jugada siguiente amenaza con cinco.",
   "an.why.unique": "La única jugada que mantenía la ventaja: todas las demás la perdían.",
@@ -6323,7 +6269,16 @@ I18N.add('es', {
   "pres.oneWin": "Una primera victoria en su cuenta, y esto es solo el principio.",
   "pres.seasoned.1": "{n} victorias en su cuenta: verdadera experiencia en el tablero.",
   "pres.seasoned.2": "{n} victorias: un rival que conoce el terreno.",
-  "pres.seasoned.3": "Acostumbrado a las grandes batallas: ya {n} victorias."
+  "pres.seasoned.3": "Acostumbrado a las grandes batallas: ya {n} victorias.",
+  "an.decisiveHead": "Jugada {n} ({who}) — {cls}",
+  "an.why.five": "Cinco en línea: victoria.",
+  "an.why.defense": "Buena defensa: la combinación del rival queda rota.",
+  "an.turn.allowed": "{cls} ({who}): dejó al rival una victoria forzada",
+  "an.turn.missed": "{cls} ({who}): dejó escapar una victoria",
+  "stats.k.allowedWin": "victoria forzada dejada al rival",
+  "stats.k.allowedCombo": "combinación rival permitida",
+  "an.bfx.safe": "Mejor jugada: {cell}, que no dejaba ninguna victoria forzada al rival.",
+  "an.why.good": "Buena jugada: casi tan fuerte como la mejor de la IA (menos de 10 puntos de diferencia)."
 });
 </script>
 <script id="src-lang-pt">
@@ -6338,7 +6293,6 @@ I18N.add('pt', {
   'ch.heading': 'O caminho do Mestre', 'ch.progress': '{n} / {total} desafios concluídos. Cada um desbloqueia o seguinte.',
   'ch.allDone': 'Todos os desafios concluídos. Respeito, Mestre.', 'ch.noUndo': 'sem desfazer',
 'ch.go': 'Aceitar', 'ch.banner': 'Desafio · {name}: {desc}',
-
 
 
   'profile.heading': 'Perfil', 'label.name': "Seu nome", 'label.nextTitle': 'Próximo título', 'label.titles': 'Títulos',
@@ -6382,7 +6336,6 @@ I18N.add('pt', {
 
 
 
-
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Tático', 'title.stratege': 'Estrategista',
   'title.expert': 'Especialista', 'title.maitre': 'Mestre', 'title.grandmaitre': 'Grão-Mestre', 'title.legende': 'Lenda',
   'ach.premiere.n': 'Primeiro sangue', 'ach.premiere.d': 'Vença uma partida contra a IA.',
@@ -6421,7 +6374,6 @@ I18N.add('pt', {
   'ch.c16.n': 'O Grão-Mestre', 'ch.c16.d': 'Vença o Grão-Mestre sem desfazer.',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -6664,7 +6616,6 @@ I18N.add('pt', {
 
 
 
-
   "club.name": "Clube do Mestre",
   "club.discover": "Conheça o Clube do Mestre",
 
@@ -6672,10 +6623,8 @@ I18N.add('pt', {
 
 
 
-
   "club.member": "Membro do Clube até {date}",
   "club.memberShort": "Membro · até {date}",
-
 
 
   "club.restore": "Restaurar minha assinatura",
@@ -6694,7 +6643,6 @@ I18N.add('pt', {
   "club.welcomeText": "Bem-vindo ao Clube, até {date}: análise completa das suas partidas, todos os problemas, ajudas “Ameaças” ilimitadas, estatísticas avançadas, ficha de estilo e nome dourado.",
   "club.nothing": "Nenhuma assinatura encontrada nesta conta Google.",
   "club.restored": "Assinatura restaurada!",
-
 
 
 
@@ -6757,13 +6705,11 @@ I18N.add('pt', {
 
 
 
-
   "intro.skip": "Pular",
   "intro.title": "Alinhe 5 pedras. Só isso.",
   "intro.sub": "Toque o ponto dourado para colocar a 5ª pedra.",
   "intro.done": "Muito bem! Cinco seguidas: você venceu.",
   "intro.go": "Jogar minha primeira partida",
-
 
 
 
@@ -6798,7 +6744,6 @@ I18N.add('pt', {
 
 
 
-
   "cs.yearly": "Anual — {price} / mês",
   "cs.yearlySub": "{price} cobrados por ano",
   "cs.monthly": "Mensal — {price} / mês",
@@ -6811,7 +6756,6 @@ I18N.add('pt', {
   "nudge.later": "Mais tarde",
 
 
-
   "nudge.promo": "{rank}! Este grau merece brilhar em ouro.",
   "nudge.seeClub": "Ver o Clube",
   "nudge.styleLink": "Mostre o seu estilo também",
@@ -6819,7 +6763,6 @@ I18N.add('pt', {
   "trial.text": "Seu teste termina em {n} dia(s). Se não fizer nada, a assinatura começa: {price} {per}. Você pode cancelar quando quiser no Google Play; seu progresso e suas partidas continuam seus.",
   "trial.manage": "Gerenciar no Google Play",
   "trial.keep": "Continuar com o Clube",
-
   "on.findOpp": "Encontrar adversário",
   "on.introSimple": "Jogue contra pessoas do mundo todo. Basta um apelido para começar.",
   "on.choosePseudo": "Escolha seu apelido",
@@ -6838,9 +6781,7 @@ I18N.add('pt', {
 
 
 
-
   "on.colorsFair": "Online, as cores são definidas pelo servidor para ser justo: começa quem jogou menos de pretas recentemente.",
-
 
 
 
@@ -6946,12 +6887,11 @@ I18N.add('pt', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dois",
-  "an.k.missedWin": "Jogada {n} ({who}): uma vitória imediata era possível.",
-  "an.k.missedBlock": "Jogada {n} ({who}): o adversário ameaçava fazer cinco, era preciso bloquear.",
-  "an.k.missedVcf": "Jogada {n} ({who}): um ataque vencedor (sequência de ameaças) era possível.",
-  "an.k.ignoredVcf": "Jogada {n} ({who}): o adversário preparava um ataque imparável; era preciso defender a casa-chave.",
-  "an.k.goodDefense": "Jogada {n} ({who}): bela defesa, o ataque adversário foi quebrado.",
-  "an.k.combo": "Jogada {n} ({who}): início do ataque final, {len} ameaças seguidas.",
+
+
+
+
+
   "stats.title": "Meu progresso",
   "stats.puzzles": "problemas resolvidos",
   "stats.analyses": "partidas analisadas",
@@ -7073,19 +7013,17 @@ I18N.add('pt', {
   "pres.dg.15": "Especialista em blitz: resolve {pct}% das partidas em {n} lances ou menos.",
   "on.secuTitle": "Segurança da conta",
   "on.secuSub": "Sua senha e seu código de recuperação permitem recuperar sua conta em outro celular.",
-  "an.accuracy": "Precisão {n}%",
   "an.cls.brilliant": "Brilhante",
   "an.cls.best": "Melhor lance",
   "an.cls.good": "Bom lance",
   "an.cls.inaccuracy": "Imprecisão",
   "an.cls.mistake": "Erro",
   "an.cls.blunder": "Erro grave",
-  "an.clsd.brilliant": "Lance notável: inicia uma combinação vencedora ou é o único que segura.",
-  "an.clsd.best": "O lance que a IA teria jogado.",
-  "an.clsd.good": "Lance sólido: a partida continua sob controle.",
-  "an.clsd.inaccuracy": "Havia algo melhor: uma chance passou ou a defesa enfraqueceu um pouco.",
-  "an.clsd.mistake": "Este lance dá uma clara vantagem ao adversário.",
-  "an.clsd.blunder": "Lance perdedor: leva direto à derrota.",
+
+
+
+
+
   "an.more2": "Com o Clube do Mestre: cada lance avaliado (de Brilhante a Erro grave), a curva de vantagem, as viradas, as combinações perdidas e a continuação da IA.",
   "an.curveTitle": "Chance de vencer, lance a lance",
   "an.curveVal": "Após o lance {n} · Pretas {b}% · Brancas {w}%",
@@ -7106,14 +7044,12 @@ I18N.add('pt', {
   "an.moveHead": "Lance {n} · {who} · {cell}",
   "an.lineInfo": "Se {cell} tivesse sido jogado (círculo azul), assim a partida teria continuado: lances numerados em ordem.",
   "an.comboInfo": "A combinação vencedora, lance a lance (cada lance ameaça fazer cinco).",
-  "an.t.myLine": "Vitória forçada perdida: havia uma combinação vencedora em {n} lances.",
-  "an.t.oppLine": "Combinação adversária não parada: o adversário vence à força em {n} lances.",
+
   "an.t.missedThree": "Um três aberto do adversário ficou sem resposta (círculo amarelo tracejado).",
   "an.bestMove": "Melhor lance: {cell} (círculo azul).",
   "an.backGame": "Voltar à partida",
   "an.showLine": "▶ Rever com o melhor lance",
   "an.showCombo": "▶ Ver a combinação vencedora",
-  "an.k.cls": "Lance {n} ({who}) — {cls}: {desc}",
   "an.why.best": "Exatamente o lance que a IA teria jogado.",
   "an.why.combo": "Este lance inicia uma combinação vencedora: cada lance seguinte ameaça fazer cinco.",
   "an.why.unique": "O único lance que mantinha a vantagem: todos os outros a perdiam.",
@@ -7148,7 +7084,16 @@ I18N.add('pt', {
   "pres.oneWin": "Uma primeira vitória na conta, e é só o começo.",
   "pres.seasoned.1": "{n} vitórias na conta: verdadeira experiência no tabuleiro.",
   "pres.seasoned.2": "{n} vitórias: um adversário que conhece o terreno.",
-  "pres.seasoned.3": "Acostumado às grandes batalhas: já {n} vitórias."
+  "pres.seasoned.3": "Acostumado às grandes batalhas: já {n} vitórias.",
+  "an.decisiveHead": "Lance {n} ({who}) — {cls}",
+  "an.why.five": "Cinco em linha: vitória.",
+  "an.why.defense": "Boa defesa: a combinação adversária foi quebrada.",
+  "an.turn.allowed": "{cls} ({who}): deixou ao adversário uma vitória forçada",
+  "an.turn.missed": "{cls} ({who}): deixou escapar uma vitória",
+  "stats.k.allowedWin": "vitória forçada deixada ao adversário",
+  "stats.k.allowedCombo": "combinação adversária permitida",
+  "an.bfx.safe": "Melhor lance: {cell}, que não deixava nenhuma vitória forçada ao adversário.",
+  "an.why.good": "Bom lance: quase tão forte quanto o melhor da IA (menos de 10 pontos de diferença)."
 });
 </script>
 <script id="src-lang-de">
@@ -7163,7 +7108,6 @@ I18N.add('de', {
   'ch.heading': 'Der Weg des Meisters', 'ch.progress': '{n} / {total} Herausforderungen geschafft. Jede schaltet die nächste frei.',
   'ch.allDone': 'Alle Herausforderungen geschafft. Respekt, Meister.', 'ch.noUndo': 'ohne Rücknahme',
 'ch.go': 'Annehmen', 'ch.banner': 'Herausforderung · {name}: {desc}',
-
 
 
   'profile.heading': 'Profil', 'label.name': "Dein Name", 'label.nextTitle': 'Nächster Titel', 'label.titles': 'Titel',
@@ -7207,7 +7151,6 @@ I18N.add('de', {
 
 
 
-
   'title.apprenti': 'Lehrling', 'title.initie': 'Eingeweihter', 'title.tacticien': 'Taktiker', 'title.stratege': 'Stratege',
   'title.expert': 'Experte', 'title.maitre': 'Meister', 'title.grandmaitre': 'Großmeister', 'title.legende': 'Legende',
   'ach.premiere.n': 'Erster Sieg', 'ach.premiere.d': 'Gewinne eine Partie gegen die KI.',
@@ -7246,7 +7189,6 @@ I18N.add('de', {
   'ch.c16.n': 'Der Großmeister', 'ch.c16.d': 'Besiege den Großmeister ohne Rücknahme.',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -7489,7 +7431,6 @@ I18N.add('de', {
 
 
 
-
   "club.name": "Meisterclub",
   "club.discover": "Den Meisterclub entdecken",
 
@@ -7497,10 +7438,8 @@ I18N.add('de', {
 
 
 
-
   "club.member": "Clubmitglied bis {date}",
   "club.memberShort": "Mitglied · bis {date}",
-
 
 
   "club.restore": "Abo wiederherstellen",
@@ -7519,7 +7458,6 @@ I18N.add('de', {
   "club.welcomeText": "Willkommen im Club, bis {date}: vollständige Analyse deiner Partien, alle Aufgaben, unbegrenzte „Gefahren“-Hilfen, erweiterte Statistiken, Stilkarte und goldener Name.",
   "club.nothing": "Kein Abo in diesem Google-Konto gefunden.",
   "club.restored": "Abo wiederhergestellt!",
-
 
 
 
@@ -7582,13 +7520,11 @@ I18N.add('de', {
 
 
 
-
   "intro.skip": "Überspringen",
   "intro.title": "Bilde eine Reihe aus 5 Steinen. Das ist alles.",
   "intro.sub": "Tippe auf das goldene Feld, um den 5. Stein zu setzen.",
   "intro.done": "Super! Fünf in einer Reihe: gewonnen.",
   "intro.go": "Mein erstes Spiel",
-
 
 
 
@@ -7623,7 +7559,6 @@ I18N.add('de', {
 
 
 
-
   "cs.yearly": "Jährlich — {price} / Monat",
   "cs.yearlySub": "{price} jährlich abgerechnet",
   "cs.monthly": "Monatlich — {price} / Monat",
@@ -7636,7 +7571,6 @@ I18N.add('de', {
   "nudge.later": "Später",
 
 
-
   "nudge.promo": "{rank}! Dieser Rang verdient goldenen Glanz.",
   "nudge.seeClub": "Club ansehen",
   "nudge.styleLink": "Zeig auch du deinen Stil",
@@ -7644,7 +7578,6 @@ I18N.add('de', {
   "trial.text": "Dein Test endet in {n} Tag(en). Wenn du nichts tust, beginnt das Abo: {price} {per}. Du kannst jederzeit in Google Play kündigen; dein Fortschritt und deine Partien bleiben dir.",
   "trial.manage": "In Google Play verwalten",
   "trial.keep": "Mit dem Club weitermachen",
-
   "on.findOpp": "Gegner finden",
   "on.introSimple": "Spiele gegen Menschen aus aller Welt. Ein Nutzername genügt.",
   "on.choosePseudo": "Wähle deinen Namen",
@@ -7663,9 +7596,7 @@ I18N.add('de', {
 
 
 
-
   "on.colorsFair": "Online vergibt der Server die Farben fair: Wer zuletzt seltener Schwarz hatte, beginnt.",
-
 
 
 
@@ -7771,12 +7702,11 @@ I18N.add('de', {
   "an.r.loss": "Niederlage",
   "an.r.draw": "Remis",
   "an.r.local": "Partie zu zweit",
-  "an.k.missedWin": "Zug {n} ({who}): Ein sofortiger Sieg war möglich.",
-  "an.k.missedBlock": "Zug {n} ({who}): Der Gegner drohte eine Fünf, es musste geblockt werden.",
-  "an.k.missedVcf": "Zug {n} ({who}): Ein Gewinnangriff (Drohungskette) war möglich.",
-  "an.k.ignoredVcf": "Zug {n} ({who}): Der Gegner bereitete einen unaufhaltsamen Angriff vor; der Schlüsselpunkt musste verteidigt werden.",
-  "an.k.goodDefense": "Zug {n} ({who}): starke Abwehr, der gegnerische Angriff ist gebrochen.",
-  "an.k.combo": "Zug {n} ({who}): Beginn des Schlussangriffs, {len} Drohungen in Folge.",
+
+
+
+
+
   "stats.title": "Mein Fortschritt",
   "stats.puzzles": "gelöste Aufgaben",
   "stats.analyses": "analysierte Partien",
@@ -7898,19 +7828,17 @@ I18N.add('de', {
   "pres.dg.15": "Blitz als Spezialität: entscheidet {pct} % der Partien in {n} Zügen oder weniger.",
   "on.secuTitle": "Kontosicherheit",
   "on.secuSub": "Mit Passwort und Wiederherstellungscode findest du dein Konto auf einem anderen Handy wieder.",
-  "an.accuracy": "Genauigkeit {n} %",
   "an.cls.brilliant": "Brillant",
   "an.cls.best": "Bester Zug",
   "an.cls.good": "Guter Zug",
   "an.cls.inaccuracy": "Ungenauigkeit",
   "an.cls.mistake": "Fehler",
   "an.cls.blunder": "Patzer",
-  "an.clsd.brilliant": "Bemerkenswerter Zug: Er startet eine Gewinnkombination oder ist der einzige haltbare Zug.",
-  "an.clsd.best": "Der Zug, den die KI gespielt hätte.",
-  "an.clsd.good": "Solider Zug: Die Partie bleibt im Griff.",
-  "an.clsd.inaccuracy": "Es gab Besseres: Eine Chance wurde verpasst oder die Verteidigung etwas geschwächt.",
-  "an.clsd.mistake": "Dieser Zug verschafft dem Gegner einen klaren Vorteil.",
-  "an.clsd.blunder": "Verlustzug: Er führt direkt zur Niederlage.",
+
+
+
+
+
   "an.more2": "Mit dem Meisterclub: jeder Zug bewertet (von Brillant bis Patzer), die Vorteilskurve, Wendepunkte, verpasste Kombinationen und die Fortsetzung der KI.",
   "an.curveTitle": "Gewinnchance, Zug für Zug",
   "an.curveVal": "Nach Zug {n} · Schwarz {b} % · Weiß {w} %",
@@ -7931,14 +7859,12 @@ I18N.add('de', {
   "an.moveHead": "Zug {n} · {who} · {cell}",
   "an.lineInfo": "Wäre {cell} gespielt worden (blauer Kreis), wäre die Partie so weitergegangen: Züge der Reihe nach nummeriert.",
   "an.comboInfo": "Die Gewinnkombination, Zug für Zug (jeder Zug droht eine Fünf).",
-  "an.t.myLine": "Verpasster Zwangsgewinn: Es gab eine Gewinnkombination in {n} Zügen.",
-  "an.t.oppLine": "Gegnerische Kombination nicht gestoppt: Der Gegner gewinnt erzwungen in {n} Zügen.",
+
   "an.t.missedThree": "Eine offene Drei des Gegners blieb unbeantwortet (gelber gestrichelter Kreis).",
   "an.bestMove": "Bester Zug: {cell} (blauer Kreis).",
   "an.backGame": "Zurück zur Partie",
   "an.showLine": "▶ Mit dem besten Zug nachspielen",
   "an.showCombo": "▶ Gewinnkombination ansehen",
-  "an.k.cls": "Zug {n} ({who}) — {cls}: {desc}",
   "an.why.best": "Genau der Zug, den die KI gespielt hätte.",
   "an.why.combo": "Dieser Zug startet eine Gewinnkombination: Jeder folgende Zug droht eine Fünf.",
   "an.why.unique": "Der einzige Zug, der den Vorteil hielt: Alle anderen gaben ihn ab.",
@@ -7973,7 +7899,16 @@ I18N.add('de', {
   "pres.oneWin": "Ein erster Sieg – und das ist erst der Anfang.",
   "pres.seasoned.1": "{n} Siege auf dem Konto: echte Erfahrung am Brett.",
   "pres.seasoned.2": "{n} Siege: ein Gegner, der das Terrain kennt.",
-  "pres.seasoned.3": "Große Schlachten gewohnt: schon {n} Siege."
+  "pres.seasoned.3": "Große Schlachten gewohnt: schon {n} Siege.",
+  "an.decisiveHead": "Zug {n} ({who}) — {cls}",
+  "an.why.five": "Fünf in einer Reihe: Sieg.",
+  "an.why.defense": "Gute Abwehr: Die gegnerische Kombination ist gebrochen.",
+  "an.turn.allowed": "{cls} ({who}): ließ dem Gegner einen Zwangsgewinn",
+  "an.turn.missed": "{cls} ({who}): einen Sieg verpasst",
+  "stats.k.allowedWin": "dem Gegner überlassener Zwangsgewinn",
+  "stats.k.allowedCombo": "gegnerische Kombination zugelassen",
+  "an.bfx.safe": "Bester Zug: {cell}, der dem Gegner keinen Zwangsgewinn ließ.",
+  "an.why.good": "Guter Zug: fast so stark wie der beste Zug der KI (weniger als 10 Punkte Unterschied)."
 });
 </script>
 <script id="src-lang-ja">
@@ -7988,7 +7923,6 @@ I18N.add('ja', {
   'ch.heading': '名人への道', 'ch.progress': '{n} / {total} 達成。クリアすると次のチャレンジが解放されます。',
   'ch.allDone': 'すべてのチャレンジを達成しました。お見事、名人。', 'ch.noUndo': '待ったなし',
 'ch.go': '挑戦', 'ch.banner': 'チャレンジ・{name}：{desc}',
-
 
 
   'profile.heading': 'プロフィール', 'label.name': "名前", 'label.nextTitle': '次の称号', 'label.titles': '称号',
@@ -8032,7 +7966,6 @@ I18N.add('ja', {
 
 
 
-
   'title.apprenti': '見習い', 'title.initie': '門下生', 'title.tacticien': '戦術家', 'title.stratege': '戦略家',
   'title.expert': '達人', 'title.maitre': '名人', 'title.grandmaitre': '大名人', 'title.legende': '伝説',
   'ach.premiere.n': '初勝利', 'ach.premiere.d': 'AI に 1 勝する。',
@@ -8071,7 +8004,6 @@ I18N.add('ja', {
   'ch.c16.n': '大名人', 'ch.c16.d': '待ったせずに大名人に勝つ。',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -8314,7 +8246,6 @@ I18N.add('ja', {
 
 
 
-
   "club.name": "マスタークラブ",
   "club.discover": "マスタークラブを見る",
 
@@ -8322,10 +8253,8 @@ I18N.add('ja', {
 
 
 
-
   "club.member": "{date}まで会員",
   "club.memberShort": "会員・{date}まで",
-
 
 
   "club.restore": "購読を復元",
@@ -8344,7 +8273,6 @@ I18N.add('ja', {
   "club.welcomeText": "クラブへようこそ（{date}まで）：対局の完全分析、全問題、「脅威」ヒント無制限、詳細統計、スタイルカード、金色の名前。",
   "club.nothing": "このGoogleアカウントに購読はありません。",
   "club.restored": "購読を復元しました！",
-
 
 
 
@@ -8407,13 +8335,11 @@ I18N.add('ja', {
 
 
 
-
   "intro.skip": "スキップ",
   "intro.title": "石を5つ並べる。それだけ。",
   "intro.sub": "金色の点をタップして5つ目の石を置こう。",
   "intro.done": "お見事！5つ並んで勝ちです。",
   "intro.go": "最初の対局を始める",
-
 
 
 
@@ -8448,7 +8374,6 @@ I18N.add('ja', {
 
 
 
-
   "cs.yearly": "年間 — 月あたり{price}",
   "cs.yearlySub": "年1回{price}のお支払い",
   "cs.monthly": "月額 — {price}",
@@ -8461,7 +8386,6 @@ I18N.add('ja', {
   "nudge.later": "あとで",
 
 
-
   "nudge.promo": "{rank}！この段級位は金色で輝かせる価値あり。",
   "nudge.seeClub": "クラブを見る",
   "nudge.styleLink": "あなたもスタイルを見せよう",
@@ -8469,7 +8393,6 @@ I18N.add('ja', {
   "trial.text": "無料期間はあと{n}日で終了します。何もしなければ定期購入が始まります：{price}{per}。Google Playでいつでも解約でき、進行状況と対局はそのまま残ります。",
   "trial.manage": "Google Playで管理",
   "trial.keep": "クラブを続ける",
-
   "on.findOpp": "対戦相手を探す",
   "on.introSimple": "世界中のプレイヤーと対戦。始めるにはニックネームだけでOK。",
   "on.choosePseudo": "ニックネームを決めよう",
@@ -8488,9 +8411,7 @@ I18N.add('ja', {
 
 
 
-
   "on.colorsFair": "オンラインでは公平のため色はサーバーが決めます。最近黒が少ない方が先手です。",
-
 
 
 
@@ -8596,12 +8517,11 @@ I18N.add('ja', {
   "an.r.loss": "負け",
   "an.r.draw": "引き分け",
   "an.r.local": "二人対局",
-  "an.k.missedWin": "{n}手目（{who}）：すぐに勝てる手がありました。",
-  "an.k.missedBlock": "{n}手目（{who}）：相手の五連の脅威を止める必要がありました。",
-  "an.k.missedVcf": "{n}手目（{who}）：連続の脅威で勝ちきる攻めがありました。",
-  "an.k.ignoredVcf": "{n}手目（{who}）：相手が必勝の攻めを準備中で、要所を守る必要がありました。",
-  "an.k.goodDefense": "{n}手目（{who}）：見事な受け、相手の攻めを崩しました。",
-  "an.k.combo": "{n}手目（{who}）：決めの攻め開始、{len}連続の脅威。",
+
+
+
+
+
   "stats.title": "上達の記録",
   "stats.puzzles": "解いた問題",
   "stats.analyses": "分析した対局",
@@ -8723,19 +8643,17 @@ I18N.add('ja', {
   "pres.dg.15": "電撃戦の専門家：{pct}%の対局を{n}手以内で決める。",
   "on.secuTitle": "アカウントの安全",
   "on.secuSub": "パスワードと復旧コードがあれば、別のスマホでもアカウントを取り戻せます。",
-  "an.accuracy": "精度 {n}%",
   "an.cls.brilliant": "妙手",
   "an.cls.best": "最善手",
   "an.cls.good": "好手",
   "an.cls.inaccuracy": "緩手",
   "an.cls.mistake": "悪手",
   "an.cls.blunder": "大悪手",
-  "an.clsd.brilliant": "見事な一手：必勝の連続攻撃を始めるか、唯一持ちこたえる手。",
-  "an.clsd.best": "AIが選ぶ手。",
-  "an.clsd.good": "堅実な手。形勢を保っている。",
-  "an.clsd.inaccuracy": "もっと良い手があった。好機を逃したか、守りが少し弱まった。",
-  "an.clsd.mistake": "この手で相手がはっきり優勢になった。",
-  "an.clsd.blunder": "敗着：そのまま負けにつながる。",
+
+
+
+
+
   "an.more2": "マスタークラブなら：全ての手を評価（妙手〜大悪手）、形勢グラフ、勝負の分かれ目、見逃した連続攻撃、AIの続きの手。",
   "an.curveTitle": "勝率の推移",
   "an.curveVal": "{n}手目の後 · 黒 {b}% · 白 {w}%",
@@ -8756,14 +8674,12 @@ I18N.add('ja', {
   "an.moveHead": "{n}手目 · {who} · {cell}",
   "an.lineInfo": "{cell}（青い丸）に打っていたら、対局はこう続いた：番号順の手。",
   "an.comboInfo": "必勝の連続攻撃（毎手、五連を狙う）。",
-  "an.t.myLine": "必勝を逃した：{n}手で勝てる連続攻撃があった。",
-  "an.t.oppLine": "相手の連続攻撃を止められず：{n}手で必勝。",
+
   "an.t.missedThree": "相手の活三に対応しなかった（黄色の点線の円）。",
   "an.bestMove": "最善手：{cell}（青い丸）。",
   "an.backGame": "対局に戻る",
   "an.showLine": "▶ 最善手で再生",
   "an.showCombo": "▶ 必勝の連続攻撃を見る",
-  "an.k.cls": "{n}手目（{who}）— {cls}：{desc}",
   "an.why.best": "AIが選ぶ手と完全に同じ。",
   "an.why.combo": "この手から必勝の連続攻撃が始まる。以降の毎手が五連の脅威。",
   "an.why.unique": "優勢を保つ唯一の手。他の手はすべて優勢を失う。",
@@ -8798,7 +8714,16 @@ I18N.add('ja', {
   "pres.oneWin": "初勝利を挙げた。まだ始まったばかり。",
   "pres.seasoned.1": "通算{n}勝：盤上の経験は本物。",
   "pres.seasoned.2": "{n}勝：勝手を知る相手。",
-  "pres.seasoned.3": "大勝負に慣れた打ち手：すでに{n}勝。"
+  "pres.seasoned.3": "大勝負に慣れた打ち手：すでに{n}勝。",
+  "an.decisiveHead": "{n}手目（{who}）— {cls}",
+  "an.why.five": "五連完成：勝利。",
+  "an.why.defense": "好受け：相手の連続攻撃を断ち切った。",
+  "an.turn.allowed": "{cls}（{who}）：相手に必勝手順を与えた",
+  "an.turn.missed": "{cls}（{who}）：勝ちを逃した",
+  "stats.k.allowedWin": "相手に必勝手順を与える",
+  "stats.k.allowedCombo": "相手の連続攻撃を許す",
+  "an.bfx.safe": "最善手：{cell}。相手に必勝手順を与えない手。",
+  "an.why.good": "好手：AIの最善手とほぼ同じ強さ（差は10ポイント未満）。"
 });
 </script>
 <script id="src-lang-zh">
@@ -8813,7 +8738,6 @@ I18N.add('zh', {
   'ch.heading': '大师之路', 'ch.progress': '已完成 {n} / {total} 个挑战。每完成一个即可解锁下一个。',
   'ch.allDone': '所有挑战均已完成。佩服，大师。', 'ch.noUndo': '不可悔棋',
 'ch.go': '挑战', 'ch.banner': '挑战 · {name}：{desc}',
-
 
 
   'profile.heading': '个人', 'label.name': "你的名字", 'label.nextTitle': '下一个称号', 'label.titles': '称号',
@@ -8857,7 +8781,6 @@ I18N.add('zh', {
 
 
 
-
   'title.apprenti': '学徒', 'title.initie': '入门', 'title.tacticien': '战术家', 'title.stratege': '战略家',
   'title.expert': '高手', 'title.maitre': '大师', 'title.grandmaitre': '宗师', 'title.legende': '传奇',
   'ach.premiere.n': '首胜', 'ach.premiere.d': '战胜 AI 一局。',
@@ -8896,7 +8819,6 @@ I18N.add('zh', {
   'ch.c16.n': '宗师', 'ch.c16.d': '不悔棋战胜宗师。',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -9139,7 +9061,6 @@ I18N.add('zh', {
 
 
 
-
   "club.name": "大师俱乐部",
   "club.discover": "了解大师俱乐部",
 
@@ -9147,10 +9068,8 @@ I18N.add('zh', {
 
 
 
-
   "club.member": "会员有效期至{date}",
   "club.memberShort": "会员 · 至{date}",
-
 
 
   "club.restore": "恢复订阅",
@@ -9169,7 +9088,6 @@ I18N.add('zh', {
   "club.welcomeText": "欢迎加入俱乐部（至{date}）：完整对局分析、全部题目、无限“威胁”提示、高级统计、风格卡和金色昵称。",
   "club.nothing": "此Google账号下没有订阅。",
   "club.restored": "订阅已恢复！",
-
 
 
 
@@ -9232,13 +9150,11 @@ I18N.add('zh', {
 
 
 
-
   "intro.skip": "跳过",
   "intro.title": "连成5子，就这么简单。",
   "intro.sub": "点击金色位置，放下第5颗棋子。",
   "intro.done": "太棒了！五子连珠，你赢了。",
   "intro.go": "开始第一局",
-
 
 
 
@@ -9273,7 +9189,6 @@ I18N.add('zh', {
 
 
 
-
   "cs.yearly": "年度 — 每月{price}",
   "cs.yearlySub": "每年收费{price}",
   "cs.monthly": "月度 — 每月{price}",
@@ -9286,7 +9201,6 @@ I18N.add('zh', {
   "nudge.later": "以后再说",
 
 
-
   "nudge.promo": "{rank}！这个段位值得用金色展示。",
   "nudge.seeClub": "了解俱乐部",
   "nudge.styleLink": "你也来展示风格吧",
@@ -9294,7 +9208,6 @@ I18N.add('zh', {
   "trial.text": "你的试用将在{n}天后结束。若不操作，订阅将开始：{per}{price}。可随时在 Google Play 取消，你的进度和对局都会保留。",
   "trial.manage": "在 Google Play 中管理",
   "trial.keep": "继续使用俱乐部",
-
   "on.findOpp": "寻找对手",
   "on.introSimple": "与全球玩家对战。只需一个昵称即可开始。",
   "on.choosePseudo": "选择你的昵称",
@@ -9313,9 +9226,7 @@ I18N.add('zh', {
 
 
 
-
   "on.colorsFair": "在线对局为保证公平由服务器分配颜色：最近执黑较少的一方先下。",
-
 
 
 
@@ -9421,12 +9332,11 @@ I18N.add('zh', {
   "an.r.loss": "负",
   "an.r.draw": "平",
   "an.r.local": "双人对局",
-  "an.k.missedWin": "第{n}手（{who}）：本可以立即获胜。",
-  "an.k.missedBlock": "第{n}手（{who}）：对手威胁连五，必须防守。",
-  "an.k.missedVcf": "第{n}手（{who}）：本可以连续威胁一举获胜。",
-  "an.k.ignoredVcf": "第{n}手（{who}）：对手在布置必胜攻势，应守住关键点。",
-  "an.k.goodDefense": "第{n}手（{who}）：漂亮的防守，化解了对手攻势。",
-  "an.k.combo": "第{n}手（{who}）：最后攻势开始，连续{len}次威胁。",
+
+
+
+
+
   "stats.title": "我的进步",
   "stats.puzzles": "已解题目",
   "stats.analyses": "已分析对局",
@@ -9548,19 +9458,17 @@ I18N.add('zh', {
   "pres.dg.15": "闪电战专家：{pct}%的对局在{n}手内解决。",
   "on.secuTitle": "账号安全",
   "on.secuSub": "凭密码和恢复码，你可以在其他手机上找回账号。",
-  "an.accuracy": "准确率 {n}%",
   "an.cls.brilliant": "妙手",
   "an.cls.best": "最佳着",
   "an.cls.good": "好棋",
   "an.cls.inaccuracy": "欠佳",
   "an.cls.mistake": "失误",
   "an.cls.blunder": "败着",
-  "an.clsd.brilliant": "精彩一手：发动必胜组合，或是唯一能守住的棋。",
-  "an.clsd.best": "AI会下的那一步。",
-  "an.clsd.good": "稳健的一步，局面依然可控。",
-  "an.clsd.inaccuracy": "有更好的选择：错过了机会，或防守略有松动。",
-  "an.clsd.mistake": "这一步让对手明显占优。",
-  "an.clsd.blunder": "败着：直接导致失败。",
+
+
+
+
+
   "an.more2": "大师俱乐部：每一步评分（妙手到败着）、优势曲线、转折点、错过的组合以及AI的后续走法。",
   "an.curveTitle": "每一步的胜率",
   "an.curveVal": "第{n}手后 · 黑 {b}% · 白 {w}%",
@@ -9581,14 +9489,12 @@ I18N.add('zh', {
   "an.moveHead": "第{n}手 · {who} · {cell}",
   "an.lineInfo": "如果下在{cell}（蓝色圆），棋局会这样继续：按数字顺序。",
   "an.comboInfo": "必胜组合，一步一步（每步都威胁连五）。",
-  "an.t.myLine": "错过必胜：本有{n}步的必胜组合。",
-  "an.t.oppLine": "未阻止对手的组合：对手{n}步必胜。",
+
   "an.t.missedThree": "对手的活三未被应对（黄色虚线圆）。",
   "an.bestMove": "最佳着：{cell}（蓝色圆）。",
   "an.backGame": "返回对局",
   "an.showLine": "▶ 用最佳着重演",
   "an.showCombo": "▶ 查看必胜组合",
-  "an.k.cls": "第{n}手（{who}）— {cls}：{desc}",
   "an.why.best": "与AI的选择完全一致。",
   "an.why.combo": "这一步发动必胜组合：之后每一步都威胁连五。",
   "an.why.unique": "唯一保持优势的一步：其他走法都会失去优势。",
@@ -9623,7 +9529,16 @@ I18N.add('zh', {
   "pres.oneWin": "已拿下首胜，这只是开始。",
   "pres.seasoned.1": "累计{n}胜：真正的棋盘经验。",
   "pres.seasoned.2": "{n}胜：一位熟悉战场的对手。",
-  "pres.seasoned.3": "身经百战：已有{n}场胜利。"
+  "pres.seasoned.3": "身经百战：已有{n}场胜利。",
+  "an.decisiveHead": "第{n}手（{who}）— {cls}",
+  "an.why.five": "连成五子：胜利。",
+  "an.why.defense": "好防守：对手的组合被破解了。",
+  "an.turn.allowed": "{cls}（{who}）：让对手获得必胜",
+  "an.turn.missed": "{cls}（{who}）：错失胜利",
+  "stats.k.allowedWin": "让对手获得必胜",
+  "stats.k.allowedCombo": "放任对手组合",
+  "an.bfx.safe": "最佳着：{cell}，不给对手任何必胜机会。",
+  "an.why.good": "好棋：几乎与AI最佳着一样强（差距不到10分）。"
 });
 </script>
 <script id="src-lang-ko">
@@ -9638,7 +9553,6 @@ I18N.add('ko', {
   'ch.heading': '명인의 길', 'ch.progress': '{n} / {total} 도전 완료. 하나를 깨면 다음 도전이 열립니다.',
   'ch.allDone': '모든 도전을 완료했습니다. 존경합니다, 명인.', 'ch.noUndo': '무르기 없음',
 'ch.go': '도전', 'ch.banner': '도전 · {name}: {desc}',
-
 
 
   'profile.heading': '프로필', 'label.name': "이름", 'label.nextTitle': '다음 칭호', 'label.titles': '칭호',
@@ -9682,7 +9596,6 @@ I18N.add('ko', {
 
 
 
-
   'title.apprenti': '수련생', 'title.initie': '입문자', 'title.tacticien': '전술가', 'title.stratege': '전략가',
   'title.expert': '고수', 'title.maitre': '명인', 'title.grandmaitre': '대명인', 'title.legende': '전설',
   'ach.premiere.n': '첫 승리', 'ach.premiere.d': 'AI를 상대로 한 판 이기기.',
@@ -9721,7 +9634,6 @@ I18N.add('ko', {
   'ch.c16.n': '대명인', 'ch.c16.d': '무르기 없이 대명인을 이기세요.',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -9964,7 +9876,6 @@ I18N.add('ko', {
 
 
 
-
   "club.name": "마스터 클럽",
   "club.discover": "마스터 클럽 알아보기",
 
@@ -9972,10 +9883,8 @@ I18N.add('ko', {
 
 
 
-
   "club.member": "{date}까지 회원",
   "club.memberShort": "회원 · {date}까지",
-
 
 
   "club.restore": "구독 복원",
@@ -9994,7 +9903,6 @@ I18N.add('ko', {
   "club.welcomeText": "클럽에 오신 걸 환영해요 ({date}까지): 대국 전체 분석, 모든 문제, 무제한 ‘위협’ 도움, 고급 통계, 스타일 카드, 황금 이름.",
   "club.nothing": "이 Google 계정에서 구독을 찾을 수 없습니다.",
   "club.restored": "구독이 복원되었습니다!",
-
 
 
 
@@ -10057,13 +9965,11 @@ I18N.add('ko', {
 
 
 
-
   "intro.skip": "건너뛰기",
   "intro.title": "돌 5개를 한 줄로. 그게 전부예요.",
   "intro.sub": "금색 칸을 눌러 5번째 돌을 놓으세요.",
   "intro.done": "잘했어요! 다섯 개가 이어져서 승리!",
   "intro.go": "첫 게임 시작",
-
 
 
 
@@ -10098,7 +10004,6 @@ I18N.add('ko', {
 
 
 
-
   "cs.yearly": "연간 — 월 {price}",
   "cs.yearlySub": "연 {price} 결제",
   "cs.monthly": "월간 — 월 {price}",
@@ -10111,7 +10016,6 @@ I18N.add('ko', {
   "nudge.later": "나중에",
 
 
-
   "nudge.promo": "{rank}! 이 등급은 황금빛으로 빛날 만해요.",
   "nudge.seeClub": "클럽 보기",
   "nudge.styleLink": "나도 스타일 보여 주기",
@@ -10119,7 +10023,6 @@ I18N.add('ko', {
   "trial.text": "체험이 {n}일 후 끝나요. 아무것도 하지 않으면 구독이 시작돼요: {price}{per}. Google Play에서 언제든 해지할 수 있고, 진행 상황과 대국 기록은 그대로 남아요.",
   "trial.manage": "Google Play에서 관리",
   "trial.keep": "클럽 계속하기",
-
   "on.findOpp": "상대 찾기",
   "on.introSimple": "전 세계 플레이어와 대결하세요. 닉네임만 있으면 시작할 수 있어요.",
   "on.choosePseudo": "닉네임을 정하세요",
@@ -10138,9 +10041,7 @@ I18N.add('ko', {
 
 
 
-
   "on.colorsFair": "온라인에서는 공정하게 서버가 색을 정해요. 최근 흑을 덜 잡은 사람이 먼저 둡니다.",
-
 
 
 
@@ -10246,12 +10147,11 @@ I18N.add('ko', {
   "an.r.loss": "패배",
   "an.r.draw": "무승부",
   "an.r.local": "2인 대국",
-  "an.k.missedWin": "{n}수 ({who}): 바로 이길 수 있었어요.",
-  "an.k.missedBlock": "{n}수 ({who}): 상대가 5목을 위협해서 막아야 했어요.",
-  "an.k.missedVcf": "{n}수 ({who}): 연속 위협으로 이기는 공격이 가능했어요.",
-  "an.k.ignoredVcf": "{n}수 ({who}): 상대가 막을 수 없는 공격을 준비해서 핵심 자리를 지켜야 했어요.",
-  "an.k.goodDefense": "{n}수 ({who}): 멋진 방어, 상대 공격을 끊었어요.",
-  "an.k.combo": "{n}수 ({who}): 마지막 공격 시작, {len}연속 위협.",
+
+
+
+
+
   "stats.title": "나의 성장",
   "stats.puzzles": "푼 문제",
   "stats.analyses": "분석한 대국",
@@ -10373,19 +10273,17 @@ I18N.add('ko', {
   "pres.dg.15": "블리츠 전문가: {pct}%의 판을 {n}수 이내에 끝내요.",
   "on.secuTitle": "계정 보안",
   "on.secuSub": "비밀번호와 복구 코드가 있으면 다른 휴대폰에서도 계정을 되찾을 수 있어요.",
-  "an.accuracy": "정확도 {n}%",
   "an.cls.brilliant": "묘수",
   "an.cls.best": "최선수",
   "an.cls.good": "좋은 수",
   "an.cls.inaccuracy": "부정확",
   "an.cls.mistake": "실수",
   "an.cls.blunder": "대실수",
-  "an.clsd.brilliant": "놀라운 수: 필승 연계를 시작하거나 유일하게 버티는 수예요.",
-  "an.clsd.best": "AI가 두었을 수예요.",
-  "an.clsd.good": "탄탄한 수: 흐름을 잘 지키고 있어요.",
-  "an.clsd.inaccuracy": "더 좋은 수가 있었어요: 기회를 놓쳤거나 수비가 조금 약해졌어요.",
-  "an.clsd.mistake": "이 수로 상대가 확실히 유리해졌어요.",
-  "an.clsd.blunder": "패배로 직결되는 수예요.",
+
+
+
+
+
   "an.more2": "마스터 클럽: 모든 수 평가(묘수~대실수), 형세 그래프, 승부처, 놓친 연계, AI가 이어갈 수.",
   "an.curveTitle": "수마다 승률",
   "an.curveVal": "{n}수 후 · 흑 {b}% · 백 {w}%",
@@ -10406,14 +10304,12 @@ I18N.add('ko', {
   "an.moveHead": "{n}수 · {who} · {cell}",
   "an.lineInfo": "{cell}(파란 원)에 두었다면 대국은 이렇게 이어졌을 거예요: 번호 순서대로.",
   "an.comboInfo": "필승 연계, 한 수씩 (매 수마다 5목 위협).",
-  "an.t.myLine": "필승을 놓쳤어요: {n}수 만에 이기는 연계가 있었어요.",
-  "an.t.oppLine": "상대 연계를 막지 못했어요: 상대가 {n}수 만에 필승.",
+
   "an.t.missedThree": "상대의 열린 3을 막지 않았어요 (노란 점선 원).",
   "an.bestMove": "최선수: {cell} (파란 원).",
   "an.backGame": "대국으로 돌아가기",
   "an.showLine": "▶ 최선수로 다시 보기",
   "an.showCombo": "▶ 필승 연계 보기",
-  "an.k.cls": "{n}수 ({who}) — {cls}: {desc}",
   "an.why.best": "AI가 둘 수와 정확히 같아요.",
   "an.why.combo": "이 수로 필승 연계가 시작돼요: 이후 매 수가 5목 위협이에요.",
   "an.why.unique": "우세를 지키는 유일한 수: 다른 수는 모두 우세를 잃어요.",
@@ -10448,7 +10344,16 @@ I18N.add('ko', {
   "pres.oneWin": "첫 승을 거뒀어요. 이건 시작일 뿐이에요.",
   "pres.seasoned.1": "통산 {n}승: 진짜 실전 경험이에요.",
   "pres.seasoned.2": "{n}승: 판을 잘 아는 상대예요.",
-  "pres.seasoned.3": "큰 승부에 익숙해요: 벌써 {n}승."
+  "pres.seasoned.3": "큰 승부에 익숙해요: 벌써 {n}승.",
+  "an.decisiveHead": "{n}수 ({who}) — {cls}",
+  "an.why.five": "5목 완성: 승리.",
+  "an.why.defense": "좋은 수비: 상대의 연계를 끊었어요.",
+  "an.turn.allowed": "{cls} ({who}): 상대에게 필승 수순을 내줬어요",
+  "an.turn.missed": "{cls} ({who}): 승리를 놓쳤어요",
+  "stats.k.allowedWin": "상대에게 필승 수순 허용",
+  "stats.k.allowedCombo": "상대 연계 허용",
+  "an.bfx.safe": "최선수: {cell}, 상대에게 필승 수순을 주지 않는 수.",
+  "an.why.good": "좋은 수: AI 최선수와 거의 같은 수준이에요 (차이 10점 미만)."
 });
 </script>
 <script id="src-lang-vi">
@@ -10463,7 +10368,6 @@ I18N.add('vi', {
   'ch.heading': 'Con đường Bậc thầy', 'ch.progress': 'Đã hoàn thành {n} / {total} thử thách. Mỗi thử thách mở khóa thử thách tiếp theo.',
   'ch.allDone': 'Đã hoàn thành mọi thử thách. Kính phục, Bậc thầy.', 'ch.noUndo': 'không đi lại',
 'ch.go': 'Nhận', 'ch.banner': 'Thử thách · {name}: {desc}',
-
 
 
   'profile.heading': 'Hồ sơ', 'label.name': "Tên của bạn", 'label.nextTitle': 'Danh hiệu tiếp theo', 'label.titles': 'Danh hiệu',
@@ -10507,7 +10411,6 @@ I18N.add('vi', {
 
 
 
-
   'title.apprenti': 'Học trò', 'title.initie': 'Nhập môn', 'title.tacticien': 'Chiến thuật gia', 'title.stratege': 'Chiến lược gia',
   'title.expert': 'Cao thủ', 'title.maitre': 'Kiện tướng', 'title.grandmaitre': 'Đại kiện tướng', 'title.legende': 'Huyền thoại',
   'ach.premiere.n': 'Trận thắng đầu tiên', 'ach.premiere.d': 'Thắng một ván trước AI.',
@@ -10546,7 +10449,6 @@ I18N.add('vi', {
   'ch.c16.n': 'Đại kiện tướng', 'ch.c16.d': 'Thắng Đại kiện tướng mà không đi lại.',
 
   // Rareté, matériaux et Gardiens
-
 
 
 
@@ -10789,7 +10691,6 @@ I18N.add('vi', {
 
 
 
-
   "club.name": "Câu lạc bộ Cao thủ",
   "club.discover": "Khám phá Câu lạc bộ Cao thủ",
 
@@ -10797,10 +10698,8 @@ I18N.add('vi', {
 
 
 
-
   "club.member": "Thành viên đến {date}",
   "club.memberShort": "Thành viên · đến {date}",
-
 
 
   "club.restore": "Khôi phục gói đăng ký",
@@ -10819,7 +10718,6 @@ I18N.add('vi', {
   "club.welcomeText": "Chào mừng đến Câu lạc bộ, đến {date}: phân tích đầy đủ ván đấu, tất cả bài tập, trợ giúp “Mối đe dọa” không giới hạn, thống kê nâng cao, thẻ phong cách và tên vàng.",
   "club.nothing": "Không tìm thấy gói đăng ký trên tài khoản Google này.",
   "club.restored": "Đã khôi phục gói đăng ký!",
-
 
 
 
@@ -10882,13 +10780,11 @@ I18N.add('vi', {
 
 
 
-
   "intro.skip": "Bỏ qua",
   "intro.title": "Xếp 5 quân thẳng hàng. Chỉ vậy thôi.",
   "intro.sub": "Chạm vào ô vàng để đặt quân thứ 5.",
   "intro.done": "Tuyệt! Năm quân liền nhau: bạn thắng.",
   "intro.go": "Chơi ván đầu tiên",
-
 
 
 
@@ -10923,7 +10819,6 @@ I18N.add('vi', {
 
 
 
-
   "cs.yearly": "Theo năm — {price} / tháng",
   "cs.yearlySub": "Thanh toán {price} mỗi năm",
   "cs.monthly": "Theo tháng — {price} / tháng",
@@ -10936,7 +10831,6 @@ I18N.add('vi', {
   "nudge.later": "Để sau",
 
 
-
   "nudge.promo": "{rank}! Cấp này xứng đáng được tô vàng.",
   "nudge.seeClub": "Xem Câu lạc bộ",
   "nudge.styleLink": "Bạn cũng hãy khoe phong cách",
@@ -10944,7 +10838,6 @@ I18N.add('vi', {
   "trial.text": "Thời gian dùng thử kết thúc sau {n} ngày. Nếu bạn không làm gì, gói đăng ký sẽ bắt đầu: {price} {per}. Bạn có thể hủy bất cứ lúc nào trong Google Play; tiến trình và các ván đấu vẫn được giữ nguyên.",
   "trial.manage": "Quản lý trong Google Play",
   "trial.keep": "Tiếp tục với Câu lạc bộ",
-
   "on.findOpp": "Tìm đối thủ",
   "on.introSimple": "Đấu với người chơi khắp thế giới. Chỉ cần một biệt danh để bắt đầu.",
   "on.choosePseudo": "Chọn biệt danh",
@@ -10963,9 +10856,7 @@ I18N.add('vi', {
 
 
 
-
   "on.colorsFair": "Khi chơi trực tuyến, máy chủ chia màu cho công bằng: ai gần đây ít cầm Đen hơn sẽ đi trước.",
-
 
 
 
@@ -11071,12 +10962,11 @@ I18N.add('vi', {
   "an.r.loss": "Thua",
   "an.r.draw": "Hòa",
   "an.r.local": "Ván hai người",
-  "an.k.missedWin": "Nước {n} ({who}): đã có thể thắng ngay.",
-  "an.k.missedBlock": "Nước {n} ({who}): đối thủ đe dọa tạo năm, cần phải chặn.",
-  "an.k.missedVcf": "Nước {n} ({who}): đã có đòn thắng (chuỗi đe dọa liên tiếp).",
-  "an.k.ignoredVcf": "Nước {n} ({who}): đối thủ chuẩn bị đòn không thể chặn, cần giữ ô then chốt.",
-  "an.k.goodDefense": "Nước {n} ({who}): phòng thủ đẹp, phá được đòn của đối thủ.",
-  "an.k.combo": "Nước {n} ({who}): bắt đầu đòn kết thúc, {len} đe dọa liên tiếp.",
+
+
+
+
+
   "stats.title": "Tiến bộ của tôi",
   "stats.puzzles": "bài đã giải",
   "stats.analyses": "ván đã phân tích",
@@ -11198,19 +11088,17 @@ I18N.add('vi', {
   "pres.dg.15": "Chuyên gia cờ chớp: giải quyết {pct}% số ván trong {n} nước hoặc ít hơn.",
   "on.secuTitle": "Bảo mật tài khoản",
   "on.secuSub": "Mật khẩu và mã khôi phục giúp bạn lấy lại tài khoản trên điện thoại khác.",
-  "an.accuracy": "Độ chính xác {n}%",
   "an.cls.brilliant": "Xuất sắc",
   "an.cls.best": "Nước tốt nhất",
   "an.cls.good": "Nước tốt",
   "an.cls.inaccuracy": "Thiếu chính xác",
   "an.cls.mistake": "Sai lầm",
   "an.cls.blunder": "Sai lầm nghiêm trọng",
-  "an.clsd.brilliant": "Nước đáng chú ý: mở đầu đòn phối hợp thắng hoặc là nước duy nhất giữ được thế.",
-  "an.clsd.best": "Nước mà AI sẽ đi.",
-  "an.clsd.good": "Nước chắc chắn: thế trận vẫn trong tầm kiểm soát.",
-  "an.clsd.inaccuracy": "Có nước tốt hơn: bỏ lỡ cơ hội hoặc phòng thủ hơi yếu đi.",
-  "an.clsd.mistake": "Nước này giúp đối thủ có lợi thế rõ rệt.",
-  "an.clsd.blunder": "Nước thua: dẫn thẳng đến thất bại.",
+
+
+
+
+
   "an.more2": "Câu lạc bộ Cao thủ: chấm điểm từng nước (từ Xuất sắc đến Sai lầm nghiêm trọng), biểu đồ lợi thế, bước ngoặt, đòn phối hợp bị bỏ lỡ và nước tiếp theo của AI.",
   "an.curveTitle": "Cơ hội thắng theo từng nước",
   "an.curveVal": "Sau nước {n} · Đen {b}% · Trắng {w}%",
@@ -11231,14 +11119,12 @@ I18N.add('vi', {
   "an.moveHead": "Nước {n} · {who} · {cell}",
   "an.lineInfo": "Nếu đi {cell} (vòng xanh dương), ván đấu sẽ tiếp diễn thế này: các nước đánh số theo thứ tự.",
   "an.comboInfo": "Đòn phối hợp thắng, từng nước một (mỗi nước đều đe dọa tạo năm).",
-  "an.t.myLine": "Bỏ lỡ chiến thắng chắc chắn: có đòn phối hợp thắng trong {n} nước.",
-  "an.t.oppLine": "Không chặn được đòn phối hợp của đối thủ: đối thủ thắng chắc trong {n} nước.",
+
   "an.t.missedThree": "Ba mở của đối thủ chưa được chặn (vòng vàng nét đứt).",
   "an.bestMove": "Nước tốt nhất: {cell} (vòng xanh dương).",
   "an.backGame": "Quay lại ván đấu",
   "an.showLine": "▶ Xem lại với nước tốt nhất",
   "an.showCombo": "▶ Xem đòn phối hợp thắng",
-  "an.k.cls": "Nước {n} ({who}) — {cls}: {desc}",
   "an.why.best": "Đúng nước mà AI sẽ đi.",
   "an.why.combo": "Nước này mở đầu đòn phối hợp thắng: mỗi nước sau đều đe dọa tạo năm.",
   "an.why.unique": "Nước duy nhất giữ được lợi thế: mọi nước khác đều đánh mất nó.",
@@ -11273,7 +11159,16 @@ I18N.add('vi', {
   "pres.oneWin": "Chiến thắng đầu tiên đã có, và đây mới chỉ là khởi đầu.",
   "pres.seasoned.1": "{n} chiến thắng: kinh nghiệm thực thụ trên bàn cờ.",
   "pres.seasoned.2": "{n} chiến thắng: đối thủ am hiểu chiến trường.",
-  "pres.seasoned.3": "Quen với những trận lớn: đã {n} chiến thắng."
+  "pres.seasoned.3": "Quen với những trận lớn: đã {n} chiến thắng.",
+  "an.decisiveHead": "Nước {n} ({who}) — {cls}",
+  "an.why.five": "Năm quân thẳng hàng: chiến thắng.",
+  "an.why.defense": "Phòng thủ tốt: đòn phối hợp của đối thủ đã bị phá.",
+  "an.turn.allowed": "{cls} ({who}): để đối thủ có chiến thắng chắc chắn",
+  "an.turn.missed": "{cls} ({who}): bỏ lỡ chiến thắng",
+  "stats.k.allowedWin": "để đối thủ thắng chắc",
+  "stats.k.allowedCombo": "để đối thủ có đòn phối hợp",
+  "an.bfx.safe": "Nước tốt nhất: {cell}, không để đối thủ có chiến thắng chắc chắn.",
+  "an.why.good": "Nước tốt: gần mạnh bằng nước tốt nhất của AI (chênh lệch dưới 10 điểm)."
 });
 </script>
 <script id="src-main">
@@ -12103,7 +11998,6 @@ self.onmessage = (e) => {
     for (const k of Coach.CLASSES) { const sp = el('span'); sp.style.setProperty('--c', CLS_COLOR[k]); sp.append(el('b', '', CLS_SYM[k]), document.createTextNode(' ' + t('an.cls.' + k))); legend.appendChild(sp); }
     body.appendChild(legend);
 
-    const momentText = (m) => t('an.k.' + m.kind, { n: m.i + 1, who: whoLabel(rec, m.color), len: m.n || 0, cls: m.cls ? t('an.cls.' + m.cls) : '', desc: m.cls ? t('an.clsd.' + m.cls) : '' });
     const posAt = (k) => { const g = new Gomoku.Game({ variant: rec.variant, size: rec.size }); for (let j = 0; j < k; j++) g.play(...rec.moves[j]); return g; };
     const marksFor = (m) => {
       const q = a.moves[m.i], [x, y] = rec.moves[m.i], out = [{ x, y, kind: 'cls', cls: q.cls }];
@@ -12114,15 +12008,19 @@ self.onmessage = (e) => {
     // Explication précise d'un coup : ce qu'il a permis, ce que faisait le meilleur coup, la chance de gagner
     const preciseLines = (q) => {
       const out = [], cn = (p) => cellName(p, rec.size || 15);
+      if (q.why === 'forced') out.push(t('an.why.forced'));
       if (q.tags.some((tg) => tg.kind === 'lostAnyway')) { out.push(t('an.t.lostAnyway')); return out; }
-      if (q.cls === 'brilliant') out.push(t(q.why === 'combo' ? 'an.why.combo' : 'an.why.unique'));
-      else if (q.why === 'forced') out.push(t('an.why.forced'));
-      else if (q.cls === 'best') out.push(t('an.why.best'));
-      const mo = a.moments.find((mm) => mm.i === q.i);
-      if (mo && ['missedWin', 'missedVcf', 'goodDefense'].includes(mo.kind)) out.push(momentText(mo));
+      if (q.why === 'five') out.push(t('an.why.five'));
+      else if (q.why === 'unique') out.push(t('an.why.unique'));
+      else if (q.why === 'combo') out.push(t('an.why.combo'));
+      else if (q.why === 'defense') out.push(t('an.why.defense'));
+      else if (q.why === 'good') out.push(t('an.why.good'));
+      else if (q.cls === 'best' && q.why !== 'forced') out.push(t('an.why.best'));
       if (q.playedFx) out.push(t('an.pfx.' + q.playedFx.kind, { cell: cn(q.playedFx.cell) }));
       if (q.best) out.push(q.bestFx ? t('an.bfx.' + q.bestFx.kind, { cell: cn(q.best), n: q.bestFx.n || 0 }) : t('an.bestMove', { cell: cn(q.best) }));
-      if (q.before !== q.after) out.push(t('an.chance', { who: whoLabel(rec, q.color), a: q.before, b: q.after }));
+      if (q.tags.some((tg) => tg.kind === 'missedThree')) out.push(t('an.t.missedThree'));
+      // Pourcentages seulement quand la note vient de la mesure (pas d'une preuve)
+      if (!q.proof && ['inaccuracy', 'mistake', 'blunder'].includes(q.cls)) out.push(t('an.chance', { who: whoLabel(rec, q.color), a: q.before, b: q.after }));
       return out;
     };
     // 2. Version gratuite : le moment décisif + invitation au Club
@@ -12131,8 +12029,7 @@ self.onmessage = (e) => {
         const box = el('div', 'an-decisive');
         box.append(el('span', 'label', t('an.decisive')));
         const dq = a.moves[a.decisive.i];
-        if (a.decisive.kind !== 'cls') box.appendChild(el('p', '', momentText(a.decisive)));
-        else box.appendChild(el('p', '', t('an.k.cls', { n: dq.i + 1, who: whoLabel(rec, dq.color), cls: t('an.cls.' + dq.cls), desc: '' }).replace(/[ :：]+$/, '')));
+        box.appendChild(el('p', '', t('an.decisiveHead', { n: dq.i + 1, who: whoLabel(rec, dq.color), cls: t('an.cls.' + dq.cls) })));
         for (const line of preciseLines(dq)) box.appendChild(el('p', 'small', line));
         const cv = el('canvas', 'an-mini'); box.appendChild(cv);
         box.appendChild(boardLegend(false));
@@ -12177,9 +12074,10 @@ self.onmessage = (e) => {
       for (const i of a.turning) {
         const q = a.moves[i];
         const b = el('button', 'an-moment'); b.type = 'button'; b.style.setProperty('--c', CLS_COLOR[q.cls]);
-        const pBefore = a.curve[i], pAfter = a.curve[i + 1];
-        b.append(el('b', '', String(i + 1)), el('span', '', t('an.turnLine', { who: whoLabel(rec, q.color), cls: t('an.cls.' + q.cls),
-          from: Math.round((q.color === 1 ? pBefore : 1 - pBefore) * 100), to: Math.round((q.color === 1 ? pAfter : 1 - pAfter) * 100) })));
+        const who = whoLabel(rec, q.color), cls = t('an.cls.' + q.cls);
+        const txt = !q.proof ? t('an.turnLine', { who, cls, from: q.before, to: q.after })
+          : t(q.proof === 'missedWin' || q.proof === 'missedVcf' ? 'an.turn.missed' : 'an.turn.allowed', { who, cls });
+        b.append(el('b', '', String(i + 1)), el('span', '', txt));
         b.onclick = () => { Sound.tap(); select(i, true); };
         tl.appendChild(b);
       }
@@ -12257,11 +12155,6 @@ self.onmessage = (e) => {
       else if (mode === 'combo') detail.appendChild(el('p', '', t('an.comboInfo')));
       else {
         for (const line of preciseLines(q)) detail.appendChild(el('p', '', line));
-        for (const tg of q.tags) {
-          if (tg.kind === 'myLine') detail.appendChild(el('p', 'an-warn', t('an.t.myLine', { n: Math.ceil(tg.line.length / 2) })));
-          if (tg.kind === 'oppLine' && !q.tags.some((x2) => x2.kind === 'lostAnyway')) detail.appendChild(el('p', 'an-warn', t('an.t.oppLine', { n: Math.ceil(tg.line.length / 2) })));
-          if (tg.kind === 'missedThree') detail.appendChild(el('p', 'an-warn', t('an.t.missedThree')));
-        }
       }
       const acts = el('div', 'an-acts');
       const btn = (label, fn) => { const b = el('button', 'btn ghost small', label); b.type = 'button'; b.onclick = () => { Sound.tap(); fn(); }; acts.appendChild(b); };
