@@ -785,6 +785,21 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 
 .pres-basis { display: block; margin-top: 6px; font-size: 11px; opacity: .6; }
 #stats-online .stats { margin-bottom: 6px; }
+
+/* Personnages des niveaux */
+.char-card { display: flex; gap: 12px; align-items: center; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--panel); text-align: left; }
+.char-medal { width: 52px; height: 52px; font-size: 28px; }
+.char-medal.sm { width: 30px; height: 30px; font-size: 16px; }
+.char-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.char-txt strong { color: var(--accent); }
+.char-txt em { font-size: 13px; opacity: .85; }
+.char-txt small { font-size: 12.5px; opacity: .75; line-height: 1.35; }
+.chap { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 6px; }
+.chap-head h3 { margin: 0 0 6px; font-size: 17px; }
+.chap-chars { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.chap-char { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
+.boss-tag { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; opacity: .7; }
+.end-quote { --c: #e0a64a; margin: 6px 0 2px; padding: 8px 12px; border-left: 3px solid var(--c); border-radius: 8px; background: color-mix(in srgb, var(--c) 12%, transparent); font-style: italic; font-size: 14px; text-align: left; }
 </style>
 </head>
 <body>
@@ -824,10 +839,8 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 
   <!-- Défis -->
   <div class="tab" id="tab-challenges" hidden>
-    <h2 class="tab-title" data-i18n="boss.heading"></h2>
-    <p class="muted" data-i18n="boss.intro"></p>
-    <div class="boss-list" id="boss-list"></div>
     <h2 class="tab-title" data-i18n="ch.heading"></h2>
+    <p class="muted" data-i18n="ch.intro"></p>
     <p class="muted" id="ch-progress"></p>
     <div class="ch-list" id="ch-list"></div>
   </div>
@@ -901,6 +914,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
   <div class="card end-card">
     <h3 id="end-title"></h3>
     <p id="end-sub"></p>
+    <p class="end-quote" id="end-quote" hidden></p>
     <div class="rewards" id="end-rewards">
       <div class="gain"><span class="gx">+<b id="end-xp">0</b> XP</span></div>
       <div class="xpbar big"><span id="end-xpfill"></span></div>
@@ -2177,30 +2191,30 @@ const Progress = (() => {
      humanColor : 1 = le joueur a les Noirs (commence) · think : réflexion du boss (ms)
      timer : secondes par coup pour le joueur (0 = illimité) */
   const BOSSES = [
-    { id: 'b1', kanji: '鉄', color: '#8f9ba8', variant: 'freestyle', humanColor: 1, think: 4000, timer: 0,  noUndo: false, xp: 800 },
-    { id: 'b2', kanji: '火', color: '#e8622c', variant: 'renju',     humanColor: 1, think: 5000, timer: 0,  noUndo: true, xp: 1200 },
-    { id: 'b3', kanji: '龍', color: '#2f9bd0', variant: 'caro',      humanColor: 2, think: 6000, timer: 0,  noUndo: true, xp: 2000 },
-    { id: 'b4', kanji: '天', color: '#f2c641', variant: 'renju',     humanColor: 2, think: 8000, timer: 20, noUndo: true, xp: 4000 }
+    { id: 'b1', kanji: '鉄', color: '#8f9ba8', variant: 'freestyle', humanColor: 1, level: 3, think: 1500, timer: 0,  noUndo: false, xp: 300 },
+    { id: 'b2', kanji: '火', color: '#e8622c', variant: 'renju',     humanColor: 1, level: 5, think: 2500, timer: 0,  noUndo: true, xp: 600 },
+    { id: 'b3', kanji: '龍', color: '#2f9bd0', variant: 'caro',      humanColor: 2, level: 7, think: 4000, timer: 0,  noUndo: true, xp: 1200 },
+    { id: 'b4', kanji: '天', color: '#f2c641', variant: 'renju',     humanColor: 2, level: 9, think: 8000, timer: 20, noUndo: true, xp: 4000 }
   ];
   const REMATCH = 0.25;   // revanche : 25 % des gains de la première victoire
   const FRIENDLY_PER_DAY = 10;   // parties amicales récompensées par jour
   const bossById = (id) => BOSSES.find((b) => b.id === id);
-  const bossConfig = (b) => ({ mode: 'ai', level: 9, humanColor: b.humanColor, variant: b.variant, size: 15 });
+  const bossConfig = (b) => ({ mode: 'ai', level: b.level, humanColor: b.humanColor, variant: b.variant, size: 15 });
+  // Le Gardien d'un chapitre s'ouvre quand les 4 défis de ce chapitre sont réussis
   function bossUnlocked(s, b) {
     const i = BOSSES.indexOf(b);
-    if (i === 0) return (s.winsByLevel[8] || 0) > 0;
-    return (s.bossWins[BOSSES[i - 1].id] || 0) > 0;
+    return s.challengesDone >= (i + 1) * 4;
   }
 
   /* ---------- Succès ---------- */
   const aiWin = (r) => r.mode === 'ai' && r.result === 'win';
   const ACHIEVEMENTS = [
-    { id: 'premiere', name: 'Premier sang',     desc: 'Gagner une partie contre l\'ordi.', xp: 50,  test: (r) => aiWin(r) },
-    { id: 'niv3',     name: 'Ça se corse',       desc: 'Battre l\'Amateur (niveau 3).',   xp: 80,  test: (r) => aiWin(r) && r.level >= 3 },
-    { id: 'niv5',     name: 'Esprit stratège',   desc: 'Battre le Stratège (niveau 5).',  xp: 150, test: (r) => aiWin(r) && r.level >= 5 },
-    { id: 'niv6',     name: 'Expertise',         desc: 'Battre l\'Expert (niveau 6).',    xp: 200, test: (r) => aiWin(r) && r.level >= 6 },
-    { id: 'niv7',     name: 'Disciple dépassé',  desc: 'Battre le Maître (niveau 7).',    xp: 300, test: (r) => aiWin(r) && r.level >= 7 },
-    { id: 'niv8',     name: 'Le sommet',         desc: 'Battre le Grand Maître.',          xp: 500, test: (r) => aiWin(r) && r.level >= 8 },
+    { id: 'premiere', name: 'Premier sang',     desc: 'Gagner une partie contre l\'IA.', xp: 50,  test: (r) => aiWin(r) },
+    { id: 'niv3',     name: 'Ça se corse',       desc: 'Battre Mizu (niveau 3).',   xp: 80,  test: (r) => aiWin(r) && !r.bossId && r.level >= 3 },
+    { id: 'niv5',     name: 'Esprit stratège',   desc: 'Battre Kumo (niveau 5).',  xp: 150, test: (r) => aiWin(r) && !r.bossId && r.level >= 5 },
+    { id: 'niv6',     name: 'Expertise',         desc: 'Battre Kage (niveau 6).',    xp: 200, test: (r) => aiWin(r) && !r.bossId && r.level >= 6 },
+    { id: 'niv7',     name: 'Disciple dépassé',  desc: 'Battre Kaminari (niveau 7).',    xp: 300, test: (r) => aiWin(r) && !r.bossId && r.level >= 7 },
+    { id: 'niv8',     name: 'Le sommet',         desc: 'Battre Gen (niveau 8).',          xp: 500, test: (r) => aiWin(r) && !r.bossId && r.level >= 8 },
     { id: 'serie3',   name: 'En rythme',         desc: '3 victoires d\'affilée.',          xp: 100, test: (r, s) => s.streak >= 3 },
     { id: 'serie10',  name: 'Inarrêtable',       desc: '10 victoires d\'affilée.',         xp: 400, test: (r, s) => s.streak >= 10 },
     { id: 'eclair',   name: 'Éclair',            desc: 'Gagner en 15 coups ou moins (niveau 3+).', xp: 150, test: (r) => aiWin(r) && r.level >= 3 && r.moves <= 15 },
@@ -2219,23 +2233,36 @@ const Progress = (() => {
 
   /* ---------- Défis : « Le chemin du Maître » (dans l'ordre) ---------- */
   const CHALLENGES = [
-    { id: 'c1',  name: 'Premiers pas',      desc: 'Battre le Novice.',                    cfg: { level: 1 }, xp: 30 },
-    { id: 'c2',  name: 'L\'élève',          desc: 'Battre l\'Apprenti.',                  cfg: { level: 2 }, xp: 40 },
-    { id: 'c3',  name: 'L\'amateur',        desc: 'Battre l\'Amateur.',                   cfg: { level: 3 }, xp: 60 },
-    { id: 'c4',  name: 'Second à jouer',    desc: 'Battre l\'Amateur avec les Blancs.',  cfg: { level: 3, humanColor: 2 }, xp: 80 },
-    { id: 'c5',  name: 'Grand plateau',     desc: 'Battre l\'Amateur sur 19×19.',         cfg: { level: 3, size: 19 }, xp: 80 },
-    { id: 'c6',  name: 'Cinq, pas six',     desc: 'Battre le Tacticien en Gomoku standard.', cfg: { level: 4, variant: 'standard' }, xp: 100 },
-    { id: 'c7',  name: 'Le chasseur',       desc: 'Gagner par captures contre l\'Amateur (Ninuki).', cfg: { level: 3, variant: 'ninuki' }, need: 'captures', xp: 120 },
-    { id: 'c8',  name: 'Bloqué des deux côtés', desc: 'Battre le Tacticien au Caro.',      cfg: { level: 4, variant: 'caro' }, xp: 120 },
-    { id: 'c9',  name: 'Coup de vitesse',   desc: 'Battre le Tacticien en 25 coups maximum.', cfg: { level: 4 }, need: 'fast', xp: 150 },
-    { id: 'c10', name: 'Sous contrainte',   desc: 'Battre le Tacticien au Renju avec les Noirs.', cfg: { level: 4, variant: 'renju', humanColor: 1 }, xp: 150 },
-    { id: 'c11', name: 'Le stratège',       desc: 'Battre le Stratège.',                  cfg: { level: 5 }, xp: 200 },
-    { id: 'c12', name: 'Sans filet',        desc: 'Battre le Stratège sans annuler.',     cfg: { level: 5 }, noUndo: true, xp: 220 },
-    { id: 'c13', name: 'L\'expert',         desc: 'Battre l\'Expert.',                     cfg: { level: 6 }, xp: 300 },
-    { id: 'c14', name: 'Renju d\'expert',   desc: 'Battre l\'Expert au Renju avec les Blancs.', cfg: { level: 6, variant: 'renju', humanColor: 2 }, xp: 350 },
-    { id: 'c15', name: 'Le maître',         desc: 'Battre le Maître.',                    cfg: { level: 7 }, xp: 450 },
-    { id: 'c16', name: 'Le Grand Maître',   desc: 'Battre le Grand Maître.',              cfg: { level: 8 }, noUndo: true, xp: 800 }
+    // Chapitre 1 : Hana (1), Kenta (2)
+    { id: 'c1',  chapter: 1, cfg: { level: 1 }, xp: 30 },
+    { id: 'c2',  chapter: 1, cfg: { level: 2 }, xp: 40 },
+    { id: 'c3',  chapter: 1, cfg: { level: 2, humanColor: 2 }, xp: 60 },
+    { id: 'c4',  chapter: 1, cfg: { level: 2, size: 19 }, xp: 70 },
+    // Chapitre 2 : Mizu (3), Take (4)
+    { id: 'c5',  chapter: 2, cfg: { level: 3 }, xp: 90 },
+    { id: 'c6',  chapter: 2, cfg: { level: 3, variant: 'ninuki' }, need: 'captures', xp: 110 },
+    { id: 'c7',  chapter: 2, cfg: { level: 4, variant: 'standard' }, xp: 130 },
+    { id: 'c8',  chapter: 2, cfg: { level: 4, variant: 'caro' }, xp: 150 },
+    // Chapitre 3 : Kumo (5), Kage (6)
+    { id: 'c9',  chapter: 3, cfg: { level: 5 }, xp: 200 },
+    { id: 'c10', chapter: 3, cfg: { level: 5, variant: 'renju', humanColor: 1 }, xp: 230 },
+    { id: 'c11', chapter: 3, cfg: { level: 6 }, xp: 300 },
+    { id: 'c12', chapter: 3, cfg: { level: 6 }, noUndo: true, xp: 340 },
+    // Chapitre 4 : Kaminari (7), Gen (8)
+    { id: 'c13', chapter: 4, cfg: { level: 7 }, xp: 450 },
+    { id: 'c14', chapter: 4, cfg: { level: 7, humanColor: 2 }, xp: 520 },
+    { id: 'c15', chapter: 4, cfg: { level: 8 }, xp: 650 },
+    { id: 'c16', chapter: 4, cfg: { level: 8 }, noUndo: true, xp: 800 }
   ];
+  // Les 4 chapitres : 2 personnages, 4 défis, puis un Gardien
+  const CHAPTERS = [
+    { n: 1, levels: [1, 2], boss: 'b1' }, { n: 2, levels: [3, 4], boss: 'b2' },
+    { n: 3, levels: [5, 6], boss: 'b3' }, { n: 4, levels: [7, 8], boss: 'b4' }
+  ];
+  // Personnages des 8 niveaux (nom, phrases : traductions « lvl.N », « char.N.* »)
+  const CHARS = [null,
+    { kanji: '花', color: '#e98fae' }, { kanji: '健', color: '#7cbf5e' }, { kanji: '水', color: '#4fa3d9' }, { kanji: '竹', color: '#3f9a63' },
+    { kanji: '雲', color: '#9fb0c8' }, { kanji: '影', color: '#7a68a6' }, { kanji: '雷', color: '#e5b52e' }, { kanji: '玄', color: '#9a7350' }];
   const CHALLENGE_BASE = { mode: 'ai', variant: 'freestyle', size: 15, humanColor: 1 };
   const challengeConfig = (ch) => ({ ...CHALLENGE_BASE, ...ch.cfg });
 
@@ -2465,7 +2492,7 @@ const Progress = (() => {
 
   return {
     TITLES, ACHIEVEMENTS, CHALLENGES, OPEN_LEVELS,
-    BOSSES, bossById, bossConfig, bossUnlocked,
+    BOSSES, bossById, bossConfig, bossUnlocked, CHAPTERS, CHARS,
     fresh, sanitize, levelInfo, clubActive, title, titleIndex, nextTitleProgress, maxBeaten,
     levelUnlocked, recordGame, challengeConfig,
     DAILY_TASKS, DAILY_TASK_XP, dayKey, dailyTask, touchDay, daysBetween
@@ -3897,28 +3924,28 @@ I18N.add('fr', {
   'tab.play': 'Jouer', 'tab.challenges': 'Défis','tab.profile': 'Profil',
   'label.mode': 'Mode', 'label.difficulty': 'Difficulté',
   'label.rules': 'Règles', 'label.size': 'Taille de la grille', 'btn.play': 'JOUER',
-  'mode.ai': 'Contre l\'ordi', 'mode.local': '2 joueurs',
-  'level.label': 'Niveau {n} · {name}', 'level.locked': "Bats le niveau {n} ({name}) pour débloquer celui-ci.",
+  'mode.ai': 'Contre l\'IA', 'mode.local': '2 joueurs',
+  'level.label': 'Niveau {n} · {name}',
   'color.black': 'Noir', 'color.white': 'Blanc',
   'ch.heading': 'Le chemin du Maître', 'ch.progress': '{n} / {total} défis réussis. Chaque défi réussi ouvre le suivant.',
   'ch.allDone': 'Tous les défis sont réussis. Respect, Maître.', 'ch.noUndo': 'sans annuler',
 'ch.go': 'Relever', 'ch.banner': 'Défi · {name} : {desc}',
   'profile.heading': 'Profil', 'label.name': "Ton nom", 'label.nextTitle': 'Prochain titre', 'label.titles': 'Titres',
-  'label.stats': "Statistiques contre l'ordi", 'ach.count': 'Succès ({n}/{total})', 'label.settings': 'Réglages',
+  'label.stats': "Statistiques contre l'IA", 'ach.count': 'Succès ({n}/{total})', 'label.settings': 'Réglages',
   'opt.confirm': 'Toucher deux fois pour poser', 'opt.confirmHint': 'Évite les erreurs sur petit écran',
   'opt.sound': 'Sons', 'opt.vibrate': 'Vibrations', 'opt.language': 'Langue', 'lang.auto': 'Automatique ({name})',
   'btn.reset': 'Réinitialiser la progression', 'reset.title': 'Tout recommencer ?',
   'reset.text': 'XP, pièces, titres, succès, défis et achats seront effacés. Cette action est définitive.',
   'reset.ok': 'Effacer ma progression', 'toast.reset': 'Progression réinitialisée',
   'profile.legend': "Tu as atteint le titre suprême : Légende.", 'ladder.start': 'Titre de départ',
-  'ladder.need': '{wins} victoires · battre le niveau {beat}', 'ladder.gm': '{gm} victoires contre le Grand Maître',
+  'ladder.need': '{wins} victoires · battre le niveau {beat}', 'ladder.gm': "{gm} victoires contre Gen (niveau 8)",
   'st.games': "Parties jouées", 'st.wins': 'Victoires', 'st.rate': 'Taux de victoire', 'st.streak': 'Meilleure série',
   'st.losses': 'Défaites', 'st.local': 'Parties à 2', 'st.lvl': 'Niv. {n}',
-  'nt.wins': '{a}/{b} victoires contre l\'ordi', 'nt.beat': 'Battre l\'ordi {name} (niveau {n})',
-  'nt.gm': '{a}/{b} victoires contre le Grand Maître',
+  'nt.wins': '{a}/{b} victoires contre l\'IA', 'nt.beat': "Battre {name} (niveau {n})",
+  'nt.gm': "{a}/{b} victoires contre Gen (niveau 8)",
   'pc.level': 'Niveau {n}', 'pc.xp': '{a} / {b} XP',
-  'who.ai': 'Ordi · {name}', 'who.player': 'Joueur {n}', 'who.sub': '{title} · {color}', 'captures': 'Captures {a}/{b}',
-  'msg.thinking': 'L\'ordi réfléchit…', 'msg.turn': 'Au tour de {color}', 'msg.forbidden': 'Coup interdit : {reason}',
+  'who.ai': 'IA · {name}', 'who.player': 'Joueur {n}', 'who.sub': '{title} · {color}', 'captures': 'Captures {a}/{b}',
+  'msg.thinking': 'L\'IA réfléchit…', 'msg.turn': 'Au tour de {color}', 'msg.forbidden': 'Coup interdit : {reason}',
   'forbid.overline': 'alignement de 6+', 'forbid.doubleFour': 'quatre-quatre', 'forbid.doubleThree': 'trois-trois',
   'btn.undo': '↶ Annuler', 'btn.restart': '⟳ Recommencer', 'btn.replay': 'Rejouer', 'btn.nextChallenge': 'Défi suivant',
   'btn.view': 'Voir le plateau', 'btn.menu': 'Menu', 'btn.ok': 'OK', 'btn.cancel': 'Annuler',
@@ -3926,7 +3953,7 @@ I18N.add('fr', {
   'end.colorWins': '{color} gagne !', 'end.challenge': 'Défi réussi !',
   'end.subLine': '{color} l\'emporte par alignement en {n} coups.', 'end.subCaptures': '{color} l\'emporte par captures en {n} coups.',
   'hl.challenge': 'Défi « {name} » réussi', 'hl.title': 'Nouveau titre : {name}', 'hl.level': 'Niveau {n} atteint',
-  'hl.unlock': 'Ordi niveau {n} débloqué : {name}', 'hl.ach': 'Succès : {name}',
+  'hl.unlock': 'IA niveau {n} débloquée : {name}', 'hl.ach': 'Succès : {name}',
   'line.local': 'Partie à 2 joueurs', 'line.win': 'Victoire · {name}', 'line.loss': 'Partie jouée · {name}',
   'line.draw': 'Match nul', 'line.bonus': 'Bonus règles / grand plateau', 'line.streak': 'Série de {n} victoires',
   'line.daily': 'Première victoire du jour ×2', 'line.undo': 'Coup annulé : gains ÷ 2', 'line.challenge': 'Défi réussi : {name}',
@@ -3939,16 +3966,16 @@ I18N.add('fr', {
   'v.renju.n': 'Renju', 'v.renju.d': 'Noir : 3-3, 4-4 et 6+ interdits, exactement 5 pour gagner. Blanc : 5 ou plus.',
   'v.caro.n': 'Caro (Vietnam)', 'v.caro.d': '5 ou plus gagnent, sauf si les deux bouts sont bloqués par l\'adversaire.',
   'v.ninuki.n': 'Ninuki-renju (captures)', 'v.ninuki.d': "Encadre une paire adverse (X O O X) pour la capturer. 5 alignées ou 5 captures gagnent.",
-  'lvl.1': 'Novice', 'lvl.2': 'Apprenti', 'lvl.3': 'Amateur', 'lvl.4': 'Tacticien',
-  'lvl.5': 'Stratège', 'lvl.6': 'Expert', 'lvl.7': 'Maître', 'lvl.8': 'Grand Maître',
+  'lvl.1': "Hana", 'lvl.2': "Kenta", 'lvl.3': "Mizu", 'lvl.4': "Take",
+  'lvl.5': "Kumo", 'lvl.6': "Kage", 'lvl.7': "Kaminari", 'lvl.8': "Gen",
   'title.apprenti': 'Apprenti', 'title.initie': 'Initié', 'title.tacticien': 'Tacticien', 'title.stratege': 'Stratège',
   'title.expert': 'Expert', 'title.maitre': 'Maître', 'title.grandmaitre': 'Grand Maître', 'title.legende': 'Légende',
-  'ach.premiere.n': 'Premier sang', 'ach.premiere.d': 'Gagner une partie contre l\'ordi.',
-  'ach.niv3.n': 'Ça se corse', 'ach.niv3.d': 'Battre l\'Amateur (niveau 3).',
-  'ach.niv5.n': 'Esprit stratège', 'ach.niv5.d': 'Battre le Stratège (niveau 5).',
-  'ach.niv6.n': 'Expertise', 'ach.niv6.d': 'Battre l\'Expert (niveau 6).',
-  'ach.niv7.n': 'Disciple dépassé', 'ach.niv7.d': 'Battre le Maître (niveau 7).',
-  'ach.niv8.n': 'Le sommet', 'ach.niv8.d': 'Battre le Grand Maître.',
+  'ach.premiere.n': 'Premier sang', 'ach.premiere.d': 'Gagner une partie contre l\'IA.',
+  'ach.niv3.n': 'Ça se corse', 'ach.niv3.d': "Battre Mizu (niveau 3).",
+  'ach.niv5.n': 'Esprit stratège', 'ach.niv5.d': "Battre Kumo (niveau 5).",
+  'ach.niv6.n': 'Expertise', 'ach.niv6.d': "Battre Kage (niveau 6).",
+  'ach.niv7.n': 'Disciple dépassé', 'ach.niv7.d': "Battre Kaminari (niveau 7).",
+  'ach.niv8.n': 'Le sommet', 'ach.niv8.d': "Battre Gen (niveau 8).",
   'ach.serie3.n': 'En rythme', 'ach.serie3.d': '3 victoires d\'affilée.',
   'ach.serie10.n': 'Inarrêtable', 'ach.serie10.d': '10 victoires d\'affilée.',
   'ach.eclair.n': 'Éclair', 'ach.eclair.d': 'Gagner en 15 coups ou moins (niveau 3+).',
@@ -3961,22 +3988,22 @@ I18N.add('fr', {
   'ach.grand.n': 'Grand espace', 'ach.grand.d': 'Gagner sur 19×19 (niveau 3+).',
   'ach.assidu.n': 'Assidu', 'ach.assidu.d': 'Jouer 50 parties.',
   'ach.veteran.n': 'Vétéran', 'ach.veteran.d': 'Jouer 200 parties.',
-  'ch.c1.n': 'Premiers pas', 'ch.c1.d': 'Battre le Novice.',
-  'ch.c2.n': 'L\'élève', 'ch.c2.d': 'Battre l\'Apprenti.',
-  'ch.c3.n': 'L\'amateur', 'ch.c3.d': 'Battre l\'Amateur.',
-  'ch.c4.n': 'Second à jouer', 'ch.c4.d': 'Battre l\'Amateur avec les Blancs.',
-  'ch.c5.n': 'Grand plateau', 'ch.c5.d': 'Battre l\'Amateur sur 19×19.',
-  'ch.c6.n': 'Cinq, pas six', 'ch.c6.d': 'Battre le Tacticien en Gomoku standard.',
-  'ch.c7.n': 'Le chasseur', 'ch.c7.d': 'Gagner par captures contre l\'Amateur (Ninuki).',
-  'ch.c8.n': 'Bloqué des deux côtés', 'ch.c8.d': 'Battre le Tacticien au Caro.',
-  'ch.c9.n': 'Coup de vitesse', 'ch.c9.d': 'Battre le Tacticien en 25 coups maximum.',
-  'ch.c10.n': 'Sous contrainte', 'ch.c10.d': 'Battre le Tacticien au Renju avec les Noirs.',
-  'ch.c11.n': 'Le stratège', 'ch.c11.d': 'Battre le Stratège.',
-  'ch.c12.n': 'Sans filet', 'ch.c12.d': 'Battre le Stratège sans annuler.',
-  'ch.c13.n': 'L\'expert', 'ch.c13.d': 'Battre l\'Expert.',
-  'ch.c14.n': 'Renju d\'expert', 'ch.c14.d': 'Battre l\'Expert au Renju avec les Blancs.',
-  'ch.c15.n': 'Le maître', 'ch.c15.d': 'Battre le Maître.',
-  'ch.c16.n': 'Le Grand Maître', 'ch.c16.d': 'Battre le Grand Maître sans annuler.',
+  'ch.c1.n': "Premiers pas", 'ch.c1.d': "Battre Hana (niveau 1).",
+  'ch.c2.n': "L'élève", 'ch.c2.d': "Battre Kenta (niveau 2).",
+  'ch.c3.n': "Second à jouer", 'ch.c3.d': "Battre Kenta (niveau 2) avec les Blancs.",
+  'ch.c4.n': "Grand plateau", 'ch.c4.d': "Battre Kenta (niveau 2) sur 19×19.",
+  'ch.c5.n': "Patience", 'ch.c5.d': "Battre Mizu (niveau 3).",
+  'ch.c6.n': "Le chasseur", 'ch.c6.d': "Gagner par captures contre Mizu (niveau 3, Ninuki).",
+  'ch.c7.n': "Cinq, pas six", 'ch.c7.d': "Battre Take (niveau 4) en Gomoku standard.",
+  'ch.c8.n': "Bloqué des deux côtés", 'ch.c8.d': "Battre Take (niveau 4) au Caro.",
+  'ch.c9.n': "Voir loin", 'ch.c9.d': "Battre Kumo (niveau 5).",
+  'ch.c10.n': "Sous contrainte", 'ch.c10.d': "Battre Kumo (niveau 5) au Renju avec les Noirs.",
+  'ch.c11.n': "Dans l'ombre", 'ch.c11.d': "Battre Kage (niveau 6).",
+  'ch.c12.n': "Sans retour", 'ch.c12.d': "Battre Kage (niveau 6) sans annuler.",
+  'ch.c13.n': "L'orage", 'ch.c13.d': "Battre Kaminari (niveau 7).",
+  'ch.c14.n': "Face à l'orage", 'ch.c14.d': "Battre Kaminari (niveau 7) avec les Blancs.",
+  'ch.c15.n': "Le vieux sage", 'ch.c15.d': "Battre Gen (niveau 8).",
+  'ch.c16.n': "La dernière leçon", 'ch.c16.d': "Battre Gen (niveau 8) sans annuler.",
 
   // Rareté, matériaux et Gardiens
 
@@ -3990,14 +4017,12 @@ I18N.add('fr', {
 
 
 
-  "boss.heading": "Les Gardiens",
-  "boss.intro": "Quatre Gardiens surpuissants t'attendent après le Grand Maître. Bats-les pour gagner leur trophée.",
+
   "boss.youFirst": "tu commences",
   "boss.bossFirst": "il commence",
   "boss.think": "réfléchit {n} s",
   "boss.timer": "{n} s par coup",
-  "boss.locked1": "Bats le Grand Maître (niveau 8) pour l'affronter.",
-  "boss.lockedN": "Bats {name} pour l'affronter.",
+
   "boss.beaten": "Vaincu ×{n}",
   "boss.fight": "Affronter",
   "boss.rematch": "Revanche",
@@ -4029,7 +4054,7 @@ I18N.add('fr', {
   // Jeu en ligne
   "tab.online": "En ligne",
   "on.heading": "Partie classée",
-  "on.demoBanner": "Mode démo : les adversaires sont simulés par l'ordi, rien n'est envoyé sur Internet.",
+  "on.demoBanner": "Mode démo : les adversaires sont des IA simulées, rien n'est envoyé sur Internet.",
   "on.placementShort": "Placement",
   "rank.kyu": "{n}ᵉ kyu",
   "rank.dan": "{n}ᵉ dan",
@@ -4212,10 +4237,8 @@ I18N.add('fr', {
 
 
 
-
   "club.name": "Club du Maître",
   "club.discover": "Découvrir le Club du Maître",
-
   "club.member": "Membre du Club jusqu'au {date}",
   "club.memberShort": "Membre du Club · jusqu'au {date}",
   "club.restore": "Restaurer mon abonnement",
@@ -4288,7 +4311,6 @@ I18N.add('fr', {
 
 
 
-
   "intro.skip": "Passer",
   "intro.title": "Aligne 5 pierres. C'est tout.",
   "intro.sub": "Touche la case dorée pour poser la 5e pierre.",
@@ -4298,27 +4320,25 @@ I18N.add('fr', {
 
 
 
-
   "today.title": "Aujourd'hui",
   "today.done": "Fait",
   "today.task": "Défi du jour",
   "today.firstWin": "Bonus du jour",
-  "today.firstWinSub": "1re victoire contre l'ordi : XP ×2",
+  "today.firstWinSub": "1re victoire contre l'IA : XP ×2",
   "daily.task.fast": "Gagne en 25 coups ou moins (niveau 2+)",
   "daily.task.white": "Gagne avec les Blancs (niveau 2+)",
-  "daily.task.lvl3": "Bats l'ordi niveau 3 ou plus",
+  "daily.task.lvl3": "Bats l'IA niveau 3 ou plus",
   "daily.task.noundo": "Gagne sans annuler (niveau 3+)",
   "daily.task.rules": "Gagne avec une autre règle que le Gomoku libre (niveau 2+)",
   "line.dailyTask": "Défi du jour : {name}",
   "hl.daily": "Défi du jour réussi : {name}",
   "resume.title": "Partie en cours",
-  "resume.text": "Tu as une partie contre l'ordi en cours. En commencer une nouvelle compte comme un abandon (une défaite).",
+  "resume.text": "Tu as une partie contre l'IA en cours. En commencer une nouvelle compte comme un abandon (une défaite).",
   "resume.continue": "Continuer",
   "resume.new": "Nouvelle partie",
   "resume.info": "Contre {who} · {n} coups",
   "resume.saved": "Partie gardée : touche « Continuer » pour la reprendre.",
   "btn.viewLine": "Voir la ligne",
-
 
   "cs.yearly": "Annuel — {price} / mois",
   "cs.yearlySub": "{price} facturés par an",
@@ -4348,12 +4368,11 @@ I18N.add('fr', {
   "protect.short": "Sans mot de passe, ton compte en ligne est perdu si tu changes de téléphone.",
   "label.start": "Qui commence ?",
   "start.me": "Moi (Noirs)",
-  "start.ai": "L'ordi",
+  "start.ai": "L'IA",
   "start.random": "Au hasard",
   "start.drawMe": "Tirage au sort : tu commences (Noirs).",
-  "start.drawAi": "Tirage au sort : l'ordi commence, tu joues les Blancs.",
+  "start.drawAi": "Tirage au sort : l'IA commence, tu joues les Blancs.",
   "on.colorsFair": "En ligne, les couleurs sont attribuées par le serveur pour rester équitables : celui qui a le moins joué Noir récemment commence.",
-
 
 
 
@@ -4382,7 +4401,6 @@ I18N.add('fr', {
   "btn.close": "Fermer",
   "pz.daily": "Problème du jour",
   "pz.title": "Problème n° {n}",
-
 
   "pz.yourMove": "À toi de jouer : touche une case.",
   "pz.continue": "Bien vu ! L'adversaire est obligé de bloquer. Continue.",
@@ -4427,7 +4445,7 @@ I18N.add('fr', {
   "an.title": "Analyse de la partie",
   "an.running": "Le coach rejoue la partie…",
   "an.you": "Toi",
-  "an.ai": "L'ordi",
+  "an.ai": "L'IA",
   "an.opp": "L'adversaire",
   "an.won": "Victoire : {who}",
   "an.drawn": "Match nul",
@@ -4442,7 +4460,6 @@ I18N.add('fr', {
   "an.r.loss": "Défaite",
   "an.r.draw": "Nul",
   "an.r.local": "Partie à deux",
-
   "stats.title": "Mes progrès",
   "stats.puzzles": "problèmes résolus",
   "stats.analyses": "parties analysées",
@@ -4570,8 +4587,7 @@ I18N.add('fr', {
   "an.cls.inaccuracy": "Imprécision",
   "an.cls.mistake": "Erreur",
   "an.cls.blunder": "Gaffe",
-
-  "an.more2": "Avec le Club du Maître : chaque coup noté (de Brillant à Gaffe), la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'ordi aurait jouée.",
+  "an.more2": "Avec le Club du Maître : chaque coup noté (de Brillant à Gaffe), la courbe d'avantage, les tournants, les combinaisons ratées et la suite que l'IA aurait jouée.",
   "an.curveTitle": "Chance de gagner, coup par coup",
   "an.curveVal": "Après le coup {n} · Noirs {b} % · Blancs {w} %",
   "an.curveStart": "Début · Noirs {b} % · Blancs {w} %",
@@ -4596,7 +4612,7 @@ I18N.add('fr', {
   "an.backGame": "Revenir à la partie",
   "an.showLine": "▶ Rejouer avec le meilleur coup",
   "an.showCombo": "▶ Voir la combinaison gagnante",
-  "an.why.best": "Exactement le coup que l'ordi aurait joué.",
+  "an.why.best": "Exactement le coup que l'IA aurait joué.",
   "an.why.combo": "Ce coup lance une combinaison gagnante : chaque coup suivant menace de faire cinq.",
   "an.why.unique": "Seul coup qui gardait l'avantage : tous les autres le faisaient perdre.",
   "an.pfx.oppFive": "Après ce coup, l'adversaire peut faire cinq en {cell}.",
@@ -4608,7 +4624,7 @@ I18N.add('fr', {
   "an.bfx.block": "Meilleur coup : {cell}, qui fermait le trois ouvert adverse.",
   "an.bfx.blockLine": "Meilleur coup : {cell}, qui coupait une ligne adverse de {n} pierres.",
   "an.bfx.extend": "Meilleur coup : {cell}, qui formait une ligne de {n} pierres.",
-  "an.bfx.build": "Meilleur coup : {cell} (l'ordi le juge plus fort ici).",
+  "an.bfx.build": "Meilleur coup : {cell} (l'IA le juge plus fort ici).",
   "an.chance": "Chance de gagner ({who}) : {a} % → {b} %.",
   "an.lg.title": "Légende du plateau",
   "an.lg.played": "Cercle de couleur sur une pierre : la note du coup joué (vert = meilleur coup, jaune = imprécision, orange = erreur, rouge = gaffe)",
@@ -4622,7 +4638,6 @@ I18N.add('fr', {
   "an.pfx.allowedCombo": "Ce coup a laissé l'adversaire lancer une combinaison gagnante (en {cell}) : à partir de là, plus aucune parade.",
   "an.t.lostAnyway": "La partie était déjà perdue : l'adversaire avait une victoire forcée, quel que soit le coup joué. L'erreur se trouve plus tôt (cherche le ?? précédent).",
   "an.why.forced": "Coup forcé : l'adversaire menaçait de faire cinq, il fallait bloquer ici.",
-  "level.locked": "Bats le niveau {n} ({name}) pour débloquer celui-ci.",
   "label.name": "Ton nom",
   "profile.legend": "Tu as atteint le titre suprême : Légende.",
   "v.ninuki.d": "Encadre une paire adverse (X O O X) pour la capturer. 5 alignées ou 5 captures gagnent.",
@@ -4639,7 +4654,7 @@ I18N.add('fr', {
   "stats.k.allowedWin": "victoire forcée laissée à l'adversaire",
   "stats.k.allowedCombo": "combinaison adverse laissée possible",
   "an.bfx.safe": "Meilleur coup : {cell}, qui ne laissait aucune victoire forcée à l'adversaire.",
-  "an.why.good": "Bon coup : presque aussi fort que le meilleur coup de l'ordi (moins de 10 points d'écart).",
+  "an.why.good": "Bon coup : presque aussi fort que le meilleur coup de l'IA (moins de 10 points d'écart).",
   "an.head.lost": "Ta partie a basculé au coup {n} : il fallait jouer en {cell} (rond bleu « ici »).",
   "an.head.lostNoBest": "Ta partie a basculé au coup {n}.",
   "an.head.lostClean": "L'adversaire a très bien joué : aucune grosse erreur de ta part. Rejoue la partie pour voir comment il a construit son attaque.",
@@ -4657,7 +4672,7 @@ I18N.add('fr', {
   "an.tip.three": "Un « trois ouvert » adverse (3 pierres, deux bouts libres) doit être fermé tout de suite : au coup suivant, il devient un quatre ouvert, impossible à arrêter.",
   "an.tip.attack": "Pense aussi à attaquer : un coup qui forme un trois ouvert ou un quatre oblige l'adversaire à répondre et te donne l'initiative.",
   "an.tip.place": "Chaque coup doit servir deux fois : prolonger tes lignes et gêner celles de l'adversaire. Joue au contact des pierres déjà posées.",
-  "an.tip.level": "Belle partie ! Pour progresser, essaie un niveau plus fort contre l'ordi.",
+  "an.tip.level": "Belle partie ! Pour progresser, essaie un niveau plus fort contre l'IA.",
   "an.train": "▶ S'entraîner : « {cat} »",
   "an.showAll": "Voir toute l'analyse (courbe, ouverture, tous les coups)",
   "an.hideAll": "Masquer le détail",
@@ -4689,9 +4704,9 @@ I18N.add('fr', {
   "cs.sc.analysis.d": "Le coup qui a tout fait basculer, où il fallait jouer et pourquoi, un conseil pour progresser. Chaque coup est noté, du Brillant à la Gaffe.",
   "cs.sc.analysis.sample": "« Ta partie a basculé ici : il fallait fermer le trois ouvert (rond bleu). »",
   "cs.sc.puzzles.t": "279 problèmes pour t'entraîner",
-  "cs.sc.puzzles.d": "De « Gagne en 1 coup » à « Défends-toi » : des situations courtes, tirées de parties de l'ordi et toutes vérifiées.",
+  "cs.sc.puzzles.d": "De « Gagne en 1 coup » à « Défends-toi » : des situations courtes, tirées de parties de l'IA et toutes vérifiées.",
   "cs.sc.hints.t": "Un entraîneur qui montre les dangers",
-  "cs.sc.hints.d": "Contre l'ordi, le bouton 👁 entoure les cases où tu gagnes et celles où l'adversaire menace. Jamais en partie classée.",
+  "cs.sc.hints.d": "Contre l'IA, le bouton 👁 entoure les cases où tu gagnes et celles où l'adversaire menace. Jamais en partie classée.",
   "cs.sc.stats.t": "Tes progrès en détail",
   "cs.sc.stats.d": "Ta réussite avec les Noirs et les Blancs, ton erreur la plus fréquente, ta progression partie après partie. En ligne, ta fiche de style est visible par tes adversaires.",
   "cs.sc.gold.t": "Ton nom en or",
@@ -4716,10 +4731,110 @@ I18N.add('fr', {
   "sto.none": "Inscris-toi dans l'onglet En ligne pour affronter de vrais joueurs : tes statistiques apparaîtront ici.",
   "sto.note": "Ta présentation, visible par les autres joueurs, se base uniquement sur tes parties en ligne.",
   "pres.basis": "D'après ses parties en ligne.",
-  "stats.aiNote": "Victoires par couleur et erreurs : parties contre l'ordi.",
-  "label.stats": "Statistiques contre l'ordi",
+  "stats.aiNote": "Victoires par couleur et erreurs : parties contre l'IA.",
+  "label.stats": "Statistiques contre l'IA",
   "st.games": "Parties jouées",
-  "rank.kyu1": "1ᵉʳ kyu"
+  "rank.kyu1": "1ᵉʳ kyu",
+  "lvl.full": "{name} (niveau {n})",
+  "char.1.e": "la Fleur qui s'éveille",
+  "char.1.s": "Joue souvent au hasard et oublie de bloquer.",
+  "char.1.q": "Je viens d'apprendre les règles… On joue doucement ?",
+  "char.1.w": "Bravo ! Tu m'as montré comment on aligne cinq.",
+  "char.1.l": "Oh ! J'ai gagné ? Je n'y crois pas !",
+  "char.2.e": "le Petit Curieux",
+  "char.2.s": "Bloque souvent les menaces évidentes, mais se laisse distraire.",
+  "char.2.q": "Je regarde tout, mais je ne vois pas tout !",
+  "char.2.w": "Tu as été plus attentif que moi.",
+  "char.2.l": "Ha ! Cette fois, j'ai tout vu.",
+  "char.3.e": "l'Eau tranquille",
+  "char.3.s": "Joue des coups solides, mais sans plan.",
+  "char.3.q": "L'eau avance lentement, mais elle avance.",
+  "char.3.w": "Tu as trouvé le passage. Joli.",
+  "char.3.l": "Patience… l'eau finit toujours par passer.",
+  "char.4.e": "le Bambou droit",
+  "char.4.s": "Ne rate presque jamais un coup direct : gagne dès qu'il peut et bloque les quatre.",
+  "char.4.q": "Je ne laisse rien passer devant moi.",
+  "char.4.w": "Tu m'as eu par le côté. Bien joué.",
+  "char.4.l": "Droit et sans erreur : voilà le bambou.",
+  "char.5.e": "le Nuage qui voit loin",
+  "char.5.s": "Réfléchit deux coups à l'avance.",
+  "char.5.q": "D'en haut, je vois tes plans venir.",
+  "char.5.w": "Je ne t'ai pas vu arriver. Impressionnant.",
+  "char.5.l": "Ton attaque s'est dissipée comme la brume.",
+  "char.6.e": "l'Ombre",
+  "char.6.s": "Prépare des combinaisons gagnantes en silence.",
+  "char.6.q": "Pendant que tu regardes ici, je prépare là-bas.",
+  "char.6.w": "Tu as éclairé mon piège. Respect.",
+  "char.6.l": "Tu n'as pas vu l'ombre approcher.",
+  "char.7.e": "le Tonnerre",
+  "char.7.s": "Attaque fort et calcule loin.",
+  "char.7.q": "Quand le tonnerre gronde, il est déjà trop tard.",
+  "char.7.w": "Tu as résisté à l'orage. Rare.",
+  "char.7.l": "La foudre ne frappe jamais deux fois… elle n'en a pas besoin.",
+  "char.8.e": "le Vieux Sage",
+  "char.8.s": "Voit tes combinaisons et les casse avant qu'elles ne frappent.",
+  "char.8.q": "J'ai joué plus de parties que tu n'as vu de levers de soleil.",
+  "char.8.w": "Enfin un élève qui dépasse le maître.",
+  "char.8.l": "Reviens quand tu verras le plateau entier.",
+  "chap.label": "Chapitre {n} · {t}",
+  "chap.1": "Les premiers pas",
+  "chap.2": "L'eau et le bois",
+  "chap.3": "Le ciel et l'ombre",
+  "chap.4": "L'orage et la sagesse",
+  "chap.gardian": "Gardien du chapitre",
+  "ch.intro": "4 chapitres. Dans chacun : 2 adversaires, 4 défis, puis un Gardien à vaincre pour gagner son trophée.",
+  "boss.lockCh": "Réussis les 4 défis du chapitre {n} pour l'affronter.",
+  "lvl.locked1": "Bats {name} (niveau {n}) pour débloquer celui-ci.",
+  "who.lvl": "Niveau {n} · {color}",
+  "lvl.1": "Hana",
+  "lvl.2": "Kenta",
+  "lvl.3": "Mizu",
+  "lvl.4": "Take",
+  "lvl.5": "Kumo",
+  "lvl.6": "Kage",
+  "lvl.7": "Kaminari",
+  "lvl.8": "Gen",
+  "nt.beat": "Battre {name} (niveau {n})",
+  "nt.gm": "{a}/{b} victoires contre Gen (niveau 8)",
+  "ladder.gm": "{gm} victoires contre Gen (niveau 8)",
+  "ch.c1.n": "Premiers pas",
+  "ch.c1.d": "Battre Hana (niveau 1).",
+  "ch.c2.n": "L'élève",
+  "ch.c2.d": "Battre Kenta (niveau 2).",
+  "ch.c3.n": "Second à jouer",
+  "ch.c3.d": "Battre Kenta (niveau 2) avec les Blancs.",
+  "ch.c4.n": "Grand plateau",
+  "ch.c4.d": "Battre Kenta (niveau 2) sur 19×19.",
+  "ch.c5.n": "Patience",
+  "ch.c5.d": "Battre Mizu (niveau 3).",
+  "ch.c6.n": "Le chasseur",
+  "ch.c6.d": "Gagner par captures contre Mizu (niveau 3, Ninuki).",
+  "ch.c7.n": "Cinq, pas six",
+  "ch.c7.d": "Battre Take (niveau 4) en Gomoku standard.",
+  "ch.c8.n": "Bloqué des deux côtés",
+  "ch.c8.d": "Battre Take (niveau 4) au Caro.",
+  "ch.c9.n": "Voir loin",
+  "ch.c9.d": "Battre Kumo (niveau 5).",
+  "ch.c10.n": "Sous contrainte",
+  "ch.c10.d": "Battre Kumo (niveau 5) au Renju avec les Noirs.",
+  "ch.c11.n": "Dans l'ombre",
+  "ch.c11.d": "Battre Kage (niveau 6).",
+  "ch.c12.n": "Sans retour",
+  "ch.c12.d": "Battre Kage (niveau 6) sans annuler.",
+  "ch.c13.n": "L'orage",
+  "ch.c13.d": "Battre Kaminari (niveau 7).",
+  "ch.c14.n": "Face à l'orage",
+  "ch.c14.d": "Battre Kaminari (niveau 7) avec les Blancs.",
+  "ch.c15.n": "Le vieux sage",
+  "ch.c15.d": "Battre Gen (niveau 8).",
+  "ch.c16.n": "La dernière leçon",
+  "ch.c16.d": "Battre Gen (niveau 8) sans annuler.",
+  "ach.niv3.d": "Battre Mizu (niveau 3).",
+  "ach.niv5.d": "Battre Kumo (niveau 5).",
+  "ach.niv6.d": "Battre Kage (niveau 6).",
+  "ach.niv7.d": "Battre Kaminari (niveau 7).",
+  "ach.niv8.d": "Battre Gen (niveau 8).",
+  "char.say": "{who} : « {q} »"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -4731,7 +4846,7 @@ I18N.add('en', {
   'label.mode': 'Mode', 'label.difficulty': 'Difficulty',
   'label.rules': 'Rules', 'label.size': 'Board size', 'btn.play': 'PLAY',
   'mode.ai': 'Vs AI', 'mode.local': '2 players',
-  'level.label': 'Level {n} · {name}', 'level.locked': "Beat level {n} ({name}) to unlock this one.",
+  'level.label': 'Level {n} · {name}',
   'color.black': 'Black', 'color.white': 'White',
   'ch.heading': 'The Master\'s Path', 'ch.progress': '{n} / {total} challenges completed. Each one unlocks the next.',
   'ch.allDone': 'All challenges completed. Respect, Master.', 'ch.noUndo': 'no undo',
@@ -4744,11 +4859,11 @@ I18N.add('en', {
   'reset.text': 'XP, coins, titles, achievements, challenges and purchases will be erased. This cannot be undone.',
   'reset.ok': 'Erase my progress', 'toast.reset': 'Progress reset',
   'profile.legend': "You have reached the supreme title: Legend.", 'ladder.start': 'Starting title',
-  'ladder.need': '{wins} wins · beat level {beat}', 'ladder.gm': '{gm} wins against the Grandmaster',
+  'ladder.need': '{wins} wins · beat level {beat}', 'ladder.gm': "{gm} wins vs Gen (level 8)",
   'st.games': "Games played", 'st.wins': 'Wins', 'st.rate': 'Win rate', 'st.streak': 'Best streak',
   'st.losses': 'Losses', 'st.local': '2-player games', 'st.lvl': 'Lv. {n}',
-  'nt.wins': '{a}/{b} wins against the AI', 'nt.beat': 'Beat the {name} AI (level {n})',
-  'nt.gm': '{a}/{b} wins against the Grandmaster',
+  'nt.wins': '{a}/{b} wins against the AI', 'nt.beat': "Beat {name} (level {n})",
+  'nt.gm': "{a}/{b} wins vs Gen (level 8)",
   'pc.level': 'Level {n}', 'pc.xp': '{a} / {b} XP',
   'who.ai': 'AI · {name}', 'who.player': 'Player {n}', 'who.sub': '{title} · {color}', 'captures': 'Captures {a}/{b}',
   'msg.thinking': 'The AI is thinking…', 'msg.turn': '{color} to play', 'msg.forbidden': 'Forbidden move: {reason}',
@@ -4772,16 +4887,16 @@ I18N.add('en', {
   'v.renju.n': 'Renju', 'v.renju.d': 'Black: 3-3, 4-4 and 6+ are forbidden, exactly 5 to win. White: 5 or more.',
   'v.caro.n': 'Caro (Vietnam)', 'v.caro.d': '5 or more wins, unless both ends are blocked by the opponent.',
   'v.ninuki.n': 'Ninuki-renju (captures)', 'v.ninuki.d': "Flank an enemy pair (X O O X) to capture it. 5 in a row or 5 captures wins.",
-  'lvl.1': 'Novice', 'lvl.2': 'Apprentice', 'lvl.3': 'Amateur', 'lvl.4': 'Tactician',
-  'lvl.5': 'Strategist', 'lvl.6': 'Expert', 'lvl.7': 'Master', 'lvl.8': 'Grandmaster',
+  'lvl.1': "Hana", 'lvl.2': "Kenta", 'lvl.3': "Mizu", 'lvl.4': "Take",
+  'lvl.5': "Kumo", 'lvl.6': "Kage", 'lvl.7': "Kaminari", 'lvl.8': "Gen",
   'title.apprenti': 'Apprentice', 'title.initie': 'Initiate', 'title.tacticien': 'Tactician', 'title.stratege': 'Strategist',
   'title.expert': 'Expert', 'title.maitre': 'Master', 'title.grandmaitre': 'Grandmaster', 'title.legende': 'Legend',
   'ach.premiere.n': 'First blood', 'ach.premiere.d': 'Win a game against the AI.',
-  'ach.niv3.n': 'Getting serious', 'ach.niv3.d': 'Beat the Amateur (level 3).',
-  'ach.niv5.n': 'Strategic mind', 'ach.niv5.d': 'Beat the Strategist (level 5).',
-  'ach.niv6.n': 'Expertise', 'ach.niv6.d': 'Beat the Expert (level 6).',
-  'ach.niv7.n': 'The student surpasses', 'ach.niv7.d': 'Beat the Master (level 7).',
-  'ach.niv8.n': 'The summit', 'ach.niv8.d': 'Beat the Grandmaster.',
+  'ach.niv3.n': 'Getting serious', 'ach.niv3.d': "Beat Mizu (level 3).",
+  'ach.niv5.n': 'Strategic mind', 'ach.niv5.d': "Beat Kumo (level 5).",
+  'ach.niv6.n': 'Expertise', 'ach.niv6.d': "Beat Kage (level 6).",
+  'ach.niv7.n': 'The student surpasses', 'ach.niv7.d': "Beat Kaminari (level 7).",
+  'ach.niv8.n': 'The summit', 'ach.niv8.d': "Beat Gen (level 8).",
   'ach.serie3.n': 'In the groove', 'ach.serie3.d': '3 wins in a row.',
   'ach.serie10.n': 'Unstoppable', 'ach.serie10.d': '10 wins in a row.',
   'ach.eclair.n': 'Lightning', 'ach.eclair.d': 'Win in 15 moves or fewer (level 3+).',
@@ -4794,22 +4909,22 @@ I18N.add('en', {
   'ach.grand.n': 'Wide open', 'ach.grand.d': 'Win on 19×19 (level 3+).',
   'ach.assidu.n': 'Dedicated', 'ach.assidu.d': 'Play 50 games.',
   'ach.veteran.n': 'Veteran', 'ach.veteran.d': 'Play 200 games.',
-  'ch.c1.n': 'First steps', 'ch.c1.d': 'Beat the Novice.',
-  'ch.c2.n': 'The pupil', 'ch.c2.d': 'Beat the Apprentice.',
-  'ch.c3.n': 'The amateur', 'ch.c3.d': 'Beat the Amateur.',
-  'ch.c4.n': 'Second to move', 'ch.c4.d': 'Beat the Amateur as White.',
-  'ch.c5.n': 'Big board', 'ch.c5.d': 'Beat the Amateur on 19×19.',
-  'ch.c6.n': 'Five, not six', 'ch.c6.d': 'Beat the Tactician at Standard Gomoku.',
-  'ch.c7.n': 'The hunter', 'ch.c7.d': 'Win by captures against the Amateur (Ninuki).',
-  'ch.c8.n': 'Blocked on both ends', 'ch.c8.d': 'Beat the Tactician at Caro.',
-  'ch.c9.n': 'Speed run', 'ch.c9.d': 'Beat the Tactician in 25 moves or fewer.',
-  'ch.c10.n': 'Under constraint', 'ch.c10.d': 'Beat the Tactician at Renju as Black.',
-  'ch.c11.n': 'The strategist', 'ch.c11.d': 'Beat the Strategist.',
-  'ch.c12.n': 'No safety net', 'ch.c12.d': 'Beat the Strategist without undoing.',
-  'ch.c13.n': 'The expert', 'ch.c13.d': 'Beat the Expert.',
-  'ch.c14.n': 'Expert Renju', 'ch.c14.d': 'Beat the Expert at Renju as White.',
-  'ch.c15.n': 'The master', 'ch.c15.d': 'Beat the Master.',
-  'ch.c16.n': 'The Grandmaster', 'ch.c16.d': 'Beat the Grandmaster without undoing.',
+  'ch.c1.n': "First steps", 'ch.c1.d': "Beat Hana (level 1).",
+  'ch.c2.n': "The student", 'ch.c2.d': "Beat Kenta (level 2).",
+  'ch.c3.n': "Second to play", 'ch.c3.d': "Beat Kenta (level 2) with White.",
+  'ch.c4.n': "Big board", 'ch.c4.d': "Beat Kenta (level 2) on 19×19.",
+  'ch.c5.n': "Patience", 'ch.c5.d': "Beat Mizu (level 3).",
+  'ch.c6.n': "The hunter", 'ch.c6.d': "Win by captures against Mizu (level 3, Ninuki).",
+  'ch.c7.n': "Five, not six", 'ch.c7.d': "Beat Take (level 4) in standard Gomoku.",
+  'ch.c8.n': "Blocked on both sides", 'ch.c8.d': "Beat Take (level 4) at Caro.",
+  'ch.c9.n': "Seeing far", 'ch.c9.d': "Beat Kumo (level 5).",
+  'ch.c10.n': "Under constraint", 'ch.c10.d': "Beat Kumo (level 5) at Renju with Black.",
+  'ch.c11.n': "In the shadow", 'ch.c11.d': "Beat Kage (level 6).",
+  'ch.c12.n': "No way back", 'ch.c12.d': "Beat Kage (level 6) without undoing.",
+  'ch.c13.n': "The storm", 'ch.c13.d': "Beat Kaminari (level 7).",
+  'ch.c14.n': "Facing the storm", 'ch.c14.d': "Beat Kaminari (level 7) with White.",
+  'ch.c15.n': "The old sage", 'ch.c15.d': "Beat Gen (level 8).",
+  'ch.c16.n': "The last lesson", 'ch.c16.d': "Beat Gen (level 8) without undoing.",
 
   // Rareté, matériaux et Gardiens
 
@@ -4823,14 +4938,12 @@ I18N.add('en', {
 
 
 
-  "boss.heading": "The Guardians",
-  "boss.intro": "Four mighty Guardians await after the Grandmaster. Defeat them to earn their trophy.",
+
   "boss.youFirst": "you move first",
   "boss.bossFirst": "he moves first",
   "boss.think": "thinks {n} s",
   "boss.timer": "{n} s per move",
-  "boss.locked1": "Beat the Grandmaster (level 8) to face him.",
-  "boss.lockedN": "Defeat {name} to face him.",
+
   "boss.beaten": "Defeated ×{n}",
   "boss.fight": "Face",
   "boss.rematch": "Rematch",
@@ -5045,10 +5158,8 @@ I18N.add('en', {
 
 
 
-
   "club.name": "Master's Club",
   "club.discover": "Discover the Master's Club",
-
   "club.member": "Club member until {date}",
   "club.memberShort": "Club member · until {date}",
   "club.restore": "Restore my subscription",
@@ -5121,13 +5232,11 @@ I18N.add('en', {
 
 
 
-
   "intro.skip": "Skip",
   "intro.title": "Line up 5 stones. That's it.",
   "intro.sub": "Tap the golden spot to place the 5th stone.",
   "intro.done": "Well done! Five in a row: you win.",
   "intro.go": "Play my first game",
-
 
 
 
@@ -5151,7 +5260,6 @@ I18N.add('en', {
   "resume.info": "Against {who} · {n} moves",
   "resume.saved": "Game saved: tap “Continue” to resume it.",
   "btn.viewLine": "See the line",
-
 
   "cs.yearly": "Yearly — {price} / month",
   "cs.yearlySub": "{price} billed yearly",
@@ -5189,7 +5297,6 @@ I18N.add('en', {
 
 
 
-
   "tab.learn": "Learn",
   "learn.heading": "Learn",
   "learn.intro": "Puzzles to train with and analysis of your games to improve.",
@@ -5215,7 +5322,6 @@ I18N.add('en', {
   "btn.close": "Close",
   "pz.daily": "Daily puzzle",
   "pz.title": "Puzzle #{n}",
-
 
   "pz.yourMove": "Your move: tap a spot.",
   "pz.continue": "Well spotted! The opponent has to block. Keep going.",
@@ -5275,7 +5381,6 @@ I18N.add('en', {
   "an.r.loss": "Loss",
   "an.r.draw": "Draw",
   "an.r.local": "Two-player game",
-
   "stats.title": "My progress",
   "stats.puzzles": "puzzles solved",
   "stats.analyses": "games analysed",
@@ -5403,7 +5508,6 @@ I18N.add('en', {
   "an.cls.inaccuracy": "Inaccuracy",
   "an.cls.mistake": "Mistake",
   "an.cls.blunder": "Blunder",
-
   "an.more2": "With the Master's Club: every move rated (Brilliant to Blunder), the advantage graph, turning points, missed combinations and the line the AI would have played.",
   "an.curveTitle": "Chance of winning, move by move",
   "an.curveVal": "After move {n} · Black {b}% · White {w}%",
@@ -5455,7 +5559,6 @@ I18N.add('en', {
   "an.pfx.allowedCombo": "This move let the opponent start a winning combination (at {cell}): from then on, no defense was possible.",
   "an.t.lostAnyway": "The game was already lost: the opponent had a forced win whatever move was played. The mistake is earlier (look for the previous ??).",
   "an.why.forced": "Forced move: the opponent threatened five, you had to block here.",
-  "level.locked": "Beat level {n} ({name}) to unlock this one.",
   "label.name": "Your name",
   "profile.legend": "You have reached the supreme title: Legend.",
   "v.ninuki.d": "Flank an enemy pair (X O O X) to capture it. 5 in a row or 5 captures wins.",
@@ -5552,7 +5655,107 @@ I18N.add('en', {
   "stats.aiNote": "Wins by color and mistakes: games vs the AI.",
   "label.stats": "Stats vs the AI",
   "st.games": "Games played",
-  "rank.kyu1": "1 kyu"
+  "rank.kyu1": "1 kyu",
+  "lvl.full": "{name} (level {n})",
+  "char.1.e": "the Awakening Flower",
+  "char.1.s": "Often plays at random and forgets to block.",
+  "char.1.q": "I just learned the rules… Shall we play gently?",
+  "char.1.w": "Well done! You showed me how to make five.",
+  "char.1.l": "Oh! I won? I can't believe it!",
+  "char.2.e": "the Little Curious One",
+  "char.2.s": "Often blocks obvious threats, but gets distracted.",
+  "char.2.q": "I look at everything, but I don't see everything!",
+  "char.2.w": "You were more careful than me.",
+  "char.2.l": "Ha! This time, I saw everything.",
+  "char.3.e": "the Still Water",
+  "char.3.s": "Plays solid moves, but without a plan.",
+  "char.3.q": "Water moves slowly, but it moves.",
+  "char.3.w": "You found the way through. Nice.",
+  "char.3.l": "Patience… water always finds a way.",
+  "char.4.e": "the Upright Bamboo",
+  "char.4.s": "Almost never misses a direct move: wins as soon as he can and blocks fours.",
+  "char.4.q": "I let nothing pass in front of me.",
+  "char.4.w": "You got me from the side. Well played.",
+  "char.4.l": "Straight and flawless: that's the bamboo.",
+  "char.5.e": "the Far-Seeing Cloud",
+  "char.5.s": "Thinks two moves ahead.",
+  "char.5.q": "From up here, I see your plans coming.",
+  "char.5.w": "I didn't see you coming. Impressive.",
+  "char.5.l": "Your attack faded like mist.",
+  "char.6.e": "the Shadow",
+  "char.6.s": "Quietly prepares winning combinations.",
+  "char.6.q": "While you look here, I prepare over there.",
+  "char.6.w": "You shone a light on my trap. Respect.",
+  "char.6.l": "You didn't see the shadow coming.",
+  "char.7.e": "the Thunder",
+  "char.7.s": "Attacks hard and calculates deep.",
+  "char.7.q": "When thunder rumbles, it's already too late.",
+  "char.7.w": "You withstood the storm. Rare.",
+  "char.7.l": "Lightning never strikes twice… it doesn't need to.",
+  "char.8.e": "the Old Sage",
+  "char.8.s": "Sees your combinations and breaks them before they strike.",
+  "char.8.q": "I've played more games than you've seen sunrises.",
+  "char.8.w": "At last, a student who surpasses the master.",
+  "char.8.l": "Come back when you see the whole board.",
+  "chap.label": "Chapter {n} · {t}",
+  "chap.1": "First steps",
+  "chap.2": "Water and wood",
+  "chap.3": "Sky and shadow",
+  "chap.4": "Storm and wisdom",
+  "chap.gardian": "Chapter Guardian",
+  "ch.intro": "4 chapters. In each one: 2 opponents, 4 challenges, then a Guardian to defeat to win their trophy.",
+  "boss.lockCh": "Complete the 4 challenges of chapter {n} to face them.",
+  "lvl.locked1": "Beat {name} (level {n}) to unlock this one.",
+  "who.lvl": "Level {n} · {color}",
+  "lvl.1": "Hana",
+  "lvl.2": "Kenta",
+  "lvl.3": "Mizu",
+  "lvl.4": "Take",
+  "lvl.5": "Kumo",
+  "lvl.6": "Kage",
+  "lvl.7": "Kaminari",
+  "lvl.8": "Gen",
+  "nt.beat": "Beat {name} (level {n})",
+  "nt.gm": "{a}/{b} wins vs Gen (level 8)",
+  "ladder.gm": "{gm} wins vs Gen (level 8)",
+  "ch.c1.n": "First steps",
+  "ch.c1.d": "Beat Hana (level 1).",
+  "ch.c2.n": "The student",
+  "ch.c2.d": "Beat Kenta (level 2).",
+  "ch.c3.n": "Second to play",
+  "ch.c3.d": "Beat Kenta (level 2) with White.",
+  "ch.c4.n": "Big board",
+  "ch.c4.d": "Beat Kenta (level 2) on 19×19.",
+  "ch.c5.n": "Patience",
+  "ch.c5.d": "Beat Mizu (level 3).",
+  "ch.c6.n": "The hunter",
+  "ch.c6.d": "Win by captures against Mizu (level 3, Ninuki).",
+  "ch.c7.n": "Five, not six",
+  "ch.c7.d": "Beat Take (level 4) in standard Gomoku.",
+  "ch.c8.n": "Blocked on both sides",
+  "ch.c8.d": "Beat Take (level 4) at Caro.",
+  "ch.c9.n": "Seeing far",
+  "ch.c9.d": "Beat Kumo (level 5).",
+  "ch.c10.n": "Under constraint",
+  "ch.c10.d": "Beat Kumo (level 5) at Renju with Black.",
+  "ch.c11.n": "In the shadow",
+  "ch.c11.d": "Beat Kage (level 6).",
+  "ch.c12.n": "No way back",
+  "ch.c12.d": "Beat Kage (level 6) without undoing.",
+  "ch.c13.n": "The storm",
+  "ch.c13.d": "Beat Kaminari (level 7).",
+  "ch.c14.n": "Facing the storm",
+  "ch.c14.d": "Beat Kaminari (level 7) with White.",
+  "ch.c15.n": "The old sage",
+  "ch.c15.d": "Beat Gen (level 8).",
+  "ch.c16.n": "The last lesson",
+  "ch.c16.d": "Beat Gen (level 8) without undoing.",
+  "ach.niv3.d": "Beat Mizu (level 3).",
+  "ach.niv5.d": "Beat Kumo (level 5).",
+  "ach.niv6.d": "Beat Kage (level 6).",
+  "ach.niv7.d": "Beat Kaminari (level 7).",
+  "ach.niv8.d": "Beat Gen (level 8).",
+  "char.say": "{who}: “{q}”"
 });
 </script>
 <script id="src-lang-es">
@@ -5562,7 +5765,7 @@ I18N.add('es', {
   'label.mode': 'Modo', 'label.difficulty': 'Dificultad',
   'label.rules': 'Reglas', 'label.size': 'Tamaño del tablero', 'btn.play': 'JUGAR',
   'mode.ai': 'Contra la IA', 'mode.local': '2 jugadores',
-  'level.label': 'Nivel {n} · {name}', 'level.locked': "Vence al nivel {n} ({name}) para desbloquear este.",
+  'level.label': 'Nivel {n} · {name}',
   'color.black': 'Negras', 'color.white': 'Blancas',
   'ch.heading': 'El camino del Maestro', 'ch.progress': '{n} / {total} desafíos superados. Cada uno desbloquea el siguiente.',
   'ch.allDone': 'Todos los desafíos superados. Respeto, Maestro.', 'ch.noUndo': 'sin deshacer',
@@ -5575,11 +5778,11 @@ I18N.add('es', {
   'reset.text': 'Se borrarán XP, monedas, títulos, logros, desafíos y compras. No se puede deshacer.',
   'reset.ok': 'Borrar mi progreso', 'toast.reset': 'Progreso reiniciado',
   'profile.legend': "Has alcanzado el título supremo: Leyenda.", 'ladder.start': 'Título inicial',
-  'ladder.need': '{wins} victorias · vencer al nivel {beat}', 'ladder.gm': '{gm} victorias contra el Gran Maestro',
+  'ladder.need': '{wins} victorias · vencer al nivel {beat}', 'ladder.gm': "{gm} victorias contra Gen (nivel 8)",
   'st.games': "Partidas jugadas", 'st.wins': 'Victorias', 'st.rate': 'Porcentaje de victorias', 'st.streak': 'Mejor racha',
   'st.losses': 'Derrotas', 'st.local': 'Partidas a 2', 'st.lvl': 'Niv. {n}',
-  'nt.wins': '{a}/{b} victorias contra la IA', 'nt.beat': 'Vencer a la IA {name} (nivel {n})',
-  'nt.gm': '{a}/{b} victorias contra el Gran Maestro',
+  'nt.wins': '{a}/{b} victorias contra la IA', 'nt.beat': "Vencer a {name} (nivel {n})",
+  'nt.gm': "{a}/{b} victorias contra Gen (nivel 8)",
   'pc.level': 'Nivel {n}', 'pc.xp': '{a} / {b} XP',
   'who.ai': 'IA · {name}', 'who.player': 'Jugador {n}', 'who.sub': '{title} · {color}', 'captures': 'Capturas {a}/{b}',
   'msg.thinking': 'La IA está pensando…', 'msg.turn': 'Turno de las {color}', 'msg.forbidden': 'Jugada prohibida: {reason}',
@@ -5603,16 +5806,16 @@ I18N.add('es', {
   'v.renju.n': 'Renju', 'v.renju.d': 'Negras: 3-3, 4-4 y 6+ prohibidos, exactamente 5 para ganar. Blancas: 5 o más.',
   'v.caro.n': 'Caro (Vietnam)', 'v.caro.d': '5 o más ganan, salvo si ambos extremos están bloqueados por el rival.',
   'v.ninuki.n': 'Ninuki-renju (capturas)', 'v.ninuki.d': "Rodea una pareja rival (X O O X) para capturarla. 5 en línea o 5 capturas ganan.",
-  'lvl.1': 'Novato', 'lvl.2': 'Aprendiz', 'lvl.3': 'Aficionado', 'lvl.4': 'Táctico',
-  'lvl.5': 'Estratega', 'lvl.6': 'Experto', 'lvl.7': 'Maestro', 'lvl.8': 'Gran Maestro',
+  'lvl.1': "Hana", 'lvl.2': "Kenta", 'lvl.3': "Mizu", 'lvl.4': "Take",
+  'lvl.5': "Kumo", 'lvl.6': "Kage", 'lvl.7': "Kaminari", 'lvl.8': "Gen",
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Táctico', 'title.stratege': 'Estratega',
   'title.expert': 'Experto', 'title.maitre': 'Maestro', 'title.grandmaitre': 'Gran Maestro', 'title.legende': 'Leyenda',
   'ach.premiere.n': 'Primera sangre', 'ach.premiere.d': 'Gana una partida contra la IA.',
-  'ach.niv3.n': 'Esto se pone serio', 'ach.niv3.d': 'Vence al Aficionado (nivel 3).',
-  'ach.niv5.n': 'Mente estratégica', 'ach.niv5.d': 'Vence al Estratega (nivel 5).',
-  'ach.niv6.n': 'Pericia', 'ach.niv6.d': 'Vence al Experto (nivel 6).',
-  'ach.niv7.n': 'El alumno supera', 'ach.niv7.d': 'Vence al Maestro (nivel 7).',
-  'ach.niv8.n': 'La cumbre', 'ach.niv8.d': 'Vence al Gran Maestro.',
+  'ach.niv3.n': 'Esto se pone serio', 'ach.niv3.d': "Vence a Mizu (nivel 3).",
+  'ach.niv5.n': 'Mente estratégica', 'ach.niv5.d': "Vence a Kumo (nivel 5).",
+  'ach.niv6.n': 'Pericia', 'ach.niv6.d': "Vence a Kage (nivel 6).",
+  'ach.niv7.n': 'El alumno supera', 'ach.niv7.d': "Vence a Kaminari (nivel 7).",
+  'ach.niv8.n': 'La cumbre', 'ach.niv8.d': "Vence a Gen (nivel 8).",
   'ach.serie3.n': 'Con ritmo', 'ach.serie3.d': '3 victorias seguidas.',
   'ach.serie10.n': 'Imparable', 'ach.serie10.d': '10 victorias seguidas.',
   'ach.eclair.n': 'Relámpago', 'ach.eclair.d': 'Gana en 15 jugadas o menos (nivel 3+).',
@@ -5625,22 +5828,22 @@ I18N.add('es', {
   'ach.grand.n': 'Gran espacio', 'ach.grand.d': 'Gana en 19×19 (nivel 3+).',
   'ach.assidu.n': 'Constante', 'ach.assidu.d': 'Juega 50 partidas.',
   'ach.veteran.n': 'Veterano', 'ach.veteran.d': 'Juega 200 partidas.',
-  'ch.c1.n': 'Primeros pasos', 'ch.c1.d': 'Vence al Novato.',
-  'ch.c2.n': 'El alumno', 'ch.c2.d': 'Vence al Aprendiz.',
-  'ch.c3.n': 'El aficionado', 'ch.c3.d': 'Vence al Aficionado.',
-  'ch.c4.n': 'Segundo en jugar', 'ch.c4.d': 'Vence al Aficionado con blancas.',
-  'ch.c5.n': 'Tablero grande', 'ch.c5.d': 'Vence al Aficionado en 19×19.',
-  'ch.c6.n': 'Cinco, no seis', 'ch.c6.d': 'Vence al Táctico en Gomoku estándar.',
-  'ch.c7.n': 'El cazador', 'ch.c7.d': 'Gana por capturas contra el Aficionado (Ninuki).',
-  'ch.c8.n': 'Bloqueado por ambos lados', 'ch.c8.d': 'Vence al Táctico en Caro.',
-  'ch.c9.n': 'A toda velocidad', 'ch.c9.d': 'Vence al Táctico en 25 jugadas como máximo.',
-  'ch.c10.n': 'Bajo restricción', 'ch.c10.d': 'Vence al Táctico en Renju con negras.',
-  'ch.c11.n': 'El estratega', 'ch.c11.d': 'Vence al Estratega.',
-  'ch.c12.n': 'Sin red', 'ch.c12.d': 'Vence al Estratega sin deshacer.',
-  'ch.c13.n': 'El experto', 'ch.c13.d': 'Vence al Experto.',
-  'ch.c14.n': 'Renju de experto', 'ch.c14.d': 'Vence al Experto en Renju con blancas.',
-  'ch.c15.n': 'El maestro', 'ch.c15.d': 'Vence al Maestro.',
-  'ch.c16.n': 'El Gran Maestro', 'ch.c16.d': 'Vence al Gran Maestro sin deshacer.',
+  'ch.c1.n': "Primeros pasos", 'ch.c1.d': "Vence a Hana (nivel 1).",
+  'ch.c2.n': "El alumno", 'ch.c2.d': "Vence a Kenta (nivel 2).",
+  'ch.c3.n': "Segundo en jugar", 'ch.c3.d': "Vence a Kenta (nivel 2) con blancas.",
+  'ch.c4.n': "Tablero grande", 'ch.c4.d': "Vence a Kenta (nivel 2) en 19×19.",
+  'ch.c5.n': "Paciencia", 'ch.c5.d': "Vence a Mizu (nivel 3).",
+  'ch.c6.n': "El cazador", 'ch.c6.d': "Gana por capturas contra Mizu (nivel 3, Ninuki).",
+  'ch.c7.n': "Cinco, no seis", 'ch.c7.d': "Vence a Take (nivel 4) en Gomoku estándar.",
+  'ch.c8.n': "Bloqueado por ambos lados", 'ch.c8.d': "Vence a Take (nivel 4) en Caro.",
+  'ch.c9.n': "Ver lejos", 'ch.c9.d': "Vence a Kumo (nivel 5).",
+  'ch.c10.n': "Bajo restricciones", 'ch.c10.d': "Vence a Kumo (nivel 5) en Renju con negras.",
+  'ch.c11.n': "En la sombra", 'ch.c11.d': "Vence a Kage (nivel 6).",
+  'ch.c12.n': "Sin vuelta atrás", 'ch.c12.d': "Vence a Kage (nivel 6) sin deshacer.",
+  'ch.c13.n': "La tormenta", 'ch.c13.d': "Vence a Kaminari (nivel 7).",
+  'ch.c14.n': "Frente a la tormenta", 'ch.c14.d': "Vence a Kaminari (nivel 7) con blancas.",
+  'ch.c15.n': "El viejo sabio", 'ch.c15.d': "Vence a Gen (nivel 8).",
+  'ch.c16.n': "La última lección", 'ch.c16.d': "Vence a Gen (nivel 8) sin deshacer.",
 
   // Rareté, matériaux et Gardiens
 
@@ -5654,14 +5857,12 @@ I18N.add('es', {
 
 
 
-  "boss.heading": "Los Guardianes",
-  "boss.intro": "Cuatro Guardianes poderosísimos te esperan tras el Gran Maestro. Derrótalos para ganar su trofeo.",
+
   "boss.youFirst": "empiezas tú",
   "boss.bossFirst": "empieza él",
   "boss.think": "piensa {n} s",
   "boss.timer": "{n} s por jugada",
-  "boss.locked1": "Vence al Gran Maestro (nivel 8) para enfrentarte a él.",
-  "boss.lockedN": "Derrota a {name} para enfrentarte a él.",
+
   "boss.beaten": "Derrotado ×{n}",
   "boss.fight": "Enfrentar",
   "boss.rematch": "Revancha",
@@ -5876,10 +6077,8 @@ I18N.add('es', {
 
 
 
-
   "club.name": "Club del Maestro",
   "club.discover": "Descubre el Club del Maestro",
-
   "club.member": "Miembro del Club hasta el {date}",
   "club.memberShort": "Miembro · hasta el {date}",
   "club.restore": "Restaurar mi suscripción",
@@ -5952,13 +6151,11 @@ I18N.add('es', {
 
 
 
-
   "intro.skip": "Saltar",
   "intro.title": "Alinea 5 piedras. Eso es todo.",
   "intro.sub": "Toca la casilla dorada para poner la 5.ª piedra.",
   "intro.done": "¡Bien! Cinco seguidas: has ganado.",
   "intro.go": "Jugar mi primera partida",
-
 
 
 
@@ -5982,7 +6179,6 @@ I18N.add('es', {
   "resume.info": "Contra {who} · {n} jugadas",
   "resume.saved": "Partida guardada: toca «Continuar» para retomarla.",
   "btn.viewLine": "Ver la línea",
-
 
   "cs.yearly": "Anual — {price} / mes",
   "cs.yearlySub": "{price} facturados al año",
@@ -6020,7 +6216,6 @@ I18N.add('es', {
 
 
 
-
   "tab.learn": "Aprender",
   "learn.heading": "Aprender",
   "learn.intro": "Problemas para entrenar y análisis de tus partidas para progresar.",
@@ -6046,7 +6241,6 @@ I18N.add('es', {
   "btn.close": "Cerrar",
   "pz.daily": "Problema del día",
   "pz.title": "Problema n.º {n}",
-
 
   "pz.yourMove": "Te toca: toca una casilla.",
   "pz.continue": "¡Bien visto! El rival está obligado a bloquear. Sigue.",
@@ -6106,7 +6300,6 @@ I18N.add('es', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dos",
-
   "stats.title": "Mi progreso",
   "stats.puzzles": "problemas resueltos",
   "stats.analyses": "partidas analizadas",
@@ -6234,7 +6427,6 @@ I18N.add('es', {
   "an.cls.inaccuracy": "Imprecisión",
   "an.cls.mistake": "Error",
   "an.cls.blunder": "Error grave",
-
   "an.more2": "Con el Club del Maestro: cada jugada evaluada (de Brillante a Error grave), la curva de ventaja, los puntos de inflexión, las combinaciones perdidas y la continuación de la IA.",
   "an.curveTitle": "Probabilidad de ganar, jugada a jugada",
   "an.curveVal": "Tras la jugada {n} · Negras {b} % · Blancas {w} %",
@@ -6286,7 +6478,6 @@ I18N.add('es', {
   "an.pfx.allowedCombo": "Esta jugada dejó al rival iniciar una combinación ganadora (en {cell}): desde ahí, ninguna defensa era posible.",
   "an.t.lostAnyway": "La partida ya estaba perdida: el rival tenía una victoria forzada fuera cual fuera la jugada. El error está antes (busca el ?? anterior).",
   "an.why.forced": "Jugada forzada: el rival amenazaba con cinco, había que bloquear aquí.",
-  "level.locked": "Vence al nivel {n} ({name}) para desbloquear este.",
   "label.name": "Tu nombre",
   "profile.legend": "Has alcanzado el título supremo: Leyenda.",
   "v.ninuki.d": "Rodea una pareja rival (X O O X) para capturarla. 5 en línea o 5 capturas ganan.",
@@ -6383,7 +6574,107 @@ I18N.add('es', {
   "stats.aiNote": "Victorias por color y errores: partidas contra la IA.",
   "label.stats": "Estadísticas contra la IA",
   "st.games": "Partidas jugadas",
-  "rank.kyu1": "1.er kyu"
+  "rank.kyu1": "1.er kyu",
+  "lvl.full": "{name} (nivel {n})",
+  "char.1.e": "la Flor que despierta",
+  "char.1.s": "Juega a menudo al azar y olvida bloquear.",
+  "char.1.q": "Acabo de aprender las reglas… ¿Jugamos tranquilos?",
+  "char.1.w": "¡Bravo! Me enseñaste a alinear cinco.",
+  "char.1.l": "¡Oh! ¿Gané? ¡No me lo creo!",
+  "char.2.e": "el Pequeño Curioso",
+  "char.2.s": "Suele bloquear las amenazas evidentes, pero se distrae.",
+  "char.2.q": "¡Lo miro todo, pero no lo veo todo!",
+  "char.2.w": "Fuiste más atento que yo.",
+  "char.2.l": "¡Ja! Esta vez lo vi todo.",
+  "char.3.e": "el Agua tranquila",
+  "char.3.s": "Juega jugadas sólidas, pero sin plan.",
+  "char.3.q": "El agua avanza despacio, pero avanza.",
+  "char.3.w": "Encontraste el paso. Bonito.",
+  "char.3.l": "Paciencia… el agua siempre acaba pasando.",
+  "char.4.e": "el Bambú recto",
+  "char.4.s": "Casi nunca falla una jugada directa: gana en cuanto puede y bloquea los cuatros.",
+  "char.4.q": "No dejo pasar nada delante de mí.",
+  "char.4.w": "Me ganaste por un lado. Bien jugado.",
+  "char.4.l": "Recto y sin error: así es el bambú.",
+  "char.5.e": "la Nube que ve lejos",
+  "char.5.s": "Piensa dos jugadas por adelantado.",
+  "char.5.q": "Desde arriba, veo venir tus planes.",
+  "char.5.w": "No te vi venir. Impresionante.",
+  "char.5.l": "Tu ataque se disipó como la niebla.",
+  "char.6.e": "la Sombra",
+  "char.6.s": "Prepara en silencio combinaciones ganadoras.",
+  "char.6.q": "Mientras miras aquí, yo preparo allá.",
+  "char.6.w": "Iluminaste mi trampa. Respeto.",
+  "char.6.l": "No viste acercarse la sombra.",
+  "char.7.e": "el Trueno",
+  "char.7.s": "Ataca fuerte y calcula lejos.",
+  "char.7.q": "Cuando el trueno retumba, ya es demasiado tarde.",
+  "char.7.w": "Resististe a la tormenta. Raro.",
+  "char.7.l": "El rayo nunca cae dos veces… no le hace falta.",
+  "char.8.e": "el Viejo Sabio",
+  "char.8.s": "Ve tus combinaciones y las rompe antes de que golpeen.",
+  "char.8.q": "He jugado más partidas que amaneceres has visto.",
+  "char.8.w": "Por fin, un alumno que supera al maestro.",
+  "char.8.l": "Vuelve cuando veas el tablero entero.",
+  "chap.label": "Capítulo {n} · {t}",
+  "chap.1": "Los primeros pasos",
+  "chap.2": "El agua y la madera",
+  "chap.3": "El cielo y la sombra",
+  "chap.4": "La tormenta y la sabiduría",
+  "chap.gardian": "Guardián del capítulo",
+  "ch.intro": "4 capítulos. En cada uno: 2 rivales, 4 desafíos y luego un Guardián al que vencer para ganar su trofeo.",
+  "boss.lockCh": "Supera los 4 desafíos del capítulo {n} para enfrentarte a él.",
+  "lvl.locked1": "Vence a {name} (nivel {n}) para desbloquear este.",
+  "who.lvl": "Nivel {n} · {color}",
+  "lvl.1": "Hana",
+  "lvl.2": "Kenta",
+  "lvl.3": "Mizu",
+  "lvl.4": "Take",
+  "lvl.5": "Kumo",
+  "lvl.6": "Kage",
+  "lvl.7": "Kaminari",
+  "lvl.8": "Gen",
+  "nt.beat": "Vencer a {name} (nivel {n})",
+  "nt.gm": "{a}/{b} victorias contra Gen (nivel 8)",
+  "ladder.gm": "{gm} victorias contra Gen (nivel 8)",
+  "ch.c1.n": "Primeros pasos",
+  "ch.c1.d": "Vence a Hana (nivel 1).",
+  "ch.c2.n": "El alumno",
+  "ch.c2.d": "Vence a Kenta (nivel 2).",
+  "ch.c3.n": "Segundo en jugar",
+  "ch.c3.d": "Vence a Kenta (nivel 2) con blancas.",
+  "ch.c4.n": "Tablero grande",
+  "ch.c4.d": "Vence a Kenta (nivel 2) en 19×19.",
+  "ch.c5.n": "Paciencia",
+  "ch.c5.d": "Vence a Mizu (nivel 3).",
+  "ch.c6.n": "El cazador",
+  "ch.c6.d": "Gana por capturas contra Mizu (nivel 3, Ninuki).",
+  "ch.c7.n": "Cinco, no seis",
+  "ch.c7.d": "Vence a Take (nivel 4) en Gomoku estándar.",
+  "ch.c8.n": "Bloqueado por ambos lados",
+  "ch.c8.d": "Vence a Take (nivel 4) en Caro.",
+  "ch.c9.n": "Ver lejos",
+  "ch.c9.d": "Vence a Kumo (nivel 5).",
+  "ch.c10.n": "Bajo restricciones",
+  "ch.c10.d": "Vence a Kumo (nivel 5) en Renju con negras.",
+  "ch.c11.n": "En la sombra",
+  "ch.c11.d": "Vence a Kage (nivel 6).",
+  "ch.c12.n": "Sin vuelta atrás",
+  "ch.c12.d": "Vence a Kage (nivel 6) sin deshacer.",
+  "ch.c13.n": "La tormenta",
+  "ch.c13.d": "Vence a Kaminari (nivel 7).",
+  "ch.c14.n": "Frente a la tormenta",
+  "ch.c14.d": "Vence a Kaminari (nivel 7) con blancas.",
+  "ch.c15.n": "El viejo sabio",
+  "ch.c15.d": "Vence a Gen (nivel 8).",
+  "ch.c16.n": "La última lección",
+  "ch.c16.d": "Vence a Gen (nivel 8) sin deshacer.",
+  "ach.niv3.d": "Vence a Mizu (nivel 3).",
+  "ach.niv5.d": "Vence a Kumo (nivel 5).",
+  "ach.niv6.d": "Vence a Kage (nivel 6).",
+  "ach.niv7.d": "Vence a Kaminari (nivel 7).",
+  "ach.niv8.d": "Vence a Gen (nivel 8).",
+  "char.say": "{who}: «{q}»"
 });
 </script>
 <script id="src-lang-pt">
@@ -6393,7 +6684,7 @@ I18N.add('pt', {
   'label.mode': 'Modo', 'label.difficulty': 'Dificuldade',
   'label.rules': 'Regras', 'label.size': 'Tamanho do tabuleiro', 'btn.play': 'JOGAR',
   'mode.ai': 'Contra a IA', 'mode.local': '2 jogadores',
-  'level.label': 'Nível {n} · {name}', 'level.locked': "Vença o nível {n} ({name}) para desbloquear este.",
+  'level.label': 'Nível {n} · {name}',
   'color.black': 'Pretas', 'color.white': 'Brancas',
   'ch.heading': 'O caminho do Mestre', 'ch.progress': '{n} / {total} desafios concluídos. Cada um desbloqueia o seguinte.',
   'ch.allDone': 'Todos os desafios concluídos. Respeito, Mestre.', 'ch.noUndo': 'sem desfazer',
@@ -6406,11 +6697,11 @@ I18N.add('pt', {
   'reset.text': 'XP, moedas, títulos, conquistas, desafios e compras serão apagados. Não é possível desfazer.',
   'reset.ok': 'Apagar meu progresso', 'toast.reset': 'Progresso reiniciado',
   'profile.legend': "Você alcançou o título supremo: Lenda.", 'ladder.start': 'Título inicial',
-  'ladder.need': '{wins} vitórias · vencer o nível {beat}', 'ladder.gm': '{gm} vitórias contra o Grão-Mestre',
+  'ladder.need': '{wins} vitórias · vencer o nível {beat}', 'ladder.gm': "{gm} vitórias contra Gen (nível 8)",
   'st.games': "Partidas jogadas", 'st.wins': 'Vitórias', 'st.rate': 'Taxa de vitórias', 'st.streak': 'Melhor sequência',
   'st.losses': 'Derrotas', 'st.local': 'Partidas a 2', 'st.lvl': 'Nív. {n}',
-  'nt.wins': '{a}/{b} vitórias contra a IA', 'nt.beat': 'Vencer a IA {name} (nível {n})',
-  'nt.gm': '{a}/{b} vitórias contra o Grão-Mestre',
+  'nt.wins': '{a}/{b} vitórias contra a IA', 'nt.beat': "Vencer {name} (nível {n})",
+  'nt.gm': "{a}/{b} vitórias contra Gen (nível 8)",
   'pc.level': 'Nível {n}', 'pc.xp': '{a} / {b} XP',
   'who.ai': 'IA · {name}', 'who.player': 'Jogador {n}', 'who.sub': '{title} · {color}', 'captures': 'Capturas {a}/{b}',
   'msg.thinking': 'A IA está pensando…', 'msg.turn': 'Vez das {color}', 'msg.forbidden': 'Jogada proibida: {reason}',
@@ -6434,16 +6725,16 @@ I18N.add('pt', {
   'v.renju.n': 'Renju', 'v.renju.d': 'Pretas: 3-3, 4-4 e 6+ proibidos, exatamente 5 para vencer. Brancas: 5 ou mais.',
   'v.caro.n': 'Caro (Vietnã)', 'v.caro.d': '5 ou mais vencem, exceto se as duas pontas estiverem bloqueadas pelo adversário.',
   'v.ninuki.n': 'Ninuki-renju (capturas)', 'v.ninuki.d': "Cerque um par adversário (X O O X) para capturá-lo. 5 em linha ou 5 capturas vencem.",
-  'lvl.1': 'Novato', 'lvl.2': 'Aprendiz', 'lvl.3': 'Amador', 'lvl.4': 'Tático',
-  'lvl.5': 'Estrategista', 'lvl.6': 'Especialista', 'lvl.7': 'Mestre', 'lvl.8': 'Grão-Mestre',
+  'lvl.1': "Hana", 'lvl.2': "Kenta", 'lvl.3': "Mizu", 'lvl.4': "Take",
+  'lvl.5': "Kumo", 'lvl.6': "Kage", 'lvl.7': "Kaminari", 'lvl.8': "Gen",
   'title.apprenti': 'Aprendiz', 'title.initie': 'Iniciado', 'title.tacticien': 'Tático', 'title.stratege': 'Estrategista',
   'title.expert': 'Especialista', 'title.maitre': 'Mestre', 'title.grandmaitre': 'Grão-Mestre', 'title.legende': 'Lenda',
   'ach.premiere.n': 'Primeiro sangue', 'ach.premiere.d': 'Vença uma partida contra a IA.',
-  'ach.niv3.n': 'Ficando sério', 'ach.niv3.d': 'Vença o Amador (nível 3).',
-  'ach.niv5.n': 'Mente estratégica', 'ach.niv5.d': 'Vença o Estrategista (nível 5).',
-  'ach.niv6.n': 'Perícia', 'ach.niv6.d': 'Vença o Especialista (nível 6).',
-  'ach.niv7.n': 'O aluno supera', 'ach.niv7.d': 'Vença o Mestre (nível 7).',
-  'ach.niv8.n': 'O cume', 'ach.niv8.d': 'Vença o Grão-Mestre.',
+  'ach.niv3.n': 'Ficando sério', 'ach.niv3.d': "Vença Mizu (nível 3).",
+  'ach.niv5.n': 'Mente estratégica', 'ach.niv5.d': "Vença Kumo (nível 5).",
+  'ach.niv6.n': 'Perícia', 'ach.niv6.d': "Vença Kage (nível 6).",
+  'ach.niv7.n': 'O aluno supera', 'ach.niv7.d': "Vença Kaminari (nível 7).",
+  'ach.niv8.n': 'O cume', 'ach.niv8.d': "Vença Gen (nível 8).",
   'ach.serie3.n': 'No ritmo', 'ach.serie3.d': '3 vitórias seguidas.',
   'ach.serie10.n': 'Imparável', 'ach.serie10.d': '10 vitórias seguidas.',
   'ach.eclair.n': 'Relâmpago', 'ach.eclair.d': 'Vença em 15 jogadas ou menos (nível 3+).',
@@ -6456,22 +6747,22 @@ I18N.add('pt', {
   'ach.grand.n': 'Grande espaço', 'ach.grand.d': 'Vença no 19×19 (nível 3+).',
   'ach.assidu.n': 'Assíduo', 'ach.assidu.d': 'Jogue 50 partidas.',
   'ach.veteran.n': 'Veterano', 'ach.veteran.d': 'Jogue 200 partidas.',
-  'ch.c1.n': 'Primeiros passos', 'ch.c1.d': 'Vença o Novato.',
-  'ch.c2.n': 'O aluno', 'ch.c2.d': 'Vença o Aprendiz.',
-  'ch.c3.n': 'O amador', 'ch.c3.d': 'Vença o Amador.',
-  'ch.c4.n': 'Segundo a jogar', 'ch.c4.d': 'Vença o Amador com as brancas.',
-  'ch.c5.n': 'Tabuleiro grande', 'ch.c5.d': 'Vença o Amador no 19×19.',
-  'ch.c6.n': 'Cinco, não seis', 'ch.c6.d': 'Vença o Tático no Gomoku padrão.',
-  'ch.c7.n': 'O caçador', 'ch.c7.d': 'Vença por capturas contra o Amador (Ninuki).',
-  'ch.c8.n': 'Bloqueado dos dois lados', 'ch.c8.d': 'Vença o Tático no Caro.',
-  'ch.c9.n': 'Contra o relógio', 'ch.c9.d': 'Vença o Tático em no máximo 25 jogadas.',
-  'ch.c10.n': 'Sob restrição', 'ch.c10.d': 'Vença o Tático no Renju com as pretas.',
-  'ch.c11.n': 'O estrategista', 'ch.c11.d': 'Vença o Estrategista.',
-  'ch.c12.n': 'Sem rede', 'ch.c12.d': 'Vença o Estrategista sem desfazer.',
-  'ch.c13.n': 'O especialista', 'ch.c13.d': 'Vença o Especialista.',
-  'ch.c14.n': 'Renju de especialista', 'ch.c14.d': 'Vença o Especialista no Renju com as brancas.',
-  'ch.c15.n': 'O mestre', 'ch.c15.d': 'Vença o Mestre.',
-  'ch.c16.n': 'O Grão-Mestre', 'ch.c16.d': 'Vença o Grão-Mestre sem desfazer.',
+  'ch.c1.n': "Primeiros passos", 'ch.c1.d': "Vença Hana (nível 1).",
+  'ch.c2.n': "O aluno", 'ch.c2.d': "Vença Kenta (nível 2).",
+  'ch.c3.n': "Segundo a jogar", 'ch.c3.d': "Vença Kenta (nível 2) com as brancas.",
+  'ch.c4.n': "Tabuleiro grande", 'ch.c4.d': "Vença Kenta (nível 2) no 19×19.",
+  'ch.c5.n': "Paciência", 'ch.c5.d': "Vença Mizu (nível 3).",
+  'ch.c6.n': "O caçador", 'ch.c6.d': "Vença por capturas contra Mizu (nível 3, Ninuki).",
+  'ch.c7.n': "Cinco, não seis", 'ch.c7.d': "Vença Take (nível 4) no Gomoku padrão.",
+  'ch.c8.n': "Bloqueado dos dois lados", 'ch.c8.d': "Vença Take (nível 4) no Caro.",
+  'ch.c9.n': "Ver longe", 'ch.c9.d': "Vença Kumo (nível 5).",
+  'ch.c10.n': "Sob restrição", 'ch.c10.d': "Vença Kumo (nível 5) no Renju com as pretas.",
+  'ch.c11.n': "Na sombra", 'ch.c11.d': "Vença Kage (nível 6).",
+  'ch.c12.n': "Sem volta", 'ch.c12.d': "Vença Kage (nível 6) sem desfazer.",
+  'ch.c13.n': "A tempestade", 'ch.c13.d': "Vença Kaminari (nível 7).",
+  'ch.c14.n': "Diante da tempestade", 'ch.c14.d': "Vença Kaminari (nível 7) com as brancas.",
+  'ch.c15.n': "O velho sábio", 'ch.c15.d': "Vença Gen (nível 8).",
+  'ch.c16.n': "A última lição", 'ch.c16.d': "Vença Gen (nível 8) sem desfazer.",
 
   // Rareté, matériaux et Gardiens
 
@@ -6485,14 +6776,12 @@ I18N.add('pt', {
 
 
 
-  "boss.heading": "Os Guardiões",
-  "boss.intro": "Quatro Guardiões poderosíssimos esperam por você depois do Grão-Mestre. Derrote-os para ganhar o troféu deles.",
+
   "boss.youFirst": "você começa",
   "boss.bossFirst": "ele começa",
   "boss.think": "pensa {n} s",
   "boss.timer": "{n} s por jogada",
-  "boss.locked1": "Vença o Grão-Mestre (nível 8) para enfrentá-lo.",
-  "boss.lockedN": "Derrote {name} para enfrentá-lo.",
+
   "boss.beaten": "Derrotado ×{n}",
   "boss.fight": "Enfrentar",
   "boss.rematch": "Revanche",
@@ -6707,10 +6996,8 @@ I18N.add('pt', {
 
 
 
-
   "club.name": "Clube do Mestre",
   "club.discover": "Conheça o Clube do Mestre",
-
   "club.member": "Membro do Clube até {date}",
   "club.memberShort": "Membro · até {date}",
   "club.restore": "Restaurar minha assinatura",
@@ -6783,13 +7070,11 @@ I18N.add('pt', {
 
 
 
-
   "intro.skip": "Pular",
   "intro.title": "Alinhe 5 pedras. Só isso.",
   "intro.sub": "Toque o ponto dourado para colocar a 5ª pedra.",
   "intro.done": "Muito bem! Cinco seguidas: você venceu.",
   "intro.go": "Jogar minha primeira partida",
-
 
 
 
@@ -6813,7 +7098,6 @@ I18N.add('pt', {
   "resume.info": "Contra {who} · {n} jogadas",
   "resume.saved": "Partida salva: toque em “Continuar” para retomar.",
   "btn.viewLine": "Ver a linha",
-
 
   "cs.yearly": "Anual — {price} / mês",
   "cs.yearlySub": "{price} cobrados por ano",
@@ -6851,7 +7135,6 @@ I18N.add('pt', {
 
 
 
-
   "tab.learn": "Aprender",
   "learn.heading": "Aprender",
   "learn.intro": "Problemas para treinar e análise das suas partidas para evoluir.",
@@ -6877,7 +7160,6 @@ I18N.add('pt', {
   "btn.close": "Fechar",
   "pz.daily": "Problema do dia",
   "pz.title": "Problema nº {n}",
-
 
   "pz.yourMove": "Sua vez: toque numa casa.",
   "pz.continue": "Boa! O adversário é obrigado a bloquear. Continue.",
@@ -6937,7 +7219,6 @@ I18N.add('pt', {
   "an.r.loss": "Derrota",
   "an.r.draw": "Empate",
   "an.r.local": "Partida a dois",
-
   "stats.title": "Meu progresso",
   "stats.puzzles": "problemas resolvidos",
   "stats.analyses": "partidas analisadas",
@@ -7065,7 +7346,6 @@ I18N.add('pt', {
   "an.cls.inaccuracy": "Imprecisão",
   "an.cls.mistake": "Erro",
   "an.cls.blunder": "Erro grave",
-
   "an.more2": "Com o Clube do Mestre: cada lance avaliado (de Brilhante a Erro grave), a curva de vantagem, as viradas, as combinações perdidas e a continuação da IA.",
   "an.curveTitle": "Chance de vencer, lance a lance",
   "an.curveVal": "Após o lance {n} · Pretas {b}% · Brancas {w}%",
@@ -7117,7 +7397,6 @@ I18N.add('pt', {
   "an.pfx.allowedCombo": "Este lance deixou o adversário iniciar uma combinação vencedora (em {cell}): a partir daí, nenhuma defesa era possível.",
   "an.t.lostAnyway": "A partida já estava perdida: o adversário tinha uma vitória forçada qualquer que fosse o lance. O erro está antes (procure o ?? anterior).",
   "an.why.forced": "Lance forçado: o adversário ameaçava fazer cinco, era preciso bloquear aqui.",
-  "level.locked": "Vença o nível {n} ({name}) para desbloquear este.",
   "label.name": "Seu nome",
   "profile.legend": "Você alcançou o título supremo: Lenda.",
   "v.ninuki.d": "Cerque um par adversário (X O O X) para capturá-lo. 5 em linha ou 5 capturas vencem.",
@@ -7214,7 +7493,107 @@ I18N.add('pt', {
   "stats.aiNote": "Vitórias por cor e erros: partidas contra a IA.",
   "label.stats": "Estatísticas contra a IA",
   "st.games": "Partidas jogadas",
-  "rank.kyu1": "1º kyu"
+  "rank.kyu1": "1º kyu",
+  "lvl.full": "{name} (nível {n})",
+  "char.1.e": "a Flor que desperta",
+  "char.1.s": "Joga muitas vezes ao acaso e esquece de bloquear.",
+  "char.1.q": "Acabei de aprender as regras… Vamos jogar com calma?",
+  "char.1.w": "Parabéns! Você me mostrou como alinhar cinco.",
+  "char.1.l": "Oh! Eu ganhei? Não acredito!",
+  "char.2.e": "o Pequeno Curioso",
+  "char.2.s": "Costuma bloquear as ameaças óbvias, mas se distrai.",
+  "char.2.q": "Eu olho tudo, mas não vejo tudo!",
+  "char.2.w": "Você foi mais atento do que eu.",
+  "char.2.l": "Rá! Desta vez eu vi tudo.",
+  "char.3.e": "a Água tranquila",
+  "char.3.s": "Faz lances sólidos, mas sem plano.",
+  "char.3.q": "A água avança devagar, mas avança.",
+  "char.3.w": "Você encontrou a passagem. Bonito.",
+  "char.3.l": "Paciência… a água sempre acaba passando.",
+  "char.4.e": "o Bambu reto",
+  "char.4.s": "Quase nunca erra um lance direto: vence assim que pode e bloqueia os quatros.",
+  "char.4.q": "Não deixo nada passar na minha frente.",
+  "char.4.w": "Você me pegou pelo lado. Bem jogado.",
+  "char.4.l": "Reto e sem erro: assim é o bambu.",
+  "char.5.e": "a Nuvem que vê longe",
+  "char.5.s": "Pensa dois lances à frente.",
+  "char.5.q": "Lá de cima, vejo seus planos chegando.",
+  "char.5.w": "Não te vi chegando. Impressionante.",
+  "char.5.l": "Seu ataque se dissipou como a névoa.",
+  "char.6.e": "a Sombra",
+  "char.6.s": "Prepara em silêncio combinações vencedoras.",
+  "char.6.q": "Enquanto você olha aqui, eu preparo ali.",
+  "char.6.w": "Você iluminou minha armadilha. Respeito.",
+  "char.6.l": "Você não viu a sombra se aproximar.",
+  "char.7.e": "o Trovão",
+  "char.7.s": "Ataca forte e calcula longe.",
+  "char.7.q": "Quando o trovão ressoa, já é tarde demais.",
+  "char.7.w": "Você resistiu à tempestade. Raro.",
+  "char.7.l": "O raio nunca cai duas vezes… não precisa.",
+  "char.8.e": "o Velho Sábio",
+  "char.8.s": "Vê suas combinações e as quebra antes que acertem.",
+  "char.8.q": "Joguei mais partidas do que você viu nasceres do sol.",
+  "char.8.w": "Enfim, um aluno que supera o mestre.",
+  "char.8.l": "Volte quando enxergar o tabuleiro inteiro.",
+  "chap.label": "Capítulo {n} · {t}",
+  "chap.1": "Os primeiros passos",
+  "chap.2": "A água e a madeira",
+  "chap.3": "O céu e a sombra",
+  "chap.4": "A tempestade e a sabedoria",
+  "chap.gardian": "Guardião do capítulo",
+  "ch.intro": "4 capítulos. Em cada um: 2 adversários, 4 desafios e depois um Guardião para vencer e ganhar o troféu.",
+  "boss.lockCh": "Conclua os 4 desafios do capítulo {n} para enfrentá-lo.",
+  "lvl.locked1": "Vença {name} (nível {n}) para desbloquear este.",
+  "who.lvl": "Nível {n} · {color}",
+  "lvl.1": "Hana",
+  "lvl.2": "Kenta",
+  "lvl.3": "Mizu",
+  "lvl.4": "Take",
+  "lvl.5": "Kumo",
+  "lvl.6": "Kage",
+  "lvl.7": "Kaminari",
+  "lvl.8": "Gen",
+  "nt.beat": "Vencer {name} (nível {n})",
+  "nt.gm": "{a}/{b} vitórias contra Gen (nível 8)",
+  "ladder.gm": "{gm} vitórias contra Gen (nível 8)",
+  "ch.c1.n": "Primeiros passos",
+  "ch.c1.d": "Vença Hana (nível 1).",
+  "ch.c2.n": "O aluno",
+  "ch.c2.d": "Vença Kenta (nível 2).",
+  "ch.c3.n": "Segundo a jogar",
+  "ch.c3.d": "Vença Kenta (nível 2) com as brancas.",
+  "ch.c4.n": "Tabuleiro grande",
+  "ch.c4.d": "Vença Kenta (nível 2) no 19×19.",
+  "ch.c5.n": "Paciência",
+  "ch.c5.d": "Vença Mizu (nível 3).",
+  "ch.c6.n": "O caçador",
+  "ch.c6.d": "Vença por capturas contra Mizu (nível 3, Ninuki).",
+  "ch.c7.n": "Cinco, não seis",
+  "ch.c7.d": "Vença Take (nível 4) no Gomoku padrão.",
+  "ch.c8.n": "Bloqueado dos dois lados",
+  "ch.c8.d": "Vença Take (nível 4) no Caro.",
+  "ch.c9.n": "Ver longe",
+  "ch.c9.d": "Vença Kumo (nível 5).",
+  "ch.c10.n": "Sob restrição",
+  "ch.c10.d": "Vença Kumo (nível 5) no Renju com as pretas.",
+  "ch.c11.n": "Na sombra",
+  "ch.c11.d": "Vença Kage (nível 6).",
+  "ch.c12.n": "Sem volta",
+  "ch.c12.d": "Vença Kage (nível 6) sem desfazer.",
+  "ch.c13.n": "A tempestade",
+  "ch.c13.d": "Vença Kaminari (nível 7).",
+  "ch.c14.n": "Diante da tempestade",
+  "ch.c14.d": "Vença Kaminari (nível 7) com as brancas.",
+  "ch.c15.n": "O velho sábio",
+  "ch.c15.d": "Vença Gen (nível 8).",
+  "ch.c16.n": "A última lição",
+  "ch.c16.d": "Vença Gen (nível 8) sem desfazer.",
+  "ach.niv3.d": "Vença Mizu (nível 3).",
+  "ach.niv5.d": "Vença Kumo (nível 5).",
+  "ach.niv6.d": "Vença Kage (nível 6).",
+  "ach.niv7.d": "Vença Kaminari (nível 7).",
+  "ach.niv8.d": "Vença Gen (nível 8).",
+  "char.say": "{who}: “{q}”"
 });
 </script>
 <script id="src-lang-de">
@@ -7224,7 +7603,7 @@ I18N.add('de', {
   'label.mode': 'Modus', 'label.difficulty': 'Schwierigkeit',
   'label.rules': 'Regeln', 'label.size': 'Brettgröße', 'btn.play': 'SPIELEN',
   'mode.ai': 'Gegen die KI', 'mode.local': '2 Spieler',
-  'level.label': 'Stufe {n} · {name}', 'level.locked': "Besiege Stufe {n} ({name}), um diese freizuschalten.",
+  'level.label': 'Stufe {n} · {name}',
   'color.black': 'Schwarz', 'color.white': 'Weiß',
   'ch.heading': 'Der Weg des Meisters', 'ch.progress': '{n} / {total} Herausforderungen geschafft. Jede schaltet die nächste frei.',
   'ch.allDone': 'Alle Herausforderungen geschafft. Respekt, Meister.', 'ch.noUndo': 'ohne Rücknahme',
@@ -7237,11 +7616,11 @@ I18N.add('de', {
   'reset.text': 'XP, Münzen, Titel, Erfolge, Herausforderungen und Käufe werden gelöscht. Das ist endgültig.',
   'reset.ok': 'Fortschritt löschen', 'toast.reset': 'Fortschritt zurückgesetzt',
   'profile.legend': "Du hast den höchsten Titel erreicht: Legende.", 'ladder.start': 'Starttitel',
-  'ladder.need': '{wins} Siege · Stufe {beat} besiegen', 'ladder.gm': '{gm} Siege gegen den Großmeister',
+  'ladder.need': '{wins} Siege · Stufe {beat} besiegen', 'ladder.gm': "{gm} Siege gegen Gen (Stufe 8)",
   'st.games': "Gespielte Partien", 'st.wins': 'Siege', 'st.rate': 'Siegquote', 'st.streak': 'Beste Serie',
   'st.losses': 'Niederlagen', 'st.local': 'Partien zu zweit', 'st.lvl': 'St. {n}',
-  'nt.wins': '{a}/{b} Siege gegen die KI', 'nt.beat': 'Die KI {name} besiegen (Stufe {n})',
-  'nt.gm': '{a}/{b} Siege gegen den Großmeister',
+  'nt.wins': '{a}/{b} Siege gegen die KI', 'nt.beat': "{name} besiegen (Stufe {n})",
+  'nt.gm': "{a}/{b} Siege gegen Gen (Stufe 8)",
   'pc.level': 'Stufe {n}', 'pc.xp': '{a} / {b} XP',
   'who.ai': 'KI · {name}', 'who.player': 'Spieler {n}', 'who.sub': '{title} · {color}', 'captures': 'Schläge {a}/{b}',
   'msg.thinking': 'Die KI denkt nach…', 'msg.turn': '{color} ist am Zug', 'msg.forbidden': 'Verbotener Zug: {reason}',
@@ -7265,16 +7644,16 @@ I18N.add('de', {
   'v.renju.n': 'Renju', 'v.renju.d': 'Schwarz: 3-3, 4-4 und 6+ verboten, genau 5 zum Sieg. Weiß: 5 oder mehr.',
   'v.caro.n': 'Caro (Vietnam)', 'v.caro.d': '5 oder mehr gewinnen, außer beide Enden sind vom Gegner blockiert.',
   'v.ninuki.n': 'Ninuki-Renju (Schlagen)', 'v.ninuki.d': "Umschließe ein gegnerisches Paar (X O O X), um es zu schlagen. 5 in einer Reihe oder 5 Schläge gewinnen.",
-  'lvl.1': 'Neuling', 'lvl.2': 'Lehrling', 'lvl.3': 'Amateur', 'lvl.4': 'Taktiker',
-  'lvl.5': 'Stratege', 'lvl.6': 'Experte', 'lvl.7': 'Meister', 'lvl.8': 'Großmeister',
+  'lvl.1': "Hana", 'lvl.2': "Kenta", 'lvl.3': "Mizu", 'lvl.4': "Take",
+  'lvl.5': "Kumo", 'lvl.6': "Kage", 'lvl.7': "Kaminari", 'lvl.8': "Gen",
   'title.apprenti': 'Lehrling', 'title.initie': 'Eingeweihter', 'title.tacticien': 'Taktiker', 'title.stratege': 'Stratege',
   'title.expert': 'Experte', 'title.maitre': 'Meister', 'title.grandmaitre': 'Großmeister', 'title.legende': 'Legende',
   'ach.premiere.n': 'Erster Sieg', 'ach.premiere.d': 'Gewinne eine Partie gegen die KI.',
-  'ach.niv3.n': 'Jetzt wird\'s ernst', 'ach.niv3.d': 'Besiege den Amateur (Stufe 3).',
-  'ach.niv5.n': 'Strategischer Kopf', 'ach.niv5.d': 'Besiege den Strategen (Stufe 5).',
-  'ach.niv6.n': 'Expertise', 'ach.niv6.d': 'Besiege den Experten (Stufe 6).',
-  'ach.niv7.n': 'Der Schüler übertrifft', 'ach.niv7.d': 'Besiege den Meister (Stufe 7).',
-  'ach.niv8.n': 'Der Gipfel', 'ach.niv8.d': 'Besiege den Großmeister.',
+  'ach.niv3.n': 'Jetzt wird\'s ernst', 'ach.niv3.d': "Besiege Mizu (Stufe 3).",
+  'ach.niv5.n': 'Strategischer Kopf', 'ach.niv5.d': "Besiege Kumo (Stufe 5).",
+  'ach.niv6.n': 'Expertise', 'ach.niv6.d': "Besiege Kage (Stufe 6).",
+  'ach.niv7.n': 'Der Schüler übertrifft', 'ach.niv7.d': "Besiege Kaminari (Stufe 7).",
+  'ach.niv8.n': 'Der Gipfel', 'ach.niv8.d': "Besiege Gen (Stufe 8).",
   'ach.serie3.n': 'Im Rhythmus', 'ach.serie3.d': '3 Siege in Folge.',
   'ach.serie10.n': 'Unaufhaltsam', 'ach.serie10.d': '10 Siege in Folge.',
   'ach.eclair.n': 'Blitz', 'ach.eclair.d': 'Gewinne in höchstens 15 Zügen (Stufe 3+).',
@@ -7287,22 +7666,22 @@ I18N.add('de', {
   'ach.grand.n': 'Weiter Raum', 'ach.grand.d': 'Gewinne auf 19×19 (Stufe 3+).',
   'ach.assidu.n': 'Fleißig', 'ach.assidu.d': 'Spiele 50 Partien.',
   'ach.veteran.n': 'Veteran', 'ach.veteran.d': 'Spiele 200 Partien.',
-  'ch.c1.n': 'Erste Schritte', 'ch.c1.d': 'Besiege den Neuling.',
-  'ch.c2.n': 'Der Schüler', 'ch.c2.d': 'Besiege den Lehrling.',
-  'ch.c3.n': 'Der Amateur', 'ch.c3.d': 'Besiege den Amateur.',
-  'ch.c4.n': 'Als Zweiter am Zug', 'ch.c4.d': 'Besiege den Amateur mit Weiß.',
-  'ch.c5.n': 'Großes Brett', 'ch.c5.d': 'Besiege den Amateur auf 19×19.',
-  'ch.c6.n': 'Fünf, nicht sechs', 'ch.c6.d': 'Besiege den Taktiker im Standard-Gomoku.',
-  'ch.c7.n': 'Der Jäger', 'ch.c7.d': 'Gewinne durch Schlagen gegen den Amateur (Ninuki).',
-  'ch.c8.n': 'Beidseitig blockiert', 'ch.c8.d': 'Besiege den Taktiker im Caro.',
-  'ch.c9.n': 'Tempo', 'ch.c9.d': 'Besiege den Taktiker in höchstens 25 Zügen.',
-  'ch.c10.n': 'Unter Zwang', 'ch.c10.d': 'Besiege den Taktiker im Renju mit Schwarz.',
-  'ch.c11.n': 'Der Stratege', 'ch.c11.d': 'Besiege den Strategen.',
-  'ch.c12.n': 'Ohne Netz', 'ch.c12.d': 'Besiege den Strategen ohne Rücknahme.',
-  'ch.c13.n': 'Der Experte', 'ch.c13.d': 'Besiege den Experten.',
-  'ch.c14.n': 'Experten-Renju', 'ch.c14.d': 'Besiege den Experten im Renju mit Weiß.',
-  'ch.c15.n': 'Der Meister', 'ch.c15.d': 'Besiege den Meister.',
-  'ch.c16.n': 'Der Großmeister', 'ch.c16.d': 'Besiege den Großmeister ohne Rücknahme.',
+  'ch.c1.n': "Erste Schritte", 'ch.c1.d': "Besiege Hana (Stufe 1).",
+  'ch.c2.n': "Der Schüler", 'ch.c2.d': "Besiege Kenta (Stufe 2).",
+  'ch.c3.n': "Als Zweiter", 'ch.c3.d': "Besiege Kenta (Stufe 2) mit Weiß.",
+  'ch.c4.n': "Großes Brett", 'ch.c4.d': "Besiege Kenta (Stufe 2) auf 19×19.",
+  'ch.c5.n': "Geduld", 'ch.c5.d': "Besiege Mizu (Stufe 3).",
+  'ch.c6.n': "Der Jäger", 'ch.c6.d': "Gewinne durch Schlagen gegen Mizu (Stufe 3, Ninuki).",
+  'ch.c7.n': "Fünf, nicht sechs", 'ch.c7.d': "Besiege Take (Stufe 4) im Standard-Gomoku.",
+  'ch.c8.n': "Beidseitig blockiert", 'ch.c8.d': "Besiege Take (Stufe 4) im Caro.",
+  'ch.c9.n': "Weit sehen", 'ch.c9.d': "Besiege Kumo (Stufe 5).",
+  'ch.c10.n': "Unter Zwang", 'ch.c10.d': "Besiege Kumo (Stufe 5) im Renju mit Schwarz.",
+  'ch.c11.n': "Im Schatten", 'ch.c11.d': "Besiege Kage (Stufe 6).",
+  'ch.c12.n': "Kein Zurück", 'ch.c12.d': "Besiege Kage (Stufe 6) ohne Zurücknehmen.",
+  'ch.c13.n': "Der Sturm", 'ch.c13.d': "Besiege Kaminari (Stufe 7).",
+  'ch.c14.n': "Dem Sturm trotzen", 'ch.c14.d': "Besiege Kaminari (Stufe 7) mit Weiß.",
+  'ch.c15.n': "Der alte Weise", 'ch.c15.d': "Besiege Gen (Stufe 8).",
+  'ch.c16.n': "Die letzte Lektion", 'ch.c16.d': "Besiege Gen (Stufe 8) ohne Zurücknehmen.",
 
   // Rareté, matériaux et Gardiens
 
@@ -7316,14 +7695,12 @@ I18N.add('de', {
 
 
 
-  "boss.heading": "Die Wächter",
-  "boss.intro": "Vier übermächtige Wächter warten nach dem Großmeister. Besiege sie, um ihre Trophäe zu gewinnen.",
+
   "boss.youFirst": "du beginnst",
   "boss.bossFirst": "er beginnt",
   "boss.think": "denkt {n} s",
   "boss.timer": "{n} s pro Zug",
-  "boss.locked1": "Besiege den Großmeister (Stufe 8), um ihn herauszufordern.",
-  "boss.lockedN": "Besiege {name}, um ihn herauszufordern.",
+
   "boss.beaten": "Besiegt ×{n}",
   "boss.fight": "Herausfordern",
   "boss.rematch": "Revanche",
@@ -7538,10 +7915,8 @@ I18N.add('de', {
 
 
 
-
   "club.name": "Meisterclub",
   "club.discover": "Den Meisterclub entdecken",
-
   "club.member": "Clubmitglied bis {date}",
   "club.memberShort": "Mitglied · bis {date}",
   "club.restore": "Abo wiederherstellen",
@@ -7614,13 +7989,11 @@ I18N.add('de', {
 
 
 
-
   "intro.skip": "Überspringen",
   "intro.title": "Bilde eine Reihe aus 5 Steinen. Das ist alles.",
   "intro.sub": "Tippe auf das goldene Feld, um den 5. Stein zu setzen.",
   "intro.done": "Super! Fünf in einer Reihe: gewonnen.",
   "intro.go": "Mein erstes Spiel",
-
 
 
 
@@ -7644,7 +8017,6 @@ I18N.add('de', {
   "resume.info": "Gegen {who} · {n} Züge",
   "resume.saved": "Spiel gespeichert: tippe auf „Fortsetzen“.",
   "btn.viewLine": "Reihe ansehen",
-
 
   "cs.yearly": "Jährlich — {price} / Monat",
   "cs.yearlySub": "{price} jährlich abgerechnet",
@@ -7682,7 +8054,6 @@ I18N.add('de', {
 
 
 
-
   "tab.learn": "Lernen",
   "learn.heading": "Lernen",
   "learn.intro": "Aufgaben zum Üben und Analysen deiner Partien, um besser zu werden.",
@@ -7708,7 +8079,6 @@ I18N.add('de', {
   "btn.close": "Schließen",
   "pz.daily": "Tagesaufgabe",
   "pz.title": "Aufgabe Nr. {n}",
-
 
   "pz.yourMove": "Du bist dran: Tippe auf einen Punkt.",
   "pz.continue": "Gut gesehen! Der Gegner muss blocken. Weiter so.",
@@ -7768,7 +8138,6 @@ I18N.add('de', {
   "an.r.loss": "Niederlage",
   "an.r.draw": "Remis",
   "an.r.local": "Partie zu zweit",
-
   "stats.title": "Mein Fortschritt",
   "stats.puzzles": "gelöste Aufgaben",
   "stats.analyses": "analysierte Partien",
@@ -7896,7 +8265,6 @@ I18N.add('de', {
   "an.cls.inaccuracy": "Ungenauigkeit",
   "an.cls.mistake": "Fehler",
   "an.cls.blunder": "Patzer",
-
   "an.more2": "Mit dem Meisterclub: jeder Zug bewertet (von Brillant bis Patzer), die Vorteilskurve, Wendepunkte, verpasste Kombinationen und die Fortsetzung der KI.",
   "an.curveTitle": "Gewinnchance, Zug für Zug",
   "an.curveVal": "Nach Zug {n} · Schwarz {b} % · Weiß {w} %",
@@ -7948,7 +8316,6 @@ I18N.add('de', {
   "an.pfx.allowedCombo": "Dieser Zug ließ den Gegner eine Gewinnkombination starten (auf {cell}): Ab da gab es keine Abwehr mehr.",
   "an.t.lostAnyway": "Die Partie war schon verloren: Der Gegner hatte einen Zwangsgewinn, egal welcher Zug. Der Fehler liegt früher (suche das vorherige ??).",
   "an.why.forced": "Erzwungener Zug: Der Gegner drohte fünf, hier musste geblockt werden.",
-  "level.locked": "Besiege Stufe {n} ({name}), um diese freizuschalten.",
   "label.name": "Dein Name",
   "profile.legend": "Du hast den höchsten Titel erreicht: Legende.",
   "v.ninuki.d": "Umschließe ein gegnerisches Paar (X O O X), um es zu schlagen. 5 in einer Reihe oder 5 Schläge gewinnen.",
@@ -8045,7 +8412,107 @@ I18N.add('de', {
   "stats.aiNote": "Siege pro Farbe und Fehler: Partien gegen die KI.",
   "label.stats": "Statistik gegen die KI",
   "st.games": "Gespielte Partien",
-  "rank.kyu1": "1. Kyu"
+  "rank.kyu1": "1. Kyu",
+  "lvl.full": "{name} (Stufe {n})",
+  "char.1.e": "die erwachende Blume",
+  "char.1.s": "Spielt oft zufällig und vergisst zu blocken.",
+  "char.1.q": "Ich habe gerade die Regeln gelernt … Spielen wir sanft?",
+  "char.1.w": "Bravo! Du hast mir gezeigt, wie man fünf in eine Reihe bringt.",
+  "char.1.l": "Oh! Ich habe gewonnen? Unglaublich!",
+  "char.2.e": "der kleine Neugierige",
+  "char.2.s": "Blockt oft offensichtliche Drohungen, lässt sich aber ablenken.",
+  "char.2.q": "Ich schaue mir alles an, aber ich sehe nicht alles!",
+  "char.2.w": "Du warst aufmerksamer als ich.",
+  "char.2.l": "Ha! Diesmal habe ich alles gesehen.",
+  "char.3.e": "das stille Wasser",
+  "char.3.s": "Spielt solide Züge, aber ohne Plan.",
+  "char.3.q": "Wasser fließt langsam, aber es fließt.",
+  "char.3.w": "Du hast den Durchgang gefunden. Schön.",
+  "char.3.l": "Geduld … Wasser findet immer einen Weg.",
+  "char.4.e": "der aufrechte Bambus",
+  "char.4.s": "Verpasst fast nie einen direkten Zug: gewinnt sofort, wenn er kann, und blockt Vierer.",
+  "char.4.q": "An mir kommt nichts vorbei.",
+  "char.4.w": "Du hast mich von der Seite erwischt. Gut gespielt.",
+  "char.4.l": "Gerade und fehlerlos: So ist der Bambus.",
+  "char.5.e": "die weitblickende Wolke",
+  "char.5.s": "Denkt zwei Züge voraus.",
+  "char.5.q": "Von oben sehe ich deine Pläne kommen.",
+  "char.5.w": "Dich habe ich nicht kommen sehen. Beeindruckend.",
+  "char.5.l": "Dein Angriff hat sich wie Nebel aufgelöst.",
+  "char.6.e": "der Schatten",
+  "char.6.s": "Bereitet still Gewinnkombinationen vor.",
+  "char.6.q": "Während du hierhin schaust, bereite ich dort etwas vor.",
+  "char.6.w": "Du hast meine Falle ans Licht gebracht. Respekt.",
+  "char.6.l": "Du hast den Schatten nicht kommen sehen.",
+  "char.7.e": "der Donner",
+  "char.7.s": "Greift hart an und rechnet weit voraus.",
+  "char.7.q": "Wenn der Donner grollt, ist es schon zu spät.",
+  "char.7.w": "Du hast dem Sturm standgehalten. Selten.",
+  "char.7.l": "Der Blitz schlägt nie zweimal ein … das muss er auch nicht.",
+  "char.8.e": "der alte Weise",
+  "char.8.s": "Sieht deine Kombinationen und bricht sie, bevor sie zuschlagen.",
+  "char.8.q": "Ich habe mehr Partien gespielt, als du Sonnenaufgänge gesehen hast.",
+  "char.8.w": "Endlich ein Schüler, der den Meister übertrifft.",
+  "char.8.l": "Komm wieder, wenn du das ganze Brett siehst.",
+  "chap.label": "Kapitel {n} · {t}",
+  "chap.1": "Die ersten Schritte",
+  "chap.2": "Wasser und Holz",
+  "chap.3": "Himmel und Schatten",
+  "chap.4": "Sturm und Weisheit",
+  "chap.gardian": "Wächter des Kapitels",
+  "ch.intro": "4 Kapitel. In jedem: 2 Gegner, 4 Herausforderungen und dann ein Wächter, den du besiegen musst, um seine Trophäe zu gewinnen.",
+  "boss.lockCh": "Schaffe die 4 Herausforderungen von Kapitel {n}, um gegen ihn anzutreten.",
+  "lvl.locked1": "Besiege {name} (Stufe {n}), um diese freizuschalten.",
+  "who.lvl": "Stufe {n} · {color}",
+  "lvl.1": "Hana",
+  "lvl.2": "Kenta",
+  "lvl.3": "Mizu",
+  "lvl.4": "Take",
+  "lvl.5": "Kumo",
+  "lvl.6": "Kage",
+  "lvl.7": "Kaminari",
+  "lvl.8": "Gen",
+  "nt.beat": "{name} besiegen (Stufe {n})",
+  "nt.gm": "{a}/{b} Siege gegen Gen (Stufe 8)",
+  "ladder.gm": "{gm} Siege gegen Gen (Stufe 8)",
+  "ch.c1.n": "Erste Schritte",
+  "ch.c1.d": "Besiege Hana (Stufe 1).",
+  "ch.c2.n": "Der Schüler",
+  "ch.c2.d": "Besiege Kenta (Stufe 2).",
+  "ch.c3.n": "Als Zweiter",
+  "ch.c3.d": "Besiege Kenta (Stufe 2) mit Weiß.",
+  "ch.c4.n": "Großes Brett",
+  "ch.c4.d": "Besiege Kenta (Stufe 2) auf 19×19.",
+  "ch.c5.n": "Geduld",
+  "ch.c5.d": "Besiege Mizu (Stufe 3).",
+  "ch.c6.n": "Der Jäger",
+  "ch.c6.d": "Gewinne durch Schlagen gegen Mizu (Stufe 3, Ninuki).",
+  "ch.c7.n": "Fünf, nicht sechs",
+  "ch.c7.d": "Besiege Take (Stufe 4) im Standard-Gomoku.",
+  "ch.c8.n": "Beidseitig blockiert",
+  "ch.c8.d": "Besiege Take (Stufe 4) im Caro.",
+  "ch.c9.n": "Weit sehen",
+  "ch.c9.d": "Besiege Kumo (Stufe 5).",
+  "ch.c10.n": "Unter Zwang",
+  "ch.c10.d": "Besiege Kumo (Stufe 5) im Renju mit Schwarz.",
+  "ch.c11.n": "Im Schatten",
+  "ch.c11.d": "Besiege Kage (Stufe 6).",
+  "ch.c12.n": "Kein Zurück",
+  "ch.c12.d": "Besiege Kage (Stufe 6) ohne Zurücknehmen.",
+  "ch.c13.n": "Der Sturm",
+  "ch.c13.d": "Besiege Kaminari (Stufe 7).",
+  "ch.c14.n": "Dem Sturm trotzen",
+  "ch.c14.d": "Besiege Kaminari (Stufe 7) mit Weiß.",
+  "ch.c15.n": "Der alte Weise",
+  "ch.c15.d": "Besiege Gen (Stufe 8).",
+  "ch.c16.n": "Die letzte Lektion",
+  "ch.c16.d": "Besiege Gen (Stufe 8) ohne Zurücknehmen.",
+  "ach.niv3.d": "Besiege Mizu (Stufe 3).",
+  "ach.niv5.d": "Besiege Kumo (Stufe 5).",
+  "ach.niv6.d": "Besiege Kage (Stufe 6).",
+  "ach.niv7.d": "Besiege Kaminari (Stufe 7).",
+  "ach.niv8.d": "Besiege Gen (Stufe 8).",
+  "char.say": "{who}: „{q}“"
 });
 </script>
 <script id="src-lang-ja">
@@ -8055,7 +8522,7 @@ I18N.add('ja', {
   'label.mode': 'モード', 'label.difficulty': '難易度',
   'label.rules': 'ルール', 'label.size': '盤のサイズ', 'btn.play': 'プレイ',
   'mode.ai': 'AI と対戦', 'mode.local': '2 人で対戦',
-  'level.label': 'レベル {n}・{name}', 'level.locked': "レベル {n}（{name}）に勝つと解放されます。",
+  'level.label': 'レベル {n}・{name}',
   'color.black': '黒', 'color.white': '白',
   'ch.heading': '名人への道', 'ch.progress': '{n} / {total} 達成。クリアすると次のチャレンジが解放されます。',
   'ch.allDone': 'すべてのチャレンジを達成しました。お見事、名人。', 'ch.noUndo': '待ったなし',
@@ -8068,11 +8535,11 @@ I18N.add('ja', {
   'reset.text': 'XP、コイン、称号、実績、チャレンジ、購入品がすべて消えます。元に戻せません。',
   'reset.ok': '進行状況を消去', 'toast.reset': '進行状況をリセットしました',
   'profile.legend': "最高位の称号「伝説」に到達しました。", 'ladder.start': '最初の称号',
-  'ladder.need': '{wins} 勝・レベル {beat} に勝利', 'ladder.gm': '大名人に {gm} 勝',
+  'ladder.need': '{wins} 勝・レベル {beat} に勝利', 'ladder.gm': "ゲン（レベル 8）に {gm} 勝",
   'st.games': "対局数", 'st.wins': '勝ち', 'st.rate': '勝率', 'st.streak': '最多連勝',
   'st.losses': '負け', 'st.local': '2 人対戦', 'st.lvl': 'Lv.{n}',
-  'nt.wins': 'AI に {a}/{b} 勝', 'nt.beat': 'AI「{name}」（レベル {n}）に勝つ',
-  'nt.gm': '大名人に {a}/{b} 勝',
+  'nt.wins': 'AI に {a}/{b} 勝', 'nt.beat': "{name}（レベル {n}）に勝つ",
+  'nt.gm': "ゲン（レベル 8）に {a}/{b} 勝",
   'pc.level': 'レベル {n}', 'pc.xp': '{a} / {b} XP',
   'who.ai': 'AI・{name}', 'who.player': 'プレイヤー {n}', 'who.sub': '{title}・{color}', 'captures': '取り石 {a}/{b}',
   'msg.thinking': 'AI が考えています…', 'msg.turn': '{color}の番です', 'msg.forbidden': '禁じ手：{reason}',
@@ -8096,16 +8563,16 @@ I18N.add('ja', {
   'v.renju.n': '連珠', 'v.renju.d': '黒：三三・四四・長連は禁じ手、ちょうど 5 個で勝ち。白：5 個以上で勝ち。',
   'v.caro.n': 'カロ（ベトナム）', 'v.caro.d': '5 個以上で勝ち。ただし両端を相手に止められていると無効。',
   'v.ninuki.n': '二抜き連珠（取り石）', 'v.ninuki.d': "相手の 2 個を挟む（X O O X）と取れます。五連または 5 回の取りで勝ち。",
-  'lvl.1': '入門', 'lvl.2': '見習い', 'lvl.3': '初段', 'lvl.4': '戦術家',
-  'lvl.5': '戦略家', 'lvl.6': '達人', 'lvl.7': '名人', 'lvl.8': '大名人',
+  'lvl.1': "ハナ", 'lvl.2': "ケンタ", 'lvl.3': "ミズ", 'lvl.4': "タケ",
+  'lvl.5': "クモ", 'lvl.6': "カゲ", 'lvl.7': "カミナリ", 'lvl.8': "ゲン",
   'title.apprenti': '見習い', 'title.initie': '門下生', 'title.tacticien': '戦術家', 'title.stratege': '戦略家',
   'title.expert': '達人', 'title.maitre': '名人', 'title.grandmaitre': '大名人', 'title.legende': '伝説',
   'ach.premiere.n': '初勝利', 'ach.premiere.d': 'AI に 1 勝する。',
-  'ach.niv3.n': '本気モード', 'ach.niv3.d': '初段（レベル 3）に勝つ。',
-  'ach.niv5.n': '戦略眼', 'ach.niv5.d': '戦略家（レベル 5）に勝つ。',
-  'ach.niv6.n': '熟練', 'ach.niv6.d': '達人（レベル 6）に勝つ。',
-  'ach.niv7.n': '出藍の誉れ', 'ach.niv7.d': '名人（レベル 7）に勝つ。',
-  'ach.niv8.n': '頂点', 'ach.niv8.d': '大名人に勝つ。',
+  'ach.niv3.n': '本気モード', 'ach.niv3.d': "ミズ（レベル 3）に勝つ。",
+  'ach.niv5.n': '戦略眼', 'ach.niv5.d': "クモ（レベル 5）に勝つ。",
+  'ach.niv6.n': '熟練', 'ach.niv6.d': "カゲ（レベル 6）に勝つ。",
+  'ach.niv7.n': '出藍の誉れ', 'ach.niv7.d': "カミナリ（レベル 7）に勝つ。",
+  'ach.niv8.n': '頂点', 'ach.niv8.d': "ゲン（レベル 8）に勝つ。",
   'ach.serie3.n': '波に乗る', 'ach.serie3.d': '3 連勝する。',
   'ach.serie10.n': '止められない', 'ach.serie10.d': '10 連勝する。',
   'ach.eclair.n': '電光石火', 'ach.eclair.d': '15 手以内で勝つ（レベル 3 以上）。',
@@ -8118,22 +8585,22 @@ I18N.add('ja', {
   'ach.grand.n': '広い盤', 'ach.grand.d': '19×19 で勝つ（レベル 3 以上）。',
   'ach.assidu.n': '熱心', 'ach.assidu.d': '50 局打つ。',
   'ach.veteran.n': '古参', 'ach.veteran.d': '200 局打つ。',
-  'ch.c1.n': '第一歩', 'ch.c1.d': '入門に勝つ。',
-  'ch.c2.n': '弟子', 'ch.c2.d': '見習いに勝つ。',
-  'ch.c3.n': '初段', 'ch.c3.d': '初段に勝つ。',
-  'ch.c4.n': '後手番', 'ch.c4.d': '白で初段に勝つ。',
-  'ch.c5.n': '大盤', 'ch.c5.d': '19×19 で初段に勝つ。',
-  'ch.c6.n': '六ではなく五', 'ch.c6.d': '標準五目並べで戦術家に勝つ。',
-  'ch.c7.n': '狩人', 'ch.c7.d': '二抜き連珠で初段に取り石で勝つ。',
-  'ch.c8.n': '両端封じ', 'ch.c8.d': 'カロで戦術家に勝つ。',
-  'ch.c9.n': '速攻', 'ch.c9.d': '25 手以内で戦術家に勝つ。',
-  'ch.c10.n': '制約の中で', 'ch.c10.d': '連珠で黒を持って戦術家に勝つ。',
-  'ch.c11.n': '戦略家', 'ch.c11.d': '戦略家に勝つ。',
-  'ch.c12.n': '待ったなし', 'ch.c12.d': '待ったせずに戦略家に勝つ。',
-  'ch.c13.n': '達人', 'ch.c13.d': '達人に勝つ。',
-  'ch.c14.n': '達人の連珠', 'ch.c14.d': '連珠で白を持って達人に勝つ。',
-  'ch.c15.n': '名人', 'ch.c15.d': '名人に勝つ。',
-  'ch.c16.n': '大名人', 'ch.c16.d': '待ったせずに大名人に勝つ。',
+  'ch.c1.n': "はじめの一歩", 'ch.c1.d': "ハナ（レベル 1）に勝つ。",
+  'ch.c2.n': "弟子", 'ch.c2.d': "ケンタ（レベル 2）に勝つ。",
+  'ch.c3.n': "後手で", 'ch.c3.d': "白番でケンタ（レベル 2）に勝つ。",
+  'ch.c4.n': "大きな盤", 'ch.c4.d': "19×19 でケンタ（レベル 2）に勝つ。",
+  'ch.c5.n': "忍耐", 'ch.c5.d': "ミズ（レベル 3）に勝つ。",
+  'ch.c6.n': "狩人", 'ch.c6.d': "ミズ（レベル 3、二抜き）に石取りで勝つ。",
+  'ch.c7.n': "五であって六でなく", 'ch.c7.d': "標準五目並べでタケ（レベル 4）に勝つ。",
+  'ch.c8.n': "両端ふさがり", 'ch.c8.d': "カロでタケ（レベル 4）に勝つ。",
+  'ch.c9.n': "遠くを見る", 'ch.c9.d': "クモ（レベル 5）に勝つ。",
+  'ch.c10.n': "制約のもとで", 'ch.c10.d': "連珠の黒番でクモ（レベル 5）に勝つ。",
+  'ch.c11.n': "影の中で", 'ch.c11.d': "カゲ（レベル 6）に勝つ。",
+  'ch.c12.n': "後戻りなし", 'ch.c12.d': "待ったなしでカゲ（レベル 6）に勝つ。",
+  'ch.c13.n': "嵐", 'ch.c13.d': "カミナリ（レベル 7）に勝つ。",
+  'ch.c14.n': "嵐に立ち向かう", 'ch.c14.d': "白番でカミナリ（レベル 7）に勝つ。",
+  'ch.c15.n': "老賢者", 'ch.c15.d': "ゲン（レベル 8）に勝つ。",
+  'ch.c16.n': "最後の教え", 'ch.c16.d': "待ったなしでゲン（レベル 8）に勝つ。",
 
   // Rareté, matériaux et Gardiens
 
@@ -8147,14 +8614,12 @@ I18N.add('ja', {
 
 
 
-  "boss.heading": "守護者たち",
-  "boss.intro": "大名人の先に、強大な四人の守護者が待つ。倒してトロフィーを手に入れよう。",
+
   "boss.youFirst": "あなたが先手",
   "boss.bossFirst": "守護者が先手",
   "boss.think": "思考 {n} 秒",
   "boss.timer": "1 手 {n} 秒",
-  "boss.locked1": "大名人（レベル 8）に勝つと挑戦できます。",
-  "boss.lockedN": "{name}を倒すと挑戦できます。",
+
   "boss.beaten": "撃破 ×{n}",
   "boss.fight": "挑む",
   "boss.rematch": "再戦",
@@ -8369,10 +8834,8 @@ I18N.add('ja', {
 
 
 
-
   "club.name": "マスタークラブ",
   "club.discover": "マスタークラブを見る",
-
   "club.member": "{date}まで会員",
   "club.memberShort": "会員・{date}まで",
   "club.restore": "購読を復元",
@@ -8445,13 +8908,11 @@ I18N.add('ja', {
 
 
 
-
   "intro.skip": "スキップ",
   "intro.title": "石を5つ並べる。それだけ。",
   "intro.sub": "金色の点をタップして5つ目の石を置こう。",
   "intro.done": "お見事！5つ並んで勝ちです。",
   "intro.go": "最初の対局を始める",
-
 
 
 
@@ -8475,7 +8936,6 @@ I18N.add('ja', {
   "resume.info": "{who} 戦・{n}手",
   "resume.saved": "対局を保存しました。「続ける」で再開できます。",
   "btn.viewLine": "並びを見る",
-
 
   "cs.yearly": "年間 — 月あたり{price}",
   "cs.yearlySub": "年1回{price}のお支払い",
@@ -8513,7 +8973,6 @@ I18N.add('ja', {
 
 
 
-
   "tab.learn": "学ぶ",
   "learn.heading": "学ぶ",
   "learn.intro": "練習用の問題と、上達のための対局分析。",
@@ -8539,7 +8998,6 @@ I18N.add('ja', {
   "btn.close": "閉じる",
   "pz.daily": "今日の問題",
   "pz.title": "問題 No.{n}",
-
 
   "pz.yourMove": "あなたの番：交点をタップ。",
   "pz.continue": "いい手！相手は受けるしかない。続けよう。",
@@ -8599,7 +9057,6 @@ I18N.add('ja', {
   "an.r.loss": "負け",
   "an.r.draw": "引き分け",
   "an.r.local": "二人対局",
-
   "stats.title": "上達の記録",
   "stats.puzzles": "解いた問題",
   "stats.analyses": "分析した対局",
@@ -8727,7 +9184,6 @@ I18N.add('ja', {
   "an.cls.inaccuracy": "緩手",
   "an.cls.mistake": "悪手",
   "an.cls.blunder": "大悪手",
-
   "an.more2": "マスタークラブなら：全ての手を評価（妙手〜大悪手）、形勢グラフ、勝負の分かれ目、見逃した連続攻撃、AIの続きの手。",
   "an.curveTitle": "勝率の推移",
   "an.curveVal": "{n}手目の後 · 黒 {b}% · 白 {w}%",
@@ -8779,7 +9235,6 @@ I18N.add('ja', {
   "an.pfx.allowedCombo": "この手の後、相手が{cell}から必勝の連続攻撃を始めた。以降、受けはなかった。",
   "an.t.lostAnyway": "すでに負けていた：どの手でも相手に必勝手順があった。ミスはもっと前（前の??を探そう）。",
   "an.why.forced": "受けるしかない手：相手が五連を狙っていたので、ここを止める必要があった。",
-  "level.locked": "レベル {n}（{name}）に勝つと解放されます。",
   "label.name": "名前",
   "profile.legend": "最高位の称号「伝説」に到達しました。",
   "v.ninuki.d": "相手の 2 個を挟む（X O O X）と取れます。五連または 5 回の取りで勝ち。",
@@ -8876,7 +9331,107 @@ I18N.add('ja', {
   "stats.aiNote": "色別の勝率とミス：AI戦のみ。",
   "label.stats": "AI戦の成績",
   "st.games": "対局数",
-  "rank.kyu1": "1級"
+  "rank.kyu1": "1級",
+  "lvl.full": "{name}（レベル {n}）",
+  "char.1.e": "目覚める花",
+  "char.1.s": "でたらめに打つことが多く、よく防ぎ忘れる。",
+  "char.1.q": "ルールを覚えたばかりなの…やさしく打とうね？",
+  "char.1.w": "すごい！五つ並べるやり方を見せてくれたね。",
+  "char.1.l": "えっ！勝っちゃった？信じられない！",
+  "char.2.e": "小さな好奇心",
+  "char.2.s": "見えやすい脅威はよく防ぐが、気が散りやすい。",
+  "char.2.q": "全部見てるけど、全部は見えてないよ！",
+  "char.2.w": "きみのほうが注意深かったね。",
+  "char.2.l": "へへ！今回は全部見えたよ。",
+  "char.3.e": "静かな水",
+  "char.3.s": "堅実に打つが、作戦はない。",
+  "char.3.q": "水はゆっくりでも、確かに進む。",
+  "char.3.w": "抜け道を見つけたね。見事。",
+  "char.3.l": "あせらずに…水はいつか必ず通り抜ける。",
+  "char.4.e": "まっすぐな竹",
+  "char.4.s": "直接の一手はほぼ見逃さない。勝てる時は勝ち、四は必ず止める。",
+  "char.4.q": "目の前は何ひとつ通さない。",
+  "char.4.w": "横から突かれたか。お見事。",
+  "char.4.l": "まっすぐで迷いなし。それが竹だ。",
+  "char.5.e": "遠くを見る雲",
+  "char.5.s": "二手先まで読む。",
+  "char.5.q": "上からなら、きみの作戦が見える。",
+  "char.5.w": "きみが来るのが見えなかった。見事だ。",
+  "char.5.l": "きみの攻めは霧のように消えた。",
+  "char.6.e": "影",
+  "char.6.s": "勝ちの連続手を静かに準備する。",
+  "char.6.q": "きみがここを見ている間に、私はあちらで準備する。",
+  "char.6.w": "私の罠を照らし出したか。敬意を表する。",
+  "char.6.l": "影が近づくのに気づかなかったな。",
+  "char.7.e": "雷鳴",
+  "char.7.s": "強く攻め、深く読む。",
+  "char.7.q": "雷が鳴った時には、もう遅い。",
+  "char.7.w": "嵐に耐えたか。めずらしい。",
+  "char.7.l": "雷は二度は落ちない…その必要がないからだ。",
+  "char.8.e": "老賢者",
+  "char.8.s": "あなたの連続手を見抜き、決まる前に崩す。",
+  "char.8.q": "わしは、きみが見た朝日の数より多く打ってきた。",
+  "char.8.w": "ついに師を超える弟子が現れたか。",
+  "char.8.l": "盤面全体が見えるようになったら、また来なさい。",
+  "chap.label": "第{n}章・{t}",
+  "chap.1": "はじめの一歩",
+  "chap.2": "水と木",
+  "chap.3": "空と影",
+  "chap.4": "嵐と叡智",
+  "chap.gardian": "章の守護者",
+  "ch.intro": "全4章。各章に相手2人、挑戦4つ、最後に守護者。倒せばトロフィーが手に入る。",
+  "boss.lockCh": "第{n}章の挑戦を4つクリアすると挑める。",
+  "lvl.locked1": "{name}（レベル {n}）に勝つと解放される。",
+  "who.lvl": "レベル {n}・{color}",
+  "lvl.1": "ハナ",
+  "lvl.2": "ケンタ",
+  "lvl.3": "ミズ",
+  "lvl.4": "タケ",
+  "lvl.5": "クモ",
+  "lvl.6": "カゲ",
+  "lvl.7": "カミナリ",
+  "lvl.8": "ゲン",
+  "nt.beat": "{name}（レベル {n}）に勝つ",
+  "nt.gm": "ゲン（レベル 8）に {a}/{b} 勝",
+  "ladder.gm": "ゲン（レベル 8）に {gm} 勝",
+  "ch.c1.n": "はじめの一歩",
+  "ch.c1.d": "ハナ（レベル 1）に勝つ。",
+  "ch.c2.n": "弟子",
+  "ch.c2.d": "ケンタ（レベル 2）に勝つ。",
+  "ch.c3.n": "後手で",
+  "ch.c3.d": "白番でケンタ（レベル 2）に勝つ。",
+  "ch.c4.n": "大きな盤",
+  "ch.c4.d": "19×19 でケンタ（レベル 2）に勝つ。",
+  "ch.c5.n": "忍耐",
+  "ch.c5.d": "ミズ（レベル 3）に勝つ。",
+  "ch.c6.n": "狩人",
+  "ch.c6.d": "ミズ（レベル 3、二抜き）に石取りで勝つ。",
+  "ch.c7.n": "五であって六でなく",
+  "ch.c7.d": "標準五目並べでタケ（レベル 4）に勝つ。",
+  "ch.c8.n": "両端ふさがり",
+  "ch.c8.d": "カロでタケ（レベル 4）に勝つ。",
+  "ch.c9.n": "遠くを見る",
+  "ch.c9.d": "クモ（レベル 5）に勝つ。",
+  "ch.c10.n": "制約のもとで",
+  "ch.c10.d": "連珠の黒番でクモ（レベル 5）に勝つ。",
+  "ch.c11.n": "影の中で",
+  "ch.c11.d": "カゲ（レベル 6）に勝つ。",
+  "ch.c12.n": "後戻りなし",
+  "ch.c12.d": "待ったなしでカゲ（レベル 6）に勝つ。",
+  "ch.c13.n": "嵐",
+  "ch.c13.d": "カミナリ（レベル 7）に勝つ。",
+  "ch.c14.n": "嵐に立ち向かう",
+  "ch.c14.d": "白番でカミナリ（レベル 7）に勝つ。",
+  "ch.c15.n": "老賢者",
+  "ch.c15.d": "ゲン（レベル 8）に勝つ。",
+  "ch.c16.n": "最後の教え",
+  "ch.c16.d": "待ったなしでゲン（レベル 8）に勝つ。",
+  "ach.niv3.d": "ミズ（レベル 3）に勝つ。",
+  "ach.niv5.d": "クモ（レベル 5）に勝つ。",
+  "ach.niv6.d": "カゲ（レベル 6）に勝つ。",
+  "ach.niv7.d": "カミナリ（レベル 7）に勝つ。",
+  "ach.niv8.d": "ゲン（レベル 8）に勝つ。",
+  "char.say": "{who}「{q}」"
 });
 </script>
 <script id="src-lang-zh">
@@ -8886,7 +9441,7 @@ I18N.add('zh', {
   'label.mode': '模式', 'label.difficulty': '难度',
   'label.rules': '规则', 'label.size': '棋盘大小', 'btn.play': '开始',
   'mode.ai': '对战 AI', 'mode.local': '双人对战',
-  'level.label': '等级 {n} · {name}', 'level.locked': "战胜等级 {n}（{name}）后解锁。",
+  'level.label': '等级 {n} · {name}',
   'color.black': '黑棋', 'color.white': '白棋',
   'ch.heading': '大师之路', 'ch.progress': '已完成 {n} / {total} 个挑战。每完成一个即可解锁下一个。',
   'ch.allDone': '所有挑战均已完成。佩服，大师。', 'ch.noUndo': '不可悔棋',
@@ -8899,11 +9454,11 @@ I18N.add('zh', {
   'reset.text': '经验、金币、称号、成就、挑战和已购物品都将被清除，且无法恢复。',
   'reset.ok': '清除我的进度', 'toast.reset': '进度已重置',
   'profile.legend': "你已获得最高称号：传奇。", 'ladder.start': '初始称号',
-  'ladder.need': '{wins} 胜 · 战胜等级 {beat}', 'ladder.gm': '战胜宗师 {gm} 次',
+  'ladder.need': '{wins} 胜 · 战胜等级 {beat}', 'ladder.gm': "战胜玄老（等级 8）{gm} 次",
   'st.games': "对局数", 'st.wins': '胜', 'st.rate': '胜率', 'st.streak': '最高连胜',
   'st.losses': '负', 'st.local': '双人对局', 'st.lvl': '等级 {n}',
-  'nt.wins': '战胜 AI {a}/{b} 次', 'nt.beat': '战胜 AI「{name}」（等级 {n}）',
-  'nt.gm': '战胜宗师 {a}/{b} 次',
+  'nt.wins': '战胜 AI {a}/{b} 次', 'nt.beat': "战胜{name}（等级 {n}）",
+  'nt.gm': "战胜玄老（等级 8）{a}/{b} 次",
   'pc.level': '等级 {n}', 'pc.xp': '{a} / {b} 经验',
   'who.ai': 'AI · {name}', 'who.player': '玩家 {n}', 'who.sub': '{title} · {color}', 'captures': '提子 {a}/{b}',
   'msg.thinking': 'AI 思考中…', 'msg.turn': '轮到{color}', 'msg.forbidden': '禁手：{reason}',
@@ -8927,16 +9482,16 @@ I18N.add('zh', {
   'v.renju.n': '连珠', 'v.renju.d': '黑棋：三三、四四和长连为禁手，须恰好 5 子获胜。白棋：5 子或以上。',
   'v.caro.n': '卡罗（越南）', 'v.caro.d': '5 子或以上获胜，但两端都被对手堵住则无效。',
   'v.ninuki.n': '吃子连珠', 'v.ninuki.d': "夹住对方两子（X O O X）即可提掉。连成五子或提子 5 次获胜。",
-  'lvl.1': '新手', 'lvl.2': '学徒', 'lvl.3': '业余', 'lvl.4': '战术家',
-  'lvl.5': '战略家', 'lvl.6': '高手', 'lvl.7': '大师', 'lvl.8': '宗师',
+  'lvl.1': "小花", 'lvl.2': "健太", 'lvl.3': "静水", 'lvl.4': "青竹",
+  'lvl.5': "浮云", 'lvl.6': "暗影", 'lvl.7': "雷鸣", 'lvl.8': "玄老",
   'title.apprenti': '学徒', 'title.initie': '入门', 'title.tacticien': '战术家', 'title.stratege': '战略家',
   'title.expert': '高手', 'title.maitre': '大师', 'title.grandmaitre': '宗师', 'title.legende': '传奇',
   'ach.premiere.n': '首胜', 'ach.premiere.d': '战胜 AI 一局。',
-  'ach.niv3.n': '渐入佳境', 'ach.niv3.d': '战胜业余（等级 3）。',
-  'ach.niv5.n': '运筹帷幄', 'ach.niv5.d': '战胜战略家（等级 5）。',
-  'ach.niv6.n': '炉火纯青', 'ach.niv6.d': '战胜高手（等级 6）。',
-  'ach.niv7.n': '青出于蓝', 'ach.niv7.d': '战胜大师（等级 7）。',
-  'ach.niv8.n': '登峰造极', 'ach.niv8.d': '战胜宗师。',
+  'ach.niv3.n': '渐入佳境', 'ach.niv3.d': "战胜静水（等级 3）。",
+  'ach.niv5.n': '运筹帷幄', 'ach.niv5.d': "战胜浮云（等级 5）。",
+  'ach.niv6.n': '炉火纯青', 'ach.niv6.d': "战胜暗影（等级 6）。",
+  'ach.niv7.n': '青出于蓝', 'ach.niv7.d': "战胜雷鸣（等级 7）。",
+  'ach.niv8.n': '登峰造极', 'ach.niv8.d': "战胜玄老（等级 8）。",
   'ach.serie3.n': '势如破竹', 'ach.serie3.d': '连胜 3 局。',
   'ach.serie10.n': '所向披靡', 'ach.serie10.d': '连胜 10 局。',
   'ach.eclair.n': '闪电', 'ach.eclair.d': '15 手以内获胜（等级 3 以上）。',
@@ -8949,22 +9504,22 @@ I18N.add('zh', {
   'ach.grand.n': '广阔天地', 'ach.grand.d': '在 19×19 棋盘上获胜（等级 3 以上）。',
   'ach.assidu.n': '勤奋', 'ach.assidu.d': '下 50 局。',
   'ach.veteran.n': '老将', 'ach.veteran.d': '下 200 局。',
-  'ch.c1.n': '第一步', 'ch.c1.d': '战胜新手。',
-  'ch.c2.n': '弟子', 'ch.c2.d': '战胜学徒。',
-  'ch.c3.n': '业余棋手', 'ch.c3.d': '战胜业余。',
-  'ch.c4.n': '后手', 'ch.c4.d': '执白战胜业余。',
-  'ch.c5.n': '大棋盘', 'ch.c5.d': '在 19×19 上战胜业余。',
-  'ch.c6.n': '五不是六', 'ch.c6.d': '在标准五子棋中战胜战术家。',
-  'ch.c7.n': '猎手', 'ch.c7.d': '在吃子连珠中以提子战胜业余。',
-  'ch.c8.n': '两端被堵', 'ch.c8.d': '在卡罗中战胜战术家。',
-  'ch.c9.n': '速战速决', 'ch.c9.d': '在 25 手以内战胜战术家。',
-  'ch.c10.n': '戴着镣铐', 'ch.c10.d': '在连珠中执黑战胜战术家。',
-  'ch.c11.n': '战略家', 'ch.c11.d': '战胜战略家。',
-  'ch.c12.n': '落子无悔', 'ch.c12.d': '不悔棋战胜战略家。',
-  'ch.c13.n': '高手', 'ch.c13.d': '战胜高手。',
-  'ch.c14.n': '高手连珠', 'ch.c14.d': '在连珠中执白战胜高手。',
-  'ch.c15.n': '大师', 'ch.c15.d': '战胜大师。',
-  'ch.c16.n': '宗师', 'ch.c16.d': '不悔棋战胜宗师。',
+  'ch.c1.n': "第一步", 'ch.c1.d': "战胜小花（等级 1）。",
+  'ch.c2.n': "学徒", 'ch.c2.d': "战胜健太（等级 2）。",
+  'ch.c3.n': "后手", 'ch.c3.d': "执白战胜健太（等级 2）。",
+  'ch.c4.n': "大棋盘", 'ch.c4.d': "在 19×19 上战胜健太（等级 2）。",
+  'ch.c5.n': "耐心", 'ch.c5.d': "战胜静水（等级 3）。",
+  'ch.c6.n': "猎手", 'ch.c6.d': "以提子战胜静水（等级 3，吃子连珠）。",
+  'ch.c7.n': "五子，不是六子", 'ch.c7.d': "在标准五子棋中战胜青竹（等级 4）。",
+  'ch.c8.n': "两头被堵", 'ch.c8.d': "在卡罗中战胜青竹（等级 4）。",
+  'ch.c9.n': "看得远", 'ch.c9.d': "战胜浮云（等级 5）。",
+  'ch.c10.n': "受限之下", 'ch.c10.d': "在连珠中执黑战胜浮云（等级 5）。",
+  'ch.c11.n': "暗影之中", 'ch.c11.d': "战胜暗影（等级 6）。",
+  'ch.c12.n': "绝不悔棋", 'ch.c12.d': "不悔棋战胜暗影（等级 6）。",
+  'ch.c13.n': "风暴", 'ch.c13.d': "战胜雷鸣（等级 7）。",
+  'ch.c14.n': "迎战风暴", 'ch.c14.d': "执白战胜雷鸣（等级 7）。",
+  'ch.c15.n': "老贤者", 'ch.c15.d': "战胜玄老（等级 8）。",
+  'ch.c16.n': "最后一课", 'ch.c16.d': "不悔棋战胜玄老（等级 8）。",
 
   // Rareté, matériaux et Gardiens
 
@@ -8978,14 +9533,12 @@ I18N.add('zh', {
 
 
 
-  "boss.heading": "守护者",
-  "boss.intro": "四位强大的守护者在宗师之后等着你。击败他们，赢得奖杯。",
+
   "boss.youFirst": "你先手",
   "boss.bossFirst": "他先手",
   "boss.think": "思考 {n} 秒",
   "boss.timer": "每步 {n} 秒",
-  "boss.locked1": "战胜宗师（等级 8）后可挑战。",
-  "boss.lockedN": "击败{name}后可挑战。",
+
   "boss.beaten": "已击败 ×{n}",
   "boss.fight": "挑战",
   "boss.rematch": "再战",
@@ -9200,10 +9753,8 @@ I18N.add('zh', {
 
 
 
-
   "club.name": "大师俱乐部",
   "club.discover": "了解大师俱乐部",
-
   "club.member": "会员有效期至{date}",
   "club.memberShort": "会员 · 至{date}",
   "club.restore": "恢复订阅",
@@ -9276,13 +9827,11 @@ I18N.add('zh', {
 
 
 
-
   "intro.skip": "跳过",
   "intro.title": "连成5子，就这么简单。",
   "intro.sub": "点击金色位置，放下第5颗棋子。",
   "intro.done": "太棒了！五子连珠，你赢了。",
   "intro.go": "开始第一局",
-
 
 
 
@@ -9306,7 +9855,6 @@ I18N.add('zh', {
   "resume.info": "对手 {who} · {n}手",
   "resume.saved": "对局已保存：点击“继续”即可恢复。",
   "btn.viewLine": "查看连线",
-
 
   "cs.yearly": "年度 — 每月{price}",
   "cs.yearlySub": "每年收费{price}",
@@ -9344,7 +9892,6 @@ I18N.add('zh', {
 
 
 
-
   "tab.learn": "学习",
   "learn.heading": "学习",
   "learn.intro": "练习题和对局分析，助你进步。",
@@ -9370,7 +9917,6 @@ I18N.add('zh', {
   "btn.close": "关闭",
   "pz.daily": "每日一题",
   "pz.title": "第{n}题",
-
 
   "pz.yourMove": "轮到你：点击一个交叉点。",
   "pz.continue": "好棋！对手只能防守，继续。",
@@ -9430,7 +9976,6 @@ I18N.add('zh', {
   "an.r.loss": "负",
   "an.r.draw": "平",
   "an.r.local": "双人对局",
-
   "stats.title": "我的进步",
   "stats.puzzles": "已解题目",
   "stats.analyses": "已分析对局",
@@ -9558,7 +10103,6 @@ I18N.add('zh', {
   "an.cls.inaccuracy": "欠佳",
   "an.cls.mistake": "失误",
   "an.cls.blunder": "败着",
-
   "an.more2": "大师俱乐部：每一步评分（妙手到败着）、优势曲线、转折点、错过的组合以及AI的后续走法。",
   "an.curveTitle": "每一步的胜率",
   "an.curveVal": "第{n}手后 · 黑 {b}% · 白 {w}%",
@@ -9610,7 +10154,6 @@ I18N.add('zh', {
   "an.pfx.allowedCombo": "这一步让对手（在{cell}）发动了必胜组合，此后再无防守可能。",
   "an.t.lostAnyway": "此局已输：无论下哪里，对手都有必胜。错误在更早之前（找前面的??）。",
   "an.why.forced": "被迫之着：对手威胁连五，必须在此阻挡。",
-  "level.locked": "战胜等级 {n}（{name}）后解锁。",
   "label.name": "你的名字",
   "profile.legend": "你已获得最高称号：传奇。",
   "v.ninuki.d": "夹住对方两子（X O O X）即可提掉。连成五子或提子 5 次获胜。",
@@ -9707,7 +10250,107 @@ I18N.add('zh', {
   "stats.aiNote": "按颜色的胜率与失误：仅限对战AI的对局。",
   "label.stats": "对战AI统计",
   "st.games": "对局数",
-  "rank.kyu1": "1级"
+  "rank.kyu1": "1级",
+  "lvl.full": "{name}（等级 {n}）",
+  "char.1.e": "初绽之花",
+  "char.1.s": "常常随手乱下，还会忘记防守。",
+  "char.1.q": "我刚学会规则……我们慢慢下好吗？",
+  "char.1.w": "真棒！你教会了我怎么连成五子。",
+  "char.1.l": "哇！我赢了？真不敢相信！",
+  "char.2.e": "好奇的少年",
+  "char.2.s": "常能挡住明显的威胁，但容易分心。",
+  "char.2.q": "我什么都看，但不是什么都看得见！",
+  "char.2.w": "你比我更细心。",
+  "char.2.l": "哈！这次我全看到了。",
+  "char.3.e": "平静之水",
+  "char.3.s": "下得稳健，但没有计划。",
+  "char.3.q": "水流得慢，但一直在流。",
+  "char.3.w": "你找到了出路。漂亮。",
+  "char.3.l": "耐心……水总会找到出路。",
+  "char.4.e": "挺拔之竹",
+  "char.4.s": "几乎不漏直接的一手：能赢就赢，见四必挡。",
+  "char.4.q": "在我面前，什么也别想通过。",
+  "char.4.w": "你从侧面突破了我。下得好。",
+  "char.4.l": "笔直无误，这就是竹。",
+  "char.5.e": "远望之云",
+  "char.5.s": "会提前想两步。",
+  "char.5.q": "从高处，我看得见你的计划。",
+  "char.5.w": "我没看到你的来路。厉害。",
+  "char.5.l": "你的进攻像薄雾一样散了。",
+  "char.6.e": "暗影",
+  "char.6.s": "悄悄布置致胜的连击。",
+  "char.6.q": "你看着这里时，我在那里布局。",
+  "char.6.w": "你照亮了我的陷阱。佩服。",
+  "char.6.l": "你没看到暗影逼近。",
+  "char.7.e": "雷霆",
+  "char.7.s": "攻势凌厉，算得很远。",
+  "char.7.q": "雷声响起时，已经太迟了。",
+  "char.7.w": "你挺过了风暴。少见。",
+  "char.7.l": "闪电从不劈两次……它不需要。",
+  "char.8.e": "老贤者",
+  "char.8.s": "看穿你的连击，在它成形前就破解。",
+  "char.8.q": "我下过的棋，比你见过的日出还多。",
+  "char.8.w": "终于有学生超越了老师。",
+  "char.8.l": "等你能看清整个棋盘时再来吧。",
+  "chap.label": "第{n}章 · {t}",
+  "chap.1": "初出茅庐",
+  "chap.2": "水与竹",
+  "chap.3": "云与影",
+  "chap.4": "雷霆与智慧",
+  "chap.gardian": "本章守护者",
+  "ch.intro": "共 4 章。每章有 2 位对手、4 个挑战，最后击败守护者即可赢得奖杯。",
+  "boss.lockCh": "完成第{n}章的 4 个挑战即可挑战他。",
+  "lvl.locked1": "战胜{name}（等级 {n}）即可解锁。",
+  "who.lvl": "等级 {n} · {color}",
+  "lvl.1": "小花",
+  "lvl.2": "健太",
+  "lvl.3": "静水",
+  "lvl.4": "青竹",
+  "lvl.5": "浮云",
+  "lvl.6": "暗影",
+  "lvl.7": "雷鸣",
+  "lvl.8": "玄老",
+  "nt.beat": "战胜{name}（等级 {n}）",
+  "nt.gm": "战胜玄老（等级 8）{a}/{b} 次",
+  "ladder.gm": "战胜玄老（等级 8）{gm} 次",
+  "ch.c1.n": "第一步",
+  "ch.c1.d": "战胜小花（等级 1）。",
+  "ch.c2.n": "学徒",
+  "ch.c2.d": "战胜健太（等级 2）。",
+  "ch.c3.n": "后手",
+  "ch.c3.d": "执白战胜健太（等级 2）。",
+  "ch.c4.n": "大棋盘",
+  "ch.c4.d": "在 19×19 上战胜健太（等级 2）。",
+  "ch.c5.n": "耐心",
+  "ch.c5.d": "战胜静水（等级 3）。",
+  "ch.c6.n": "猎手",
+  "ch.c6.d": "以提子战胜静水（等级 3，吃子连珠）。",
+  "ch.c7.n": "五子，不是六子",
+  "ch.c7.d": "在标准五子棋中战胜青竹（等级 4）。",
+  "ch.c8.n": "两头被堵",
+  "ch.c8.d": "在卡罗中战胜青竹（等级 4）。",
+  "ch.c9.n": "看得远",
+  "ch.c9.d": "战胜浮云（等级 5）。",
+  "ch.c10.n": "受限之下",
+  "ch.c10.d": "在连珠中执黑战胜浮云（等级 5）。",
+  "ch.c11.n": "暗影之中",
+  "ch.c11.d": "战胜暗影（等级 6）。",
+  "ch.c12.n": "绝不悔棋",
+  "ch.c12.d": "不悔棋战胜暗影（等级 6）。",
+  "ch.c13.n": "风暴",
+  "ch.c13.d": "战胜雷鸣（等级 7）。",
+  "ch.c14.n": "迎战风暴",
+  "ch.c14.d": "执白战胜雷鸣（等级 7）。",
+  "ch.c15.n": "老贤者",
+  "ch.c15.d": "战胜玄老（等级 8）。",
+  "ch.c16.n": "最后一课",
+  "ch.c16.d": "不悔棋战胜玄老（等级 8）。",
+  "ach.niv3.d": "战胜静水（等级 3）。",
+  "ach.niv5.d": "战胜浮云（等级 5）。",
+  "ach.niv6.d": "战胜暗影（等级 6）。",
+  "ach.niv7.d": "战胜雷鸣（等级 7）。",
+  "ach.niv8.d": "战胜玄老（等级 8）。",
+  "char.say": "{who}：“{q}”"
 });
 </script>
 <script id="src-lang-ko">
@@ -9717,7 +10360,7 @@ I18N.add('ko', {
   'label.mode': '모드', 'label.difficulty': '난이도',
   'label.rules': '규칙', 'label.size': '바둑판 크기', 'btn.play': '시작',
   'mode.ai': 'AI와 대국', 'mode.local': '2인 대국',
-  'level.label': '레벨 {n} · {name}', 'level.locked': "레벨 {n}({name})을(를) 이기면 열립니다.",
+  'level.label': '레벨 {n} · {name}',
   'color.black': '흑', 'color.white': '백',
   'ch.heading': '명인의 길', 'ch.progress': '{n} / {total} 도전 완료. 하나를 깨면 다음 도전이 열립니다.',
   'ch.allDone': '모든 도전을 완료했습니다. 존경합니다, 명인.', 'ch.noUndo': '무르기 없음',
@@ -9730,11 +10373,11 @@ I18N.add('ko', {
   'reset.text': 'XP, 코인, 칭호, 업적, 도전, 구매 아이템이 모두 삭제됩니다. 되돌릴 수 없습니다.',
   'reset.ok': '내 진행 상황 삭제', 'toast.reset': '진행 상황이 초기화되었습니다',
   'profile.legend': "최고 칭호인 전설에 도달했습니다.", 'ladder.start': '시작 칭호',
-  'ladder.need': '{wins}승 · 레벨 {beat} 격파', 'ladder.gm': '대명인 상대 {gm}승',
+  'ladder.need': '{wins}승 · 레벨 {beat} 격파', 'ladder.gm': "겐(레벨 8) 상대 {gm}승",
   'st.games': "대국 수", 'st.wins': '승', 'st.rate': '승률', 'st.streak': '최다 연승',
   'st.losses': '패', 'st.local': '2인 대국', 'st.lvl': 'Lv.{n}',
-  'nt.wins': 'AI 상대 {a}/{b}승', 'nt.beat': 'AI {name} 격파 (레벨 {n})',
-  'nt.gm': '대명인 상대 {a}/{b}승',
+  'nt.wins': 'AI 상대 {a}/{b}승', 'nt.beat': "{name}(레벨 {n}) 이기기",
+  'nt.gm': "겐(레벨 8) 상대 {a}/{b}승",
   'pc.level': '레벨 {n}', 'pc.xp': '{a} / {b} XP',
   'who.ai': 'AI · {name}', 'who.player': '플레이어 {n}', 'who.sub': '{title} · {color}', 'captures': '따낸 돌 {a}/{b}',
   'msg.thinking': 'AI가 생각 중…', 'msg.turn': '{color} 차례', 'msg.forbidden': '금수: {reason}',
@@ -9758,16 +10401,16 @@ I18N.add('ko', {
   'v.renju.n': '렌주', 'v.renju.d': '흑: 삼삼, 사사, 장목 금지, 정확히 5개로 승리. 백: 5개 이상.',
   'v.caro.n': '카로 (베트남)', 'v.caro.d': '5개 이상이면 승리. 단, 양 끝이 모두 막히면 무효.',
   'v.ninuki.n': '니누키 렌주 (따내기)', 'v.ninuki.d': "상대 돌 2개를 양쪽에서 막으면(X O O X) 따냅니다. 오목 또는 5번 따내면 승리.",
-  'lvl.1': '초보', 'lvl.2': '수련생', 'lvl.3': '아마추어', 'lvl.4': '전술가',
-  'lvl.5': '전략가', 'lvl.6': '고수', 'lvl.7': '명인', 'lvl.8': '대명인',
+  'lvl.1': "하나", 'lvl.2': "켄타", 'lvl.3': "미즈", 'lvl.4': "타케",
+  'lvl.5': "쿠모", 'lvl.6': "카게", 'lvl.7': "카미나리", 'lvl.8': "겐",
   'title.apprenti': '수련생', 'title.initie': '입문자', 'title.tacticien': '전술가', 'title.stratege': '전략가',
   'title.expert': '고수', 'title.maitre': '명인', 'title.grandmaitre': '대명인', 'title.legende': '전설',
   'ach.premiere.n': '첫 승리', 'ach.premiere.d': 'AI를 상대로 한 판 이기기.',
-  'ach.niv3.n': '본격적으로', 'ach.niv3.d': '아마추어(레벨 3) 격파.',
-  'ach.niv5.n': '전략적 두뇌', 'ach.niv5.d': '전략가(레벨 5) 격파.',
-  'ach.niv6.n': '숙련', 'ach.niv6.d': '고수(레벨 6) 격파.',
-  'ach.niv7.n': '청출어람', 'ach.niv7.d': '명인(레벨 7) 격파.',
-  'ach.niv8.n': '정상', 'ach.niv8.d': '대명인 격파.',
+  'ach.niv3.n': '본격적으로', 'ach.niv3.d': "미즈(레벨 3)에게 이기세요.",
+  'ach.niv5.n': '전략적 두뇌', 'ach.niv5.d': "쿠모(레벨 5)에게 이기세요.",
+  'ach.niv6.n': '숙련', 'ach.niv6.d': "카게(레벨 6)에게 이기세요.",
+  'ach.niv7.n': '청출어람', 'ach.niv7.d': "카미나리(레벨 7)에게 이기세요.",
+  'ach.niv8.n': '정상', 'ach.niv8.d': "겐(레벨 8)에게 이기세요.",
   'ach.serie3.n': '상승세', 'ach.serie3.d': '3연승.',
   'ach.serie10.n': '파죽지세', 'ach.serie10.d': '10연승.',
   'ach.eclair.n': '번개', 'ach.eclair.d': '15수 이내 승리 (레벨 3 이상).',
@@ -9780,22 +10423,22 @@ I18N.add('ko', {
   'ach.grand.n': '넓은 판', 'ach.grand.d': '19×19에서 승리 (레벨 3 이상).',
   'ach.assidu.n': '성실', 'ach.assidu.d': '50판 두기.',
   'ach.veteran.n': '베테랑', 'ach.veteran.d': '200판 두기.',
-  'ch.c1.n': '첫걸음', 'ch.c1.d': '초보를 이기세요.',
-  'ch.c2.n': '제자', 'ch.c2.d': '수련생을 이기세요.',
-  'ch.c3.n': '아마추어', 'ch.c3.d': '아마추어를 이기세요.',
-  'ch.c4.n': '후수', 'ch.c4.d': '백으로 아마추어를 이기세요.',
-  'ch.c5.n': '큰 판', 'ch.c5.d': '19×19에서 아마추어를 이기세요.',
-  'ch.c6.n': '여섯이 아닌 다섯', 'ch.c6.d': '표준 오목에서 전술가를 이기세요.',
-  'ch.c7.n': '사냥꾼', 'ch.c7.d': '니누키에서 따내기로 아마추어를 이기세요.',
-  'ch.c8.n': '양쪽 막힘', 'ch.c8.d': '카로에서 전술가를 이기세요.',
-  'ch.c9.n': '속공', 'ch.c9.d': '25수 이내에 전술가를 이기세요.',
-  'ch.c10.n': '제약 속에서', 'ch.c10.d': '렌주에서 흑으로 전술가를 이기세요.',
-  'ch.c11.n': '전략가', 'ch.c11.d': '전략가를 이기세요.',
-  'ch.c12.n': '낙장불입', 'ch.c12.d': '무르기 없이 전략가를 이기세요.',
-  'ch.c13.n': '고수', 'ch.c13.d': '고수를 이기세요.',
-  'ch.c14.n': '고수의 렌주', 'ch.c14.d': '렌주에서 백으로 고수를 이기세요.',
-  'ch.c15.n': '명인', 'ch.c15.d': '명인을 이기세요.',
-  'ch.c16.n': '대명인', 'ch.c16.d': '무르기 없이 대명인을 이기세요.',
+  'ch.c1.n': "첫걸음", 'ch.c1.d': "하나(레벨 1)에게 이기세요.",
+  'ch.c2.n': "제자", 'ch.c2.d': "켄타(레벨 2)에게 이기세요.",
+  'ch.c3.n': "후수로", 'ch.c3.d': "백으로 켄타(레벨 2)에게 이기세요.",
+  'ch.c4.n': "큰 판", 'ch.c4.d': "19×19에서 켄타(레벨 2)에게 이기세요.",
+  'ch.c5.n': "인내", 'ch.c5.d': "미즈(레벨 3)에게 이기세요.",
+  'ch.c6.n': "사냥꾼", 'ch.c6.d': "미즈(레벨 3, 니누키)에게 따내기로 이기세요.",
+  'ch.c7.n': "다섯, 여섯 말고", 'ch.c7.d': "표준 오목에서 타케(레벨 4)에게 이기세요.",
+  'ch.c8.n': "양쪽이 막히면", 'ch.c8.d': "카로에서 타케(레벨 4)에게 이기세요.",
+  'ch.c9.n': "멀리 보기", 'ch.c9.d': "쿠모(레벨 5)에게 이기세요.",
+  'ch.c10.n': "제약 속에서", 'ch.c10.d': "렌주에서 흑으로 쿠모(레벨 5)에게 이기세요.",
+  'ch.c11.n': "그림자 속에서", 'ch.c11.d': "카게(레벨 6)에게 이기세요.",
+  'ch.c12.n': "되돌릴 수 없어", 'ch.c12.d': "무르기 없이 카게(레벨 6)에게 이기세요.",
+  'ch.c13.n': "폭풍", 'ch.c13.d': "카미나리(레벨 7)에게 이기세요.",
+  'ch.c14.n': "폭풍에 맞서", 'ch.c14.d': "백으로 카미나리(레벨 7)에게 이기세요.",
+  'ch.c15.n': "늙은 현자", 'ch.c15.d': "겐(레벨 8)에게 이기세요.",
+  'ch.c16.n': "마지막 가르침", 'ch.c16.d': "무르기 없이 겐(레벨 8)에게 이기세요.",
 
   // Rareté, matériaux et Gardiens
 
@@ -9809,14 +10452,12 @@ I18N.add('ko', {
 
 
 
-  "boss.heading": "수호자",
-  "boss.intro": "대명인 다음에는 강력한 네 수호자가 기다려요. 물리치고 트로피를 얻으세요.",
+
   "boss.youFirst": "내가 선공",
   "boss.bossFirst": "수호자가 선공",
   "boss.think": "생각 {n}초",
   "boss.timer": "한 수에 {n}초",
-  "boss.locked1": "대명인(레벨 8)을 이기면 도전할 수 있습니다.",
-  "boss.lockedN": "{name}을(를) 쓰러뜨리면 도전할 수 있습니다.",
+
   "boss.beaten": "격파 ×{n}",
   "boss.fight": "도전",
   "boss.rematch": "재대결",
@@ -10031,10 +10672,8 @@ I18N.add('ko', {
 
 
 
-
   "club.name": "마스터 클럽",
   "club.discover": "마스터 클럽 알아보기",
-
   "club.member": "{date}까지 회원",
   "club.memberShort": "회원 · {date}까지",
   "club.restore": "구독 복원",
@@ -10107,13 +10746,11 @@ I18N.add('ko', {
 
 
 
-
   "intro.skip": "건너뛰기",
   "intro.title": "돌 5개를 한 줄로. 그게 전부예요.",
   "intro.sub": "금색 칸을 눌러 5번째 돌을 놓으세요.",
   "intro.done": "잘했어요! 다섯 개가 이어져서 승리!",
   "intro.go": "첫 게임 시작",
-
 
 
 
@@ -10137,7 +10774,6 @@ I18N.add('ko', {
   "resume.info": "{who} 상대 · {n}수",
   "resume.saved": "게임이 저장됐어요. ‘계속하기’를 눌러 이어 하세요.",
   "btn.viewLine": "줄 보기",
-
 
   "cs.yearly": "연간 — 월 {price}",
   "cs.yearlySub": "연 {price} 결제",
@@ -10175,7 +10811,6 @@ I18N.add('ko', {
 
 
 
-
   "tab.learn": "배우기",
   "learn.heading": "배우기",
   "learn.intro": "연습 문제와 대국 분석으로 실력을 키워요.",
@@ -10201,7 +10836,6 @@ I18N.add('ko', {
   "btn.close": "닫기",
   "pz.daily": "오늘의 문제",
   "pz.title": "문제 {n}번",
-
 
   "pz.yourMove": "당신 차례: 칸을 눌러요.",
   "pz.continue": "좋아요! 상대는 막을 수밖에 없어요. 계속하세요.",
@@ -10261,7 +10895,6 @@ I18N.add('ko', {
   "an.r.loss": "패배",
   "an.r.draw": "무승부",
   "an.r.local": "2인 대국",
-
   "stats.title": "나의 성장",
   "stats.puzzles": "푼 문제",
   "stats.analyses": "분석한 대국",
@@ -10389,7 +11022,6 @@ I18N.add('ko', {
   "an.cls.inaccuracy": "부정확",
   "an.cls.mistake": "실수",
   "an.cls.blunder": "대실수",
-
   "an.more2": "마스터 클럽: 모든 수 평가(묘수~대실수), 형세 그래프, 승부처, 놓친 연계, AI가 이어갈 수.",
   "an.curveTitle": "수마다 승률",
   "an.curveVal": "{n}수 후 · 흑 {b}% · 백 {w}%",
@@ -10441,7 +11073,6 @@ I18N.add('ko', {
   "an.pfx.allowedCombo": "이 수 이후 상대가 ({cell}에서) 필승 연계를 시작했어요. 그 뒤로는 막을 수 없었어요.",
   "an.t.lostAnyway": "이미 진 판이었어요: 어떤 수를 두어도 상대에게 필승 수순이 있었어요. 실수는 더 앞에 있어요 (이전 ??를 찾아보세요).",
   "an.why.forced": "강제된 수: 상대가 5목을 위협해 여기를 막아야 했어요.",
-  "level.locked": "레벨 {n}({name})을(를) 이기면 열립니다.",
   "label.name": "이름",
   "profile.legend": "최고 칭호인 전설에 도달했습니다.",
   "v.ninuki.d": "상대 돌 2개를 양쪽에서 막으면(X O O X) 따냅니다. 오목 또는 5번 따내면 승리.",
@@ -10538,7 +11169,107 @@ I18N.add('ko', {
   "stats.aiNote": "색깔별 승률과 실수: AI 대전 기준.",
   "label.stats": "AI 대전 기록",
   "st.games": "대국 수",
-  "rank.kyu1": "1급"
+  "rank.kyu1": "1급",
+  "lvl.full": "{name} (레벨 {n})",
+  "char.1.e": "피어나는 꽃",
+  "char.1.s": "아무렇게나 둘 때가 많고 막는 걸 자주 잊어요.",
+  "char.1.q": "방금 규칙을 배웠어요… 살살 둘까요?",
+  "char.1.w": "잘했어요! 다섯을 잇는 법을 보여줬네요.",
+  "char.1.l": "어! 내가 이겼어요? 믿을 수 없어요!",
+  "char.2.e": "호기심 많은 꼬마",
+  "char.2.s": "뻔한 위협은 자주 막지만 쉽게 한눈을 팔아요.",
+  "char.2.q": "다 보긴 하는데, 다 보이진 않아요!",
+  "char.2.w": "네가 나보다 더 집중했네.",
+  "char.2.l": "하! 이번엔 다 봤지.",
+  "char.3.e": "고요한 물",
+  "char.3.s": "탄탄하게 두지만 계획은 없어요.",
+  "char.3.q": "물은 느려도 결국 나아가요.",
+  "char.3.w": "길을 찾았구나. 멋져.",
+  "char.3.l": "인내… 물은 결국 지나가기 마련이야.",
+  "char.4.e": "곧은 대나무",
+  "char.4.s": "직접적인 수는 거의 놓치지 않아요. 이길 수 있으면 이기고 4는 막아요.",
+  "char.4.q": "내 앞은 아무것도 못 지나가요.",
+  "char.4.w": "옆에서 당했네. 잘 뒀어.",
+  "char.4.l": "곧고 실수 없이. 그게 대나무지.",
+  "char.5.e": "멀리 보는 구름",
+  "char.5.s": "두 수 앞을 내다봐요.",
+  "char.5.q": "위에서 보면 네 계획이 다 보여.",
+  "char.5.w": "네가 오는 걸 못 봤어. 대단해.",
+  "char.5.l": "네 공격은 안개처럼 흩어졌어.",
+  "char.6.e": "그림자",
+  "char.6.s": "조용히 승리 콤비네이션을 준비해요.",
+  "char.6.q": "네가 여기를 볼 때, 나는 저기서 준비하지.",
+  "char.6.w": "내 함정을 밝혀냈군. 존경한다.",
+  "char.6.l": "그림자가 다가오는 걸 못 봤군.",
+  "char.7.e": "천둥",
+  "char.7.s": "강하게 공격하고 멀리 계산해요.",
+  "char.7.q": "천둥이 울리면 이미 늦은 거야.",
+  "char.7.w": "폭풍을 견뎌냈군. 드문 일이야.",
+  "char.7.l": "번개는 두 번 치지 않아… 그럴 필요가 없거든.",
+  "char.8.e": "늙은 현자",
+  "char.8.s": "당신의 콤비네이션을 꿰뚫어 보고 터지기 전에 깨뜨려요.",
+  "char.8.q": "나는 네가 본 해돋이보다 더 많은 대국을 두었단다.",
+  "char.8.w": "드디어 스승을 넘어서는 제자가 나왔구나.",
+  "char.8.l": "판 전체가 보일 때 다시 오너라.",
+  "chap.label": "{n}장 · {t}",
+  "chap.1": "첫걸음",
+  "chap.2": "물과 나무",
+  "chap.3": "하늘과 그림자",
+  "chap.4": "폭풍과 지혜",
+  "chap.gardian": "장의 수호자",
+  "ch.intro": "총 4장. 각 장마다 상대 2명, 도전 4개, 그리고 마지막에 수호자를 물리치면 트로피를 얻어요.",
+  "boss.lockCh": "{n}장의 도전 4개를 완료하면 맞설 수 있어요.",
+  "lvl.locked1": "{name}(레벨 {n})에게 이기면 해제돼요.",
+  "who.lvl": "레벨 {n} · {color}",
+  "lvl.1": "하나",
+  "lvl.2": "켄타",
+  "lvl.3": "미즈",
+  "lvl.4": "타케",
+  "lvl.5": "쿠모",
+  "lvl.6": "카게",
+  "lvl.7": "카미나리",
+  "lvl.8": "겐",
+  "nt.beat": "{name}(레벨 {n}) 이기기",
+  "nt.gm": "겐(레벨 8) 상대 {a}/{b}승",
+  "ladder.gm": "겐(레벨 8) 상대 {gm}승",
+  "ch.c1.n": "첫걸음",
+  "ch.c1.d": "하나(레벨 1)에게 이기세요.",
+  "ch.c2.n": "제자",
+  "ch.c2.d": "켄타(레벨 2)에게 이기세요.",
+  "ch.c3.n": "후수로",
+  "ch.c3.d": "백으로 켄타(레벨 2)에게 이기세요.",
+  "ch.c4.n": "큰 판",
+  "ch.c4.d": "19×19에서 켄타(레벨 2)에게 이기세요.",
+  "ch.c5.n": "인내",
+  "ch.c5.d": "미즈(레벨 3)에게 이기세요.",
+  "ch.c6.n": "사냥꾼",
+  "ch.c6.d": "미즈(레벨 3, 니누키)에게 따내기로 이기세요.",
+  "ch.c7.n": "다섯, 여섯 말고",
+  "ch.c7.d": "표준 오목에서 타케(레벨 4)에게 이기세요.",
+  "ch.c8.n": "양쪽이 막히면",
+  "ch.c8.d": "카로에서 타케(레벨 4)에게 이기세요.",
+  "ch.c9.n": "멀리 보기",
+  "ch.c9.d": "쿠모(레벨 5)에게 이기세요.",
+  "ch.c10.n": "제약 속에서",
+  "ch.c10.d": "렌주에서 흑으로 쿠모(레벨 5)에게 이기세요.",
+  "ch.c11.n": "그림자 속에서",
+  "ch.c11.d": "카게(레벨 6)에게 이기세요.",
+  "ch.c12.n": "되돌릴 수 없어",
+  "ch.c12.d": "무르기 없이 카게(레벨 6)에게 이기세요.",
+  "ch.c13.n": "폭풍",
+  "ch.c13.d": "카미나리(레벨 7)에게 이기세요.",
+  "ch.c14.n": "폭풍에 맞서",
+  "ch.c14.d": "백으로 카미나리(레벨 7)에게 이기세요.",
+  "ch.c15.n": "늙은 현자",
+  "ch.c15.d": "겐(레벨 8)에게 이기세요.",
+  "ch.c16.n": "마지막 가르침",
+  "ch.c16.d": "무르기 없이 겐(레벨 8)에게 이기세요.",
+  "ach.niv3.d": "미즈(레벨 3)에게 이기세요.",
+  "ach.niv5.d": "쿠모(레벨 5)에게 이기세요.",
+  "ach.niv6.d": "카게(레벨 6)에게 이기세요.",
+  "ach.niv7.d": "카미나리(레벨 7)에게 이기세요.",
+  "ach.niv8.d": "겐(레벨 8)에게 이기세요.",
+  "char.say": "{who}: “{q}”"
 });
 </script>
 <script id="src-lang-vi">
@@ -10548,7 +11279,7 @@ I18N.add('vi', {
   'label.mode': 'Chế độ', 'label.difficulty': 'Độ khó',
   'label.rules': 'Luật chơi', 'label.size': 'Kích thước bàn cờ', 'btn.play': 'CHƠI',
   'mode.ai': 'Đấu với AI', 'mode.local': '2 người chơi',
-  'level.label': 'Cấp {n} · {name}', 'level.locked': "Thắng cấp {n} ({name}) để mở khóa cấp này.",
+  'level.label': 'Cấp {n} · {name}',
   'color.black': 'Đen', 'color.white': 'Trắng',
   'ch.heading': 'Con đường Bậc thầy', 'ch.progress': 'Đã hoàn thành {n} / {total} thử thách. Mỗi thử thách mở khóa thử thách tiếp theo.',
   'ch.allDone': 'Đã hoàn thành mọi thử thách. Kính phục, Bậc thầy.', 'ch.noUndo': 'không đi lại',
@@ -10561,11 +11292,11 @@ I18N.add('vi', {
   'reset.text': 'XP, xu, danh hiệu, thành tích, thử thách và vật phẩm đã mua sẽ bị xóa. Không thể hoàn tác.',
   'reset.ok': 'Xóa tiến trình của tôi', 'toast.reset': 'Đã đặt lại tiến trình',
   'profile.legend': "Bạn đã đạt danh hiệu cao nhất: Huyền thoại.", 'ladder.start': 'Danh hiệu khởi đầu',
-  'ladder.need': '{wins} trận thắng · thắng cấp {beat}', 'ladder.gm': '{gm} trận thắng Đại kiện tướng',
+  'ladder.need': '{wins} trận thắng · thắng cấp {beat}', 'ladder.gm': "{gm} trận thắng Gen (cấp 8)",
   'st.games': "Số ván đã chơi", 'st.wins': 'Thắng', 'st.rate': 'Tỉ lệ thắng', 'st.streak': 'Chuỗi thắng dài nhất',
   'st.losses': 'Thua', 'st.local': 'Ván 2 người', 'st.lvl': 'Cấp {n}',
-  'nt.wins': '{a}/{b} trận thắng AI', 'nt.beat': 'Thắng AI {name} (cấp {n})',
-  'nt.gm': '{a}/{b} trận thắng Đại kiện tướng',
+  'nt.wins': '{a}/{b} trận thắng AI', 'nt.beat': "Thắng {name} (cấp {n})",
+  'nt.gm': "{a}/{b} trận thắng Gen (cấp 8)",
   'pc.level': 'Cấp {n}', 'pc.xp': '{a} / {b} XP',
   'who.ai': 'AI · {name}', 'who.player': 'Người chơi {n}', 'who.sub': '{title} · {color}', 'captures': 'Ăn quân {a}/{b}',
   'msg.thinking': 'AI đang suy nghĩ…', 'msg.turn': 'Lượt của {color}', 'msg.forbidden': 'Nước cấm: {reason}',
@@ -10589,16 +11320,16 @@ I18N.add('vi', {
   'v.renju.n': 'Renju', 'v.renju.d': 'Đen: cấm ba-ba, bốn-bốn và 6+, phải đúng 5 quân để thắng. Trắng: 5 quân trở lên.',
   'v.caro.n': 'Cờ caro (Việt Nam)', 'v.caro.d': '5 quân trở lên là thắng, trừ khi bị đối thủ chặn cả hai đầu.',
   'v.ninuki.n': 'Ninuki-renju (ăn quân)', 'v.ninuki.d': "Kẹp một cặp quân đối thủ (X O O X) để ăn. 5 quân thẳng hàng hoặc ăn 5 lần là thắng.",
-  'lvl.1': 'Tập sự', 'lvl.2': 'Học trò', 'lvl.3': 'Nghiệp dư', 'lvl.4': 'Chiến thuật gia',
-  'lvl.5': 'Chiến lược gia', 'lvl.6': 'Cao thủ', 'lvl.7': 'Kiện tướng', 'lvl.8': 'Đại kiện tướng',
+  'lvl.1': "Hana", 'lvl.2': "Kenta", 'lvl.3': "Mizu", 'lvl.4': "Take",
+  'lvl.5': "Kumo", 'lvl.6': "Kage", 'lvl.7': "Kaminari", 'lvl.8': "Gen",
   'title.apprenti': 'Học trò', 'title.initie': 'Nhập môn', 'title.tacticien': 'Chiến thuật gia', 'title.stratege': 'Chiến lược gia',
   'title.expert': 'Cao thủ', 'title.maitre': 'Kiện tướng', 'title.grandmaitre': 'Đại kiện tướng', 'title.legende': 'Huyền thoại',
   'ach.premiere.n': 'Trận thắng đầu tiên', 'ach.premiere.d': 'Thắng một ván trước AI.',
-  'ach.niv3.n': 'Nghiêm túc rồi đây', 'ach.niv3.d': 'Thắng Nghiệp dư (cấp 3).',
-  'ach.niv5.n': 'Đầu óc chiến lược', 'ach.niv5.d': 'Thắng Chiến lược gia (cấp 5).',
-  'ach.niv6.n': 'Tinh thông', 'ach.niv6.d': 'Thắng Cao thủ (cấp 6).',
-  'ach.niv7.n': 'Trò giỏi hơn thầy', 'ach.niv7.d': 'Thắng Kiện tướng (cấp 7).',
-  'ach.niv8.n': 'Đỉnh cao', 'ach.niv8.d': 'Thắng Đại kiện tướng.',
+  'ach.niv3.n': 'Nghiêm túc rồi đây', 'ach.niv3.d': "Thắng Mizu (cấp 3).",
+  'ach.niv5.n': 'Đầu óc chiến lược', 'ach.niv5.d': "Thắng Kumo (cấp 5).",
+  'ach.niv6.n': 'Tinh thông', 'ach.niv6.d': "Thắng Kage (cấp 6).",
+  'ach.niv7.n': 'Trò giỏi hơn thầy', 'ach.niv7.d': "Thắng Kaminari (cấp 7).",
+  'ach.niv8.n': 'Đỉnh cao', 'ach.niv8.d': "Thắng Gen (cấp 8).",
   'ach.serie3.n': 'Vào guồng', 'ach.serie3.d': 'Thắng 3 trận liên tiếp.',
   'ach.serie10.n': 'Không thể cản', 'ach.serie10.d': 'Thắng 10 trận liên tiếp.',
   'ach.eclair.n': 'Tia chớp', 'ach.eclair.d': 'Thắng trong 15 nước trở xuống (cấp 3+).',
@@ -10611,22 +11342,22 @@ I18N.add('vi', {
   'ach.grand.n': 'Không gian rộng', 'ach.grand.d': 'Thắng trên bàn 19×19 (cấp 3+).',
   'ach.assidu.n': 'Chăm chỉ', 'ach.assidu.d': 'Chơi 50 ván.',
   'ach.veteran.n': 'Lão làng', 'ach.veteran.d': 'Chơi 200 ván.',
-  'ch.c1.n': 'Những bước đầu', 'ch.c1.d': 'Thắng Tập sự.',
-  'ch.c2.n': 'Người học trò', 'ch.c2.d': 'Thắng Học trò.',
-  'ch.c3.n': 'Kỳ thủ nghiệp dư', 'ch.c3.d': 'Thắng Nghiệp dư.',
-  'ch.c4.n': 'Đi sau', 'ch.c4.d': 'Thắng Nghiệp dư khi cầm quân Trắng.',
-  'ch.c5.n': 'Bàn cờ lớn', 'ch.c5.d': 'Thắng Nghiệp dư trên bàn 19×19.',
-  'ch.c6.n': 'Năm, không phải sáu', 'ch.c6.d': 'Thắng Chiến thuật gia ở Gomoku tiêu chuẩn.',
-  'ch.c7.n': 'Thợ săn', 'ch.c7.d': 'Thắng Nghiệp dư bằng ăn quân (Ninuki).',
-  'ch.c8.n': 'Bị chặn hai đầu', 'ch.c8.d': 'Thắng Chiến thuật gia ở cờ caro.',
-  'ch.c9.n': 'Tốc chiến', 'ch.c9.d': 'Thắng Chiến thuật gia trong tối đa 25 nước.',
-  'ch.c10.n': 'Trong ràng buộc', 'ch.c10.d': 'Thắng Chiến thuật gia ở Renju khi cầm quân Đen.',
-  'ch.c11.n': 'Chiến lược gia', 'ch.c11.d': 'Thắng Chiến lược gia.',
-  'ch.c12.n': 'Không đường lui', 'ch.c12.d': 'Thắng Chiến lược gia mà không đi lại.',
-  'ch.c13.n': 'Cao thủ', 'ch.c13.d': 'Thắng Cao thủ.',
-  'ch.c14.n': 'Renju cao thủ', 'ch.c14.d': 'Thắng Cao thủ ở Renju khi cầm quân Trắng.',
-  'ch.c15.n': 'Kiện tướng', 'ch.c15.d': 'Thắng Kiện tướng.',
-  'ch.c16.n': 'Đại kiện tướng', 'ch.c16.d': 'Thắng Đại kiện tướng mà không đi lại.',
+  'ch.c1.n': "Bước đầu", 'ch.c1.d': "Thắng Hana (cấp 1).",
+  'ch.c2.n': "Học trò", 'ch.c2.d': "Thắng Kenta (cấp 2).",
+  'ch.c3.n': "Đi sau", 'ch.c3.d': "Thắng Kenta (cấp 2) khi cầm quân Trắng.",
+  'ch.c4.n': "Bàn cờ lớn", 'ch.c4.d': "Thắng Kenta (cấp 2) trên bàn 19×19.",
+  'ch.c5.n': "Kiên nhẫn", 'ch.c5.d': "Thắng Mizu (cấp 3).",
+  'ch.c6.n': "Thợ săn", 'ch.c6.d': "Thắng bằng ăn quân trước Mizu (cấp 3, Ninuki).",
+  'ch.c7.n': "Năm, không phải sáu", 'ch.c7.d': "Thắng Take (cấp 4) ở Gomoku tiêu chuẩn.",
+  'ch.c8.n': "Bị chặn hai đầu", 'ch.c8.d': "Thắng Take (cấp 4) ở cờ Caro.",
+  'ch.c9.n': "Nhìn xa", 'ch.c9.d': "Thắng Kumo (cấp 5).",
+  'ch.c10.n': "Trong ràng buộc", 'ch.c10.d': "Thắng Kumo (cấp 5) ở Renju khi cầm quân Đen.",
+  'ch.c11.n': "Trong bóng tối", 'ch.c11.d': "Thắng Kage (cấp 6).",
+  'ch.c12.n': "Không quay lại", 'ch.c12.d': "Thắng Kage (cấp 6) mà không đi lại.",
+  'ch.c13.n': "Cơn giông", 'ch.c13.d': "Thắng Kaminari (cấp 7).",
+  'ch.c14.n': "Đối mặt giông bão", 'ch.c14.d': "Thắng Kaminari (cấp 7) khi cầm quân Trắng.",
+  'ch.c15.n': "Lão hiền triết", 'ch.c15.d': "Thắng Gen (cấp 8).",
+  'ch.c16.n': "Bài học cuối cùng", 'ch.c16.d': "Thắng Gen (cấp 8) mà không đi lại.",
 
   // Rareté, matériaux et Gardiens
 
@@ -10640,14 +11371,12 @@ I18N.add('vi', {
 
 
 
-  "boss.heading": "Các Hộ vệ",
-  "boss.intro": "Bốn Hộ vệ hùng mạnh đang chờ sau Đại kiện tướng. Hãy đánh bại họ để giành cúp.",
+
   "boss.youFirst": "bạn đi trước",
   "boss.bossFirst": "hắn đi trước",
   "boss.think": "suy nghĩ {n} giây",
   "boss.timer": "{n} giây mỗi nước",
-  "boss.locked1": "Thắng Đại kiện tướng (cấp 8) để thách đấu.",
-  "boss.lockedN": "Đánh bại {name} để thách đấu.",
+
   "boss.beaten": "Đã đánh bại ×{n}",
   "boss.fight": "Thách đấu",
   "boss.rematch": "Tái đấu",
@@ -10862,10 +11591,8 @@ I18N.add('vi', {
 
 
 
-
   "club.name": "Câu lạc bộ Cao thủ",
   "club.discover": "Khám phá Câu lạc bộ Cao thủ",
-
   "club.member": "Thành viên đến {date}",
   "club.memberShort": "Thành viên · đến {date}",
   "club.restore": "Khôi phục gói đăng ký",
@@ -10938,13 +11665,11 @@ I18N.add('vi', {
 
 
 
-
   "intro.skip": "Bỏ qua",
   "intro.title": "Xếp 5 quân thẳng hàng. Chỉ vậy thôi.",
   "intro.sub": "Chạm vào ô vàng để đặt quân thứ 5.",
   "intro.done": "Tuyệt! Năm quân liền nhau: bạn thắng.",
   "intro.go": "Chơi ván đầu tiên",
-
 
 
 
@@ -10968,7 +11693,6 @@ I18N.add('vi', {
   "resume.info": "Với {who} · {n} nước",
   "resume.saved": "Đã lưu ván: chạm “Tiếp tục” để chơi tiếp.",
   "btn.viewLine": "Xem hàng",
-
 
   "cs.yearly": "Theo năm — {price} / tháng",
   "cs.yearlySub": "Thanh toán {price} mỗi năm",
@@ -11006,7 +11730,6 @@ I18N.add('vi', {
 
 
 
-
   "tab.learn": "Học",
   "learn.heading": "Học",
   "learn.intro": "Bài tập luyện và phân tích ván đấu để tiến bộ.",
@@ -11032,7 +11755,6 @@ I18N.add('vi', {
   "btn.close": "Đóng",
   "pz.daily": "Bài tập hôm nay",
   "pz.title": "Bài số {n}",
-
 
   "pz.yourMove": "Đến lượt bạn: chạm vào một ô.",
   "pz.continue": "Hay lắm! Đối thủ buộc phải chặn. Tiếp tục.",
@@ -11092,7 +11814,6 @@ I18N.add('vi', {
   "an.r.loss": "Thua",
   "an.r.draw": "Hòa",
   "an.r.local": "Ván hai người",
-
   "stats.title": "Tiến bộ của tôi",
   "stats.puzzles": "bài đã giải",
   "stats.analyses": "ván đã phân tích",
@@ -11220,7 +11941,6 @@ I18N.add('vi', {
   "an.cls.inaccuracy": "Thiếu chính xác",
   "an.cls.mistake": "Sai lầm",
   "an.cls.blunder": "Sai lầm nghiêm trọng",
-
   "an.more2": "Câu lạc bộ Cao thủ: chấm điểm từng nước (từ Xuất sắc đến Sai lầm nghiêm trọng), biểu đồ lợi thế, bước ngoặt, đòn phối hợp bị bỏ lỡ và nước tiếp theo của AI.",
   "an.curveTitle": "Cơ hội thắng theo từng nước",
   "an.curveVal": "Sau nước {n} · Đen {b}% · Trắng {w}%",
@@ -11272,7 +11992,6 @@ I18N.add('vi', {
   "an.pfx.allowedCombo": "Nước này để đối thủ mở đòn phối hợp thắng (ở {cell}): từ đó không còn cách phòng thủ.",
   "an.t.lostAnyway": "Ván đấu đã thua: dù đi nước nào, đối thủ vẫn có chiến thắng chắc chắn. Sai lầm nằm ở trước đó (tìm dấu ?? trước).",
   "an.why.forced": "Nước bắt buộc: đối thủ đe dọa tạo năm, phải chặn ở đây.",
-  "level.locked": "Thắng cấp {n} ({name}) để mở khóa cấp này.",
   "label.name": "Tên của bạn",
   "profile.legend": "Bạn đã đạt danh hiệu cao nhất: Huyền thoại.",
   "v.ninuki.d": "Kẹp một cặp quân đối thủ (X O O X) để ăn. 5 quân thẳng hàng hoặc ăn 5 lần là thắng.",
@@ -11369,7 +12088,107 @@ I18N.add('vi', {
   "stats.aiNote": "Thắng theo màu và lỗi: các ván đấu với AI.",
   "label.stats": "Thống kê đấu với AI",
   "st.games": "Số ván đã chơi",
-  "rank.kyu1": "1 kyu"
+  "rank.kyu1": "1 kyu",
+  "lvl.full": "{name} (cấp {n})",
+  "char.1.e": "Đóa hoa chớm nở",
+  "char.1.s": "Thường đi ngẫu nhiên và hay quên chặn.",
+  "char.1.q": "Mình vừa học luật thôi… Mình chơi nhẹ nhàng nhé?",
+  "char.1.w": "Giỏi quá! Bạn đã chỉ mình cách xếp đủ năm.",
+  "char.1.l": "Ơ! Mình thắng à? Không tin nổi!",
+  "char.2.e": "Cậu bé tò mò",
+  "char.2.s": "Thường chặn được mối đe dọa rõ ràng nhưng dễ mất tập trung.",
+  "char.2.q": "Mình nhìn hết, nhưng không thấy hết đâu!",
+  "char.2.w": "Bạn tập trung hơn mình.",
+  "char.2.l": "Ha! Lần này mình thấy hết rồi.",
+  "char.3.e": "Dòng nước lặng",
+  "char.3.s": "Đi chắc chắn nhưng không có kế hoạch.",
+  "char.3.q": "Nước chảy chậm, nhưng vẫn chảy.",
+  "char.3.w": "Bạn đã tìm ra lối đi. Đẹp lắm.",
+  "char.3.l": "Kiên nhẫn… nước rồi cũng sẽ chảy qua.",
+  "char.4.e": "Cây trúc thẳng",
+  "char.4.s": "Hầu như không bỏ lỡ nước trực tiếp: thắng ngay khi có thể và chặn mọi hàng bốn.",
+  "char.4.q": "Không gì lọt qua được trước mặt ta.",
+  "char.4.w": "Bạn đánh vào sườn ta. Hay lắm.",
+  "char.4.l": "Thẳng và không sai sót: đó là cây trúc.",
+  "char.5.e": "Đám mây nhìn xa",
+  "char.5.s": "Tính trước hai nước.",
+  "char.5.q": "Từ trên cao, ta thấy kế hoạch của bạn đang tới.",
+  "char.5.w": "Ta không thấy bạn tới. Ấn tượng thật.",
+  "char.5.l": "Đòn tấn công của bạn tan như sương.",
+  "char.6.e": "Cái bóng",
+  "char.6.s": "Âm thầm chuẩn bị đòn liên hoàn để thắng.",
+  "char.6.q": "Khi bạn nhìn chỗ này, ta chuẩn bị ở chỗ kia.",
+  "char.6.w": "Bạn đã soi sáng cái bẫy của ta. Nể phục.",
+  "char.6.l": "Bạn đã không thấy cái bóng đến gần.",
+  "char.7.e": "Sấm sét",
+  "char.7.s": "Tấn công mạnh và tính rất xa.",
+  "char.7.q": "Khi sấm rền, thì đã quá muộn.",
+  "char.7.w": "Bạn đã trụ vững trước cơn bão. Hiếm có.",
+  "char.7.l": "Sét không bao giờ đánh hai lần… vì chẳng cần.",
+  "char.8.e": "Lão hiền triết",
+  "char.8.s": "Nhìn thấu đòn liên hoàn của bạn và phá trước khi nó thành.",
+  "char.8.q": "Ta đã chơi nhiều ván hơn số bình minh bạn từng thấy.",
+  "char.8.w": "Cuối cùng cũng có học trò vượt thầy.",
+  "char.8.l": "Hãy quay lại khi bạn thấy được cả bàn cờ.",
+  "chap.label": "Chương {n} · {t}",
+  "chap.1": "Những bước đầu tiên",
+  "chap.2": "Nước và gỗ",
+  "chap.3": "Bầu trời và bóng tối",
+  "chap.4": "Giông bão và trí tuệ",
+  "chap.gardian": "Hộ vệ của chương",
+  "ch.intro": "4 chương. Mỗi chương: 2 đối thủ, 4 thử thách, rồi một Hộ vệ để đánh bại và giành cúp.",
+  "boss.lockCh": "Hoàn thành 4 thử thách của chương {n} để đối đầu.",
+  "lvl.locked1": "Thắng {name} (cấp {n}) để mở khóa.",
+  "who.lvl": "Cấp {n} · {color}",
+  "lvl.1": "Hana",
+  "lvl.2": "Kenta",
+  "lvl.3": "Mizu",
+  "lvl.4": "Take",
+  "lvl.5": "Kumo",
+  "lvl.6": "Kage",
+  "lvl.7": "Kaminari",
+  "lvl.8": "Gen",
+  "nt.beat": "Thắng {name} (cấp {n})",
+  "nt.gm": "{a}/{b} trận thắng Gen (cấp 8)",
+  "ladder.gm": "{gm} trận thắng Gen (cấp 8)",
+  "ch.c1.n": "Bước đầu",
+  "ch.c1.d": "Thắng Hana (cấp 1).",
+  "ch.c2.n": "Học trò",
+  "ch.c2.d": "Thắng Kenta (cấp 2).",
+  "ch.c3.n": "Đi sau",
+  "ch.c3.d": "Thắng Kenta (cấp 2) khi cầm quân Trắng.",
+  "ch.c4.n": "Bàn cờ lớn",
+  "ch.c4.d": "Thắng Kenta (cấp 2) trên bàn 19×19.",
+  "ch.c5.n": "Kiên nhẫn",
+  "ch.c5.d": "Thắng Mizu (cấp 3).",
+  "ch.c6.n": "Thợ săn",
+  "ch.c6.d": "Thắng bằng ăn quân trước Mizu (cấp 3, Ninuki).",
+  "ch.c7.n": "Năm, không phải sáu",
+  "ch.c7.d": "Thắng Take (cấp 4) ở Gomoku tiêu chuẩn.",
+  "ch.c8.n": "Bị chặn hai đầu",
+  "ch.c8.d": "Thắng Take (cấp 4) ở cờ Caro.",
+  "ch.c9.n": "Nhìn xa",
+  "ch.c9.d": "Thắng Kumo (cấp 5).",
+  "ch.c10.n": "Trong ràng buộc",
+  "ch.c10.d": "Thắng Kumo (cấp 5) ở Renju khi cầm quân Đen.",
+  "ch.c11.n": "Trong bóng tối",
+  "ch.c11.d": "Thắng Kage (cấp 6).",
+  "ch.c12.n": "Không quay lại",
+  "ch.c12.d": "Thắng Kage (cấp 6) mà không đi lại.",
+  "ch.c13.n": "Cơn giông",
+  "ch.c13.d": "Thắng Kaminari (cấp 7).",
+  "ch.c14.n": "Đối mặt giông bão",
+  "ch.c14.d": "Thắng Kaminari (cấp 7) khi cầm quân Trắng.",
+  "ch.c15.n": "Lão hiền triết",
+  "ch.c15.d": "Thắng Gen (cấp 8).",
+  "ch.c16.n": "Bài học cuối cùng",
+  "ch.c16.d": "Thắng Gen (cấp 8) mà không đi lại.",
+  "ach.niv3.d": "Thắng Mizu (cấp 3).",
+  "ach.niv5.d": "Thắng Kumo (cấp 5).",
+  "ach.niv6.d": "Thắng Kage (cấp 6).",
+  "ach.niv7.d": "Thắng Kaminari (cấp 7).",
+  "ach.niv8.d": "Thắng Gen (cấp 8).",
+  "char.say": "{who}: “{q}”"
 });
 </script>
 <script id="src-main">
@@ -11463,7 +12282,14 @@ self.onmessage = (e) => {
   const aiColor = () => (cfg && cfg.mode === 'ai' ? Gomoku.other(cfg.humanColor) : 0);
   const colorName = (c) => t(c === 1 ? 'color.black' : 'color.white');
   const fmt = (n) => I18N.num(n);
-  const lvlName = (n) => t('lvl.' + n);
+  const lvlName = (n) => t('lvl.' + n);                         // nom du personnage du niveau
+  const lvlFull = (n) => t('lvl.full', { n, name: lvlName(n) });  // « Kaminari (niveau 7) »
+  // Emblème d'un personnage (kanji dans un rond coloré, comme les Gardiens)
+  function charMedal(n, cls = '') {
+    const c = Progress.CHARS[n], m = el('div', 'boss-medal char-medal ' + cls, c.kanji);
+    m.style.setProperty('--c', c.color);
+    return m;
+  }
   const titleName = (tt) => t('title.' + tt.id);
   const variantName = (id) => t(`v.${id}.n`);
   const playerName = () => (!profile.name || profile.name === 'Joueur' ? t('profile.defaultName') : profile.name);
@@ -11471,7 +12297,7 @@ self.onmessage = (e) => {
   const params = (p) => {
     if (!p) return p;
     const q = { ...p };
-    if (p.lvl) q.name = lvlName(p.lvl);
+    if (p.lvl) q.name = p.n ? lvlName(p.lvl) : lvlFull(p.lvl);
     if (p.ch) q.name = t(`ch.${p.ch}.n`);
     if (p.ach) q.name = t(`ach.${p.ach}.n`);
     if (p.boss) q.name = bossName(p.boss);
@@ -11576,8 +12402,15 @@ self.onmessage = (e) => {
     $('#row-color').hidden = $('#row-level').hidden = settings.mode !== 'ai';
     segmented($('#seg-level'), 'level', [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n,
       Progress.levelUnlocked(profile, n) ? String(n) : '🔒',
-      Progress.levelUnlocked(profile, n) ? null : t('level.locked', { n: n - 1, name: lvlName(n - 1) })]));
-    $('#level-name').textContent = t('level.label', { n: settings.level, name: lvlName(settings.level) });
+      Progress.levelUnlocked(profile, n) ? null : t('lvl.locked1', { n: n - 1, name: lvlName(n - 1) })]));
+    // Carte du personnage choisi : niveau, nom, emblème, façon de jouer
+    const ln = $('#level-name'); ln.innerHTML = '';
+    const card = el('div', 'char-card');
+    const txt = el('div', 'char-txt');
+    txt.append(el('strong', '', t('level.label', { n: settings.level, name: lvlName(settings.level) })),
+      el('em', '', t(`char.${settings.level}.e`)), el('small', '', t(`char.${settings.level}.s`)));
+    card.append(charMedal(settings.level), txt);
+    ln.appendChild(card);
     segmented($('#seg-color'), 'humanColor', [[1, t('start.me')], [2, t('start.ai')], ['random', t('start.random')]]);
     segmented($('#seg-size'), 'size', [[15, '15 × 15'], [19, '19 × 19']]);
     const list = $('#variants'); list.innerHTML = '';
@@ -11635,7 +12468,7 @@ self.onmessage = (e) => {
     b.hidden = !r;
     if (!r) return;
     const c = resumeCfg(r);
-    const who = c.boss ? bossName(c.boss.id) : c.mode === 'ai' ? lvlName(c.level) : t('mode.local');
+    const who = c.boss ? bossName(c.boss.id) : c.mode === 'ai' ? lvlFull(c.level) : t('mode.local');
     b.replaceChildren(el('span', '', '▶ ' + t('resume.continue')), el('small', '', t('resume.info', { who, n: r.moves.length })));
     b.onclick = () => { Sound.tap(); resumeGame(r); };
   }
@@ -11661,32 +12494,29 @@ self.onmessage = (e) => {
 
   /* ---------- Onglet Défis ---------- */
   /* Les Gardiens (boss) */
-  function renderBosses() {
-    const list = $('#boss-list'); list.innerHTML = '';
-    Progress.BOSSES.forEach((b, i) => {
-      const open = Progress.bossUnlocked(profile, b), wins = profile.bossWins[b.id] || 0;
-      const card = el('div', 'boss-card' + (open ? '' : ' locked') + (wins ? ' beaten' : ''));
-      card.style.setProperty('--c', b.color);
-      const medal = el('div', 'boss-medal', open ? b.kanji : '🔒');
-      const body = el('div', 'boss-body');
-      body.append(el('strong', '', bossName(b.id)), el('em', '', t(`boss.${b.id}.e`)));
-      const rules = [variantName(b.variant), t(b.humanColor === 1 ? 'boss.youFirst' : 'boss.bossFirst'),
-        t('boss.think', { n: b.think / 1000 })];
-      if (b.noUndo) rules.push(t('ch.noUndo'));
-      if (b.timer) rules.push(t('boss.timer', { n: b.timer }));
-      body.appendChild(el('small', '', rules.join(' · ')));
-      body.appendChild(el('div', 'boss-reward', '🏆 ' + t('boss.trophy', { xp: fmt(b.xp) })));
-      if (!open) body.appendChild(el('small', 'boss-lock',
-        i === 0 ? t('boss.locked1') : t('boss.lockedN', { name: bossName(Progress.BOSSES[i - 1].id) })));
-      else if (wins) body.appendChild(el('small', 'boss-wins', t('boss.beaten', { n: wins })));
-      card.append(medal, body);
-      if (open) {
-        const go = el('button', 'btn small' + (wins ? ' ghost' : ''), t(wins ? 'boss.rematch' : 'boss.fight'));
-        go.onclick = () => bossIntro(b);
-        card.appendChild(go);
-      }
-      list.appendChild(card);
-    });
+  // Carte d'un Gardien (à la fin de son chapitre)
+  function bossCard(b, i) {
+    const open = Progress.bossUnlocked(profile, b), wins = profile.bossWins[b.id] || 0;
+    const card = el('div', 'boss-card' + (open ? '' : ' locked') + (wins ? ' beaten' : ''));
+    card.style.setProperty('--c', b.color);
+    const medal = el('div', 'boss-medal', open ? b.kanji : '🔒');
+    const body = el('div', 'boss-body');
+    body.append(el('small', 'boss-tag', t('chap.gardian')), el('strong', '', bossName(b.id)), el('em', '', t(`boss.${b.id}.e`)));
+    const rules = [variantName(b.variant), t(b.humanColor === 1 ? 'boss.youFirst' : 'boss.bossFirst')];
+    if (b.level >= 5) rules.push(t('boss.think', { n: b.think / 1000 }));
+    if (b.noUndo) rules.push(t('ch.noUndo'));
+    if (b.timer) rules.push(t('boss.timer', { n: b.timer }));
+    body.appendChild(el('small', '', rules.join(' · ')));
+    body.appendChild(el('div', 'boss-reward', '🏆 ' + t('boss.trophy', { xp: fmt(b.xp) })));
+    if (!open) body.appendChild(el('small', 'boss-lock', t('boss.lockCh', { n: i + 1 })));
+    else if (wins) body.appendChild(el('small', 'boss-wins', t('boss.beaten', { n: wins })));
+    card.append(medal, body);
+    if (open) {
+      const go = el('button', 'btn small' + (wins ? ' ghost' : ''), t(wins ? 'boss.rematch' : 'boss.fight'));
+      go.onclick = () => bossIntro(b);
+      card.appendChild(go);
+    }
+    return card;
   }
 
   function bossIntro(b) {
@@ -11701,31 +12531,48 @@ self.onmessage = (e) => {
     });
   }
 
+  // Le chemin du Maître : 4 chapitres (2 personnages, 4 défis, 1 Gardien)
   function renderChallenges() {
-    renderBosses();
     const done = profile.challengesDone, all = Progress.CHALLENGES;
     $('#ch-progress').textContent = done >= all.length
       ? t('ch.allDone') : t('ch.progress', { n: done, total: all.length });
     const list = $('#ch-list'); list.innerHTML = '';
-    all.forEach((ch, i) => {
-      const state = i < done ? 'done' : i === done ? 'current' : 'locked';
-      const c = Progress.challengeConfig(ch);
-      const card = el('div', 'ch ' + state);
-      card.appendChild(el('span', 'ch-num', state === 'done' ? '✓' : state === 'locked' ? '🔒' : String(i + 1)));
-      const body = el('div', 'ch-body');
-      body.append(el('strong', '', t(`ch.${ch.id}.n`)), el('span', '', t(`ch.${ch.id}.d`)));
-      const meta = `${variantName(c.variant)} · ${c.size}×${c.size} · ${colorName(c.humanColor)}` +
-        (ch.noUndo ? ' · ' + t('ch.noUndo') : '');
-      body.appendChild(el('small', '', meta));
-      body.appendChild(el('small', 'reward', t('ch.rewardXp', { xp: fmt(ch.xp) })));
-      card.appendChild(body);
-      if (state === 'current') {
-        const go = el('button', 'btn small', t('ch.go'));
-        go.onclick = () => startChallenge(ch);
-        card.appendChild(go);
+    for (const chap of Progress.CHAPTERS) {
+      const sec = el('section', 'chap');
+      const head = el('div', 'chap-head');
+      head.appendChild(el('h3', '', t('chap.label', { n: chap.n, t: t('chap.' + chap.n) })));
+      const who = el('div', 'chap-chars');
+      for (const lv of chap.levels) {
+        const c = el('div', 'chap-char');
+        c.append(charMedal(lv, 'sm'), el('span', '', t('level.label', { n: lv, name: lvlName(lv) })));
+        who.appendChild(c);
       }
-      list.appendChild(card);
-    });
+      head.appendChild(who);
+      sec.appendChild(head);
+      all.forEach((ch, i) => {
+        if (ch.chapter !== chap.n) return;
+        const state = i < done ? 'done' : i === done ? 'current' : 'locked';
+        const c = Progress.challengeConfig(ch);
+        const card = el('div', 'ch ' + state);
+        card.appendChild(el('span', 'ch-num', state === 'done' ? '✓' : state === 'locked' ? '🔒' : String(i + 1)));
+        const body = el('div', 'ch-body');
+        body.append(el('strong', '', t(`ch.${ch.id}.n`)), el('span', '', t(`ch.${ch.id}.d`)));
+        const meta = `${variantName(c.variant)} · ${c.size}×${c.size} · ${colorName(c.humanColor)}` +
+          (ch.noUndo ? ' · ' + t('ch.noUndo') : '');
+        body.appendChild(el('small', '', meta));
+        body.appendChild(el('small', 'reward', t('ch.rewardXp', { xp: fmt(ch.xp) })));
+        card.appendChild(body);
+        if (state === 'current') {
+          const go = el('button', 'btn small', t('ch.go'));
+          go.onclick = () => startChallenge(ch);
+          card.appendChild(go);
+        }
+        sec.appendChild(card);
+      });
+      const b = Progress.bossById(chap.boss);
+      sec.appendChild(bossCard(b, Progress.BOSSES.indexOf(b)));
+      list.appendChild(sec);
+    }
   }
 
   function startChallenge(ch) {
@@ -12668,7 +13515,7 @@ self.onmessage = (e) => {
       const open = club || i === 0;
       const row = el('div', 'learn-game');
       const res = g.result === 'win' ? t('an.r.win') : g.result === 'loss' ? t('an.r.loss') : g.result === 'draw' ? t('an.r.draw') : t('an.r.local');
-      const vs = g.mode === 'ai' ? (g.boss ? bossName(g.boss) : t('who.ai', { name: lvlName(g.level) })) : g.opp || t('mode.local');
+      const vs = g.mode === 'ai' ? (g.boss ? bossName(g.boss) : t('who.ai', { name: lvlFull(g.level) })) : g.opp || t('mode.local');
       const info = el('div');
       info.append(el('strong', 'r-' + (g.result || 'local'), res + ' · ' + vs), el('small', '', `${t('an.moves', { n: g.moves.length })} · ${ago2(g.at)}`));
       const b = el('button', 'btn small' + (open ? '' : ' ghost'), open ? '🔍 ' + t(club ? 'an.analyze' : 'an.summary') : '🔒'); b.type = 'button';
@@ -12755,7 +13602,7 @@ self.onmessage = (e) => {
     box.append(el('span', 'protect-badge', '⚠ ' + t('protect.badge')), el('small', '', t('protect.short')), b);
   }
 
-  // Statistiques en ligne (contre de vrais joueurs), séparées de celles contre l'ordi
+  // Statistiques en ligne (contre de vrais joueurs), séparées de celles contre l'IA
   async function renderOnlineStats() {
     const box = $('#stats-online'); box.innerHTML = '';
     if (!onl.me && api.configured() && api.hasSession()) {
@@ -12912,8 +13759,15 @@ self.onmessage = (e) => {
     $('#title').textContent = variantName(cfg.variant);
     $('#cap-1').hidden = $('#cap-2').hidden = !game.variant.captures;
     const banner = $('#ch-banner');
-    banner.hidden = !cfg.challenge && !cfg.boss;
-    banner.classList.toggle('boss', !!cfg.boss);
+    const charGame = cfg.mode === 'ai' && !cfg.boss && !cfg.challenge && !replay && Progress.CHARS[cfg.level];
+    banner.hidden = !cfg.challenge && !cfg.boss && !charGame;
+    banner.classList.toggle('boss', !!cfg.boss || !!charGame);
+    banner.style.removeProperty('--c');
+    // Partie contre un personnage : sa phrase d'accueil, avec son niveau
+    if (charGame) {
+      banner.textContent = t('char.say', { who: `${Progress.CHARS[cfg.level].kanji} ${t('level.label', { n: cfg.level, name: lvlName(cfg.level) })}`, q: t(`char.${cfg.level}.q`) });
+      banner.style.setProperty('--c', Progress.CHARS[cfg.level].color);
+    }
     if (cfg.challenge) banner.textContent = t('ch.banner', { name: t(`ch.${cfg.challenge.id}.n`), desc: t(`ch.${cfg.challenge.id}.d`) });
     if (cfg.boss) {
       banner.textContent = t('boss.banner', { name: bossName(cfg.boss.id), epithet: t(`boss.${cfg.boss.id}.e`) });
@@ -12945,7 +13799,10 @@ self.onmessage = (e) => {
         const pl = cfg.online.state[c === 1 ? 'black' : 'white'];
         who = pl.pseudo; sub = `${rankLabel(pl)} · ${colorName(c)}`;
       } else if (cfg.mode === 'ai') {
-        if (c === aiColor()) who = cfg.boss ? `${cfg.boss.kanji} ${bossName(cfg.boss.id)}` : t('who.ai', { name: lvlName(cfg.level) });
+        if (c === aiColor()) {
+          who = cfg.boss ? `${cfg.boss.kanji} ${bossName(cfg.boss.id)}` : `${Progress.CHARS[cfg.level].kanji} ${lvlName(cfg.level)}`;
+          if (!cfg.boss) sub = t('who.lvl', { n: cfg.level, color: colorName(c) });
+        }
         else { who = playerName(); sub = t('who.sub', { title: titleName(tt), color: colorName(c) }); }
       } else who = t('who.player', { n: c });
       chip.querySelector('.who').textContent = who;
@@ -13045,7 +13902,7 @@ self.onmessage = (e) => {
     Learn.saveGame(game, { mode: cfg.mode, level: cfg.level, humanColor: cfg.mode === 'ai' ? cfg.humanColor : 0,
       boss: cfg.boss ? cfg.boss.id : null, result });
     if (result === 'win' && cfg.mode === 'ai' && (cfg.boss || cfg.level >= 6))
-      queueNudge('bigwin', t('nudge.bigWinCoach', { name: cfg.boss ? bossName(cfg.boss.id) : t('who.ai', { name: lvlName(cfg.level) }) }), t('nudge.seeClub'));
+      queueNudge('bigwin', t('nudge.bigWinCoach', { name: cfg.boss ? bossName(cfg.boss.id) : lvlFull(cfg.level) }), t('nudge.seeClub'));
     else if (result === 'loss' && cfg.mode === 'ai' && game.history.length >= 20 && !isClub())
       queueNudge('loss', t('nudge.lossCoach'), t('nudge.seeClub'));
 
@@ -13067,6 +13924,15 @@ self.onmessage = (e) => {
     $('#end-title').textContent = rec.challenge ? t('end.challenge')
       : rec.boss && !rec.boss.lost ? t('hl.boss', { name: bossName(rec.boss.boss.id) }) : title;
     $('#end-sub').textContent = sub;
+    // Réaction du personnage (parties contre les niveaux 1 à 8)
+    const eq = $('#end-quote');
+    const said = cfg.mode === 'ai' && !cfg.boss && !game.draw && Progress.CHARS[cfg.level];
+    eq.hidden = !said;
+    if (said) {
+      const won = game.winner === cfg.humanColor;
+      eq.textContent = t('char.say', { who: `${Progress.CHARS[cfg.level].kanji} ${lvlName(cfg.level)}`, q: t(`char.${cfg.level}.${won ? 'w' : 'l'}`) });
+      eq.style.setProperty('--c', Progress.CHARS[cfg.level].color);
+    }
     setTimeout(() => { if (game.over) showRewards(rec); }, 900);
   }
 
