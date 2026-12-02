@@ -809,6 +809,11 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .sw-choice .btn { flex: 1 1 40%; min-width: 0; padding: 10px 8px; font-size: 14px; }
 .sw-panel { margin: 10px 0 0; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid rgba(224,166,74,.45); }
 .sw-panel p { margin: 0; font-size: 13.5px; line-height: 1.4; opacity: .85; }
+
+/* Bandeau « connexion perdue » */
+.net-bar { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 60;
+  max-width: calc(100% - 24px); padding: 7px 14px; border-radius: 999px; background: #8a2f22; color: #fff; font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4); text-align: center; }
 </style>
 </head>
 <body>
@@ -920,6 +925,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 </section>
 
 <!-- Fin de partie + récompenses -->
+<div class="net-bar" id="net-bar" hidden></div>
 <div class="overlay" id="end" hidden>
   <div class="card end-card">
     <h3 id="end-title"></h3>
@@ -1029,6 +1035,56 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 <div class="toasts" id="toasts"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
+<script id="src-report">
+/* ==========================================================
+   RAPPORT D'ERREURS — anonyme, envoyé au serveur (Supabase).
+   Contenu : message, endroit (fichier:ligne), version, langue, modèle d'appareil.
+   Jamais de pseudo ni d'identifiant. 5 rapports max par session, un seul par message.
+   Rien n'est envoyé en mode démo ni sans connexion.
+   ========================================================== */
+const ErrorReport = (() => {
+  'use strict';
+  const VERSION = 'v40';            // remplacé à l'assemblage par la version du cache (sw.js)
+  const seen = new Set();
+  let sent = 0;
+
+  // Modèle d'appareil, sans rien d'identifiant (ex. « Android 14; Pixel 7 »)
+  function device() {
+    const m = /\(([^)]*)\)/.exec(navigator.userAgent || '');
+    const parts = m ? m[1].split(';').map((x) => x.trim()).filter((x) => x && x !== 'Linux' && x !== 'K' && !/^wv$/.test(x)) : [];
+    return parts.slice(0, 2).join('; ').slice(0, 120);
+  }
+
+  function send(msg, place) {
+    try {
+      msg = String(msg || '?').slice(0, 300);
+      const key = msg + '|' + place;
+      if (seen.has(key) || sent >= 5) return;
+      seen.add(key); sent++;
+      if (/[#&]demo\b/.test(location.hash) || navigator.onLine === false) return;
+      if (typeof ONLINE_CONFIG === 'undefined' || !ONLINE_CONFIG.url || !ONLINE_CONFIG.anonKey) return;
+      const lang = (document.documentElement.lang || navigator.language || '').slice(0, 5);
+      fetch(`${ONLINE_CONFIG.url}/rest/v1/rpc/log_client_error`, {
+        method: 'POST', keepalive: true,
+        headers: { apikey: ONLINE_CONFIG.anonKey, Authorization: `Bearer ${ONLINE_CONFIG.anonKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_msg: msg, p_place: String(place || '').slice(0, 200), p_version: VERSION, p_lang: lang, p_device: device() })
+      }).catch(() => {});
+    } catch (e) { /* le rapport ne doit jamais gêner le jeu */ }
+  }
+
+  const short = (file) => String(file || '').split('/').pop().split('?')[0];
+  window.addEventListener('error', (e) => {
+    if (!e || (!e.message && !e.error)) return;                 // ressource introuvable (image…) : ignorée
+    send(e.message || (e.error && e.error.message), `${short(e.filename)}:${e.lineno || 0}:${e.colno || 0}`);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e && e.reason;
+    if (r && (r.name === 'AbortError' || /Failed to fetch|NetworkError|Load failed/i.test(r.message || ''))) return;   // réseau : normal
+    send(r && r.message ? r.message : String(r), r && r.stack ? String(r.stack).split('\n')[1] || '' : 'promise');
+  });
+  return { send, VERSION };
+})();
+</script>
 <script id="src-engine">
 /* ==========================================================
    MOTEUR DE RÈGLES — aucune dépendance à l'affichage.
@@ -2536,7 +2592,10 @@ const Rating = (() => {
     DISCOVERY_LOSS: 0.5,
     SHIELD: 40,            // marge avant de perdre un grade déjà atteint
     TARGET_UP: 30,         // le matchmaking vise un adversaire un peu plus fort
-    MOVE_S: 30             // secondes par coup en partie classée
+    MOVE_S: 20,            // secondes par coup en partie classée (maximum)
+    FIRST_S: 30,           // 1er coup
+    BANK_S: 180,           // réserve de temps par joueur pour toute la partie
+    FREE_S: 5              // secondes gratuites à chaque coup (au-delà : prises sur la réserve)
   };
   const Q = Math.LN10 / 400;
   const g = (rd) => 1 / Math.sqrt(1 + (3 * Q * Q * rd * rd) / (Math.PI * Math.PI));
@@ -3552,6 +3611,7 @@ const OnlineDemo = (() => {
       ranked: m.ranked !== false, move_s: m.move_s || R.C.MOVE_S,
       opening: m.opening || 'free', phase: m.phase || 'play',
       actor: m.actor ? (m.actor === m.black ? 1 : 2) : 0, my_action: m.actor === 'me',
+      bank: m.bank ? { 1: m.bank[1], 2: m.bank[2] } : null, free_s: R.C.FREE_S, turn_ms: Date.now() - (m.turn_at || Date.now()),
       you: m.black === 'me' ? 1 : 2, demo: true };
   }
 
@@ -3610,6 +3670,7 @@ const OnlineDemo = (() => {
       m.black = choice === 'black' ? who : other; m.white = choice === 'black' ? other : who;
       m.phase = 'play'; m.actor = null;
     }
+    m.turn_at = Date.now();
     m.deadline = Date.now() + (m.move_s || R.C.MOVE_S) * 1000;
     save();
   }
@@ -3636,11 +3697,18 @@ const OnlineDemo = (() => {
   function apply(m, x, y, color) {
     const idx = y * 15 + x;
     m.board = m.board.slice(0, idx) + color + m.board.slice(idx + 1);
+    // Réserve (classé) : même règle que le serveur
+    let lim = m.move_s || R.C.MOVE_S;
+    if (m.bank && (!m.phase || m.phase === 'play')) {
+      if (m.moves.length >= 1) m.bank[color] = Math.max(0, m.bank[color] - Math.max(0, Date.now() - (m.turn_at || Date.now()) - R.C.FREE_S * 1000));
+      lim = Math.min(lim, R.C.FREE_S + m.bank[3 - color] / 1000);
+    }
     m.moves.push([x, y]);
     m.turn = 3 - color;
+    m.turn_at = Date.now();
     if (m.phase === 'place3' && m.moves.length === 3) { m.phase = 'choose2'; m.actor = m.white; }
     else if (m.phase === 'place2' && m.moves.length === 5) { m.phase = 'choose1'; m.actor = m.black; }
-    m.deadline = Date.now() + (m.move_s || R.C.MOVE_S) * 1000;
+    m.deadline = Date.now() + (m.phase && m.phase !== 'play' ? (m.move_s || R.C.MOVE_S) : lim) * 1000;
     const g = new Gomoku.Game({ variant: 'freestyle' });
     m.moves.forEach(([a, b], i) => g.set(a, b, i % 2 ? 2 : 1));
     if (g.winCheck(x, y, color)) finish(m, color, 'five');
@@ -3876,7 +3944,8 @@ const OnlineDemo = (() => {
       const id = st.next++;
       const sw = q.swap2;          // démo : les joueurs simulés acceptent toujours Swap2
       st.matches[id] = { id, black: meBlack ? 'me' : bot.id, white: meBlack ? bot.id : 'me', board: '0'.repeat(225), moves: [],
-        turn: 1, status: 'active', deadline: Date.now() + (sw ? 75000 : 45000), ranked: true, move_s: R.C.MOVE_S,
+        turn: 1, status: 'active', deadline: Date.now() + (R.C.FIRST_S + (sw ? 30 : 0)) * 1000, ranked: true, move_s: R.C.MOVE_S,
+        bank: { 1: R.C.BANK_S * 1000, 2: R.C.BANK_S * 1000 }, turn_at: Date.now(),
         opening: sw ? 'swap2' : 'free', phase: sw ? 'place3' : 'play', actor: sw ? (meBlack ? 'me' : bot.id) : null };
       st.queue = null; save();
       return { status: 'matched', match_id: id };
@@ -4171,7 +4240,7 @@ I18N.add('fr', {
   "on.searchMeta": "Écart accepté ±{w} · {n} joueurs en recherche · {s} s",
   "on.stakes": "Victoire {win} · Défaite {loss} · Chances {pct} %",
   "on.ranked": "Partie classée",
-  "on.banner": "Classé · {s} s par coup · abandon = défaite",
+  "on.banner": "Classé · {s} s max par coup + réserve de {b} min · abandon = défaite",
   "on.yourTurn": "À toi de jouer",
   "on.oppTurn": "Ton adversaire réfléchit",
   "on.tooLate": "Trop tard : le temps était écoulé.",
@@ -4911,7 +4980,13 @@ I18N.add('fr', {
   "cs.buyLife": "Acheter le Club à vie",
   "club.memberLife": "Membre du Club à vie",
   "club.memberShortLife": "Membre du Club · à vie",
-  "club.welcomeLife": "Bienvenue dans le Club, pour toujours : analyse complète de tes parties, tous les problèmes, aides « Menaces » illimitées, statistiques avancées, fiche de style et nom doré."
+  "club.welcomeLife": "Bienvenue dans le Club, pour toujours : analyse complète de tes parties, tous les problèmes, aides « Menaces » illimitées, statistiques avancées, fiche de style et nom doré.",
+  "on.timeRule": "Temps : {s} s max par coup et une réserve de {b} min pour toute la partie. Les {f} premières secondes de chaque coup sont gratuites ; au-delà, le temps est pris sur ta réserve. Le chrono continue si tu quittes l'application (appel, autre appli) : une absence trop longue fait perdre la partie au temps.",
+  "on.bank": "réserve {t}",
+  "on.lostAway": "Perdu au temps pendant ton absence",
+  "on.reqCancelled": "Demande à {name} annulée.",
+  "net.lost": "Connexion perdue · reconnexion…",
+  "nav.pressAgain": "Appuie encore sur retour pour quitter"
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -5111,7 +5186,7 @@ I18N.add('en', {
   "on.searchMeta": "Range ±{w} · {n} players searching · {s} s",
   "on.stakes": "Win {win} · Loss {loss} · Odds {pct}%",
   "on.ranked": "Ranked game",
-  "on.banner": "Ranked · {s} s per move · leaving = loss",
+  "on.banner": "Ranked · {s} s max per move + {b} min reserve · leaving = loss",
   "on.yourTurn": "Your move",
   "on.oppTurn": "Your opponent is thinking",
   "on.tooLate": "Too late: time ran out.",
@@ -5851,7 +5926,13 @@ I18N.add('en', {
   "cs.buyLife": "Buy the lifetime Club",
   "club.memberLife": "Lifetime Club member",
   "club.memberShortLife": "Club member · lifetime",
-  "club.welcomeLife": "Welcome to the Club, forever: full analysis of your games, all puzzles, unlimited “Threats” hints, advanced stats, style card and golden name."
+  "club.welcomeLife": "Welcome to the Club, forever: full analysis of your games, all puzzles, unlimited “Threats” hints, advanced stats, style card and golden name.",
+  "on.timeRule": "Time: {s} s max per move and a {b} min reserve for the whole game. The first {f} seconds of each move are free; beyond that, time comes out of your reserve. The clock keeps running if you leave the app (call, other app): being away too long loses the game on time.",
+  "on.bank": "reserve {t}",
+  "on.lostAway": "Lost on time while you were away",
+  "on.reqCancelled": "Request to {name} cancelled.",
+  "net.lost": "Connection lost · reconnecting…",
+  "nav.pressAgain": "Press back again to exit"
 });
 </script>
 <script id="src-lang-es">
@@ -6049,7 +6130,7 @@ I18N.add('es', {
   "on.searchMeta": "Margen ±{w} · {n} jugadores buscando · {s} s",
   "on.stakes": "Victoria {win} · Derrota {loss} · Probabilidad {pct} %",
   "on.ranked": "Partida clasificatoria",
-  "on.banner": "Clasificatoria · {s} s por jugada · abandonar = derrota",
+  "on.banner": "Clasificatoria · {s} s máx. por jugada + reserva de {b} min · abandonar = derrota",
   "on.yourTurn": "Te toca",
   "on.oppTurn": "Tu rival está pensando",
   "on.tooLate": "Demasiado tarde: se acabó el tiempo.",
@@ -6789,7 +6870,13 @@ I18N.add('es', {
   "cs.buyLife": "Comprar el Club de por vida",
   "club.memberLife": "Miembro del Club de por vida",
   "club.memberShortLife": "Miembro del Club · de por vida",
-  "club.welcomeLife": "Bienvenido al Club, para siempre: análisis completo de tus partidas, todos los problemas, ayudas «Amenazas» ilimitadas, estadísticas avanzadas, ficha de estilo y nombre dorado."
+  "club.welcomeLife": "Bienvenido al Club, para siempre: análisis completo de tus partidas, todos los problemas, ayudas «Amenazas» ilimitadas, estadísticas avanzadas, ficha de estilo y nombre dorado.",
+  "on.timeRule": "Tiempo: {s} s máx. por jugada y una reserva de {b} min para toda la partida. Los primeros {f} segundos de cada jugada son gratis; después, el tiempo se descuenta de tu reserva. El reloj sigue si sales de la app (llamada, otra app): una ausencia demasiado larga hace perder la partida por tiempo.",
+  "on.bank": "reserva {t}",
+  "on.lostAway": "Perdida por tiempo durante tu ausencia",
+  "on.reqCancelled": "Solicitud a {name} cancelada.",
+  "net.lost": "Conexión perdida · reconectando…",
+  "nav.pressAgain": "Pulsa atrás otra vez para salir"
 });
 </script>
 <script id="src-lang-pt">
@@ -6987,7 +7074,7 @@ I18N.add('pt', {
   "on.searchMeta": "Margem ±{w} · {n} jogadores procurando · {s} s",
   "on.stakes": "Vitória {win} · Derrota {loss} · Chances {pct}%",
   "on.ranked": "Partida ranqueada",
-  "on.banner": "Ranqueada · {s} s por jogada · sair = derrota",
+  "on.banner": "Ranqueada · {s} s máx. por lance + reserva de {b} min · sair = derrota",
   "on.yourTurn": "Sua vez",
   "on.oppTurn": "Seu adversário está pensando",
   "on.tooLate": "Tarde demais: o tempo acabou.",
@@ -7727,7 +7814,13 @@ I18N.add('pt', {
   "cs.buyLife": "Comprar o Clube vitalício",
   "club.memberLife": "Membro vitalício do Clube",
   "club.memberShortLife": "Membro do Clube · vitalício",
-  "club.welcomeLife": "Bem-vindo ao Clube, para sempre: análise completa das suas partidas, todos os problemas, dicas “Ameaças” ilimitadas, estatísticas avançadas, ficha de estilo e nome dourado."
+  "club.welcomeLife": "Bem-vindo ao Clube, para sempre: análise completa das suas partidas, todos os problemas, dicas “Ameaças” ilimitadas, estatísticas avançadas, ficha de estilo e nome dourado.",
+  "on.timeRule": "Tempo: {s} s máx. por lance e uma reserva de {b} min para a partida toda. Os primeiros {f} segundos de cada lance são grátis; depois disso, o tempo sai da sua reserva. O relógio continua se você sair do app (ligação, outro app): uma ausência longa demais faz perder a partida por tempo.",
+  "on.bank": "reserva {t}",
+  "on.lostAway": "Perdeu por tempo durante sua ausência",
+  "on.reqCancelled": "Pedido para {name} cancelado.",
+  "net.lost": "Conexão perdida · reconectando…",
+  "nav.pressAgain": "Toque em voltar de novo para sair"
 });
 </script>
 <script id="src-lang-de">
@@ -7925,7 +8018,7 @@ I18N.add('de', {
   "on.searchMeta": "Spanne ±{w} · {n} Spieler suchen · {s} s",
   "on.stakes": "Sieg {win} · Niederlage {loss} · Chance {pct} %",
   "on.ranked": "Ranglistenpartie",
-  "on.banner": "Rangliste · {s} s pro Zug · Verlassen = Niederlage",
+  "on.banner": "Rangliste · max. {s} s pro Zug + {b} Min. Reserve · Verlassen = Niederlage",
   "on.yourTurn": "Du bist am Zug",
   "on.oppTurn": "Dein Gegner denkt nach",
   "on.tooLate": "Zu spät: Die Zeit ist abgelaufen.",
@@ -8665,7 +8758,13 @@ I18N.add('de', {
   "cs.buyLife": "Club lebenslang kaufen",
   "club.memberLife": "Lebenslanges Club-Mitglied",
   "club.memberShortLife": "Club-Mitglied · lebenslang",
-  "club.welcomeLife": "Willkommen im Club, für immer: vollständige Analyse deiner Partien, alle Aufgaben, unbegrenzte „Drohungen“-Hilfen, erweiterte Statistik, Stilprofil und goldener Name."
+  "club.welcomeLife": "Willkommen im Club, für immer: vollständige Analyse deiner Partien, alle Aufgaben, unbegrenzte „Drohungen“-Hilfen, erweiterte Statistik, Stilprofil und goldener Name.",
+  "on.timeRule": "Zeit: max. {s} s pro Zug und {b} Min. Reserve für die ganze Partie. Die ersten {f} Sekunden jedes Zugs sind frei; danach wird die Zeit von deiner Reserve abgezogen. Die Uhr läuft weiter, wenn du die App verlässt (Anruf, andere App): Bist du zu lange weg, verlierst du auf Zeit.",
+  "on.bank": "Reserve {t}",
+  "on.lostAway": "Auf Zeit verloren, während du weg warst",
+  "on.reqCancelled": "Anfrage an {name} zurückgezogen.",
+  "net.lost": "Verbindung verloren · verbinde neu …",
+  "nav.pressAgain": "Zum Beenden erneut auf Zurück tippen"
 });
 </script>
 <script id="src-lang-ja">
@@ -8863,7 +8962,7 @@ I18N.add('ja', {
   "on.searchMeta": "許容差 ±{w}・{n} 人が検索中・{s} 秒",
   "on.stakes": "勝ち {win}・負け {loss}・勝率 {pct}%",
   "on.ranked": "ランクマッチ",
-  "on.banner": "ランクマッチ・1 手 {s} 秒・退出は負け",
+  "on.banner": "ランク戦・1手最大 {s} 秒＋持ち時間 {b} 分・退出は負け",
   "on.yourTurn": "あなたの番です",
   "on.oppTurn": "相手が考えています",
   "on.tooLate": "時間切れでした。",
@@ -9603,7 +9702,13 @@ I18N.add('ja', {
   "cs.buyLife": "永久クラブを購入",
   "club.memberLife": "永久クラブ会員",
   "club.memberShortLife": "クラブ会員・永久",
-  "club.welcomeLife": "永久にクラブへようこそ：対局の完全分析、すべての問題、「脅威」ヒント無制限、詳しい成績、スタイルカード、金色の名前。"
+  "club.welcomeLife": "永久にクラブへようこそ：対局の完全分析、すべての問題、「脅威」ヒント無制限、詳しい成績、スタイルカード、金色の名前。",
+  "on.timeRule": "時間：1手最大 {s} 秒、対局全体で持ち時間 {b} 分。各手の最初の {f} 秒は無料で、それを超えた分は持ち時間から引かれる。アプリを離れても（電話・別のアプリ）時計は止まらないので、長く離れると時間切れで負けになる。",
+  "on.bank": "持ち時間 {t}",
+  "on.lostAway": "離れている間に時間切れ負け",
+  "on.reqCancelled": "{name} への申請を取り消しました。",
+  "net.lost": "接続が切れました・再接続中…",
+  "nav.pressAgain": "もう一度戻るを押すと終了します"
 });
 </script>
 <script id="src-lang-zh">
@@ -9801,7 +9906,7 @@ I18N.add('zh', {
   "on.searchMeta": "范围 ±{w} · {n} 人在匹配 · {s} 秒",
   "on.stakes": "胜 {win} · 负 {loss} · 胜率 {pct}%",
   "on.ranked": "排位赛",
-  "on.banner": "排位赛 · 每步 {s} 秒 · 退出即判负",
+  "on.banner": "排位赛 · 每步最多 {s} 秒 + {b} 分钟备用时间 · 退出判负",
   "on.yourTurn": "轮到你了",
   "on.oppTurn": "对手正在思考",
   "on.tooLate": "太迟了：时间已到。",
@@ -10541,7 +10646,13 @@ I18N.add('zh', {
   "cs.buyLife": "购买永久俱乐部",
   "club.memberLife": "永久俱乐部会员",
   "club.memberShortLife": "俱乐部会员 · 永久",
-  "club.welcomeLife": "欢迎永久加入俱乐部：完整的对局分析、全部题目、无限“威胁”提示、高级统计、风格卡和金色昵称。"
+  "club.welcomeLife": "欢迎永久加入俱乐部：完整的对局分析、全部题目、无限“威胁”提示、高级统计、风格卡和金色昵称。",
+  "on.timeRule": "时间：每步最多 {s} 秒，整局另有 {b} 分钟备用时间。每步前 {f} 秒免费，超出部分从备用时间中扣除。离开应用（来电、其他应用）时计时不会停止：离开太久会超时判负。",
+  "on.bank": "备用 {t}",
+  "on.lostAway": "离开期间超时判负",
+  "on.reqCancelled": "已取消发给 {name} 的请求。",
+  "net.lost": "连接中断 · 正在重连…",
+  "nav.pressAgain": "再按一次返回键退出"
 });
 </script>
 <script id="src-lang-ko">
@@ -10739,7 +10850,7 @@ I18N.add('ko', {
   "on.searchMeta": "범위 ±{w} · {n}명 검색 중 · {s}초",
   "on.stakes": "승리 {win} · 패배 {loss} · 승률 {pct}%",
   "on.ranked": "랭크 대국",
-  "on.banner": "랭크 · 한 수 {s}초 · 나가면 패배",
+  "on.banner": "랭크전 · 한 수 최대 {s}초 + 예비 시간 {b}분 · 나가면 패배",
   "on.yourTurn": "내 차례입니다",
   "on.oppTurn": "상대가 생각 중입니다",
   "on.tooLate": "너무 늦었습니다: 시간이 끝났습니다.",
@@ -11479,7 +11590,13 @@ I18N.add('ko', {
   "cs.buyLife": "평생 클럽 구매",
   "club.memberLife": "평생 클럽 회원",
   "club.memberShortLife": "클럽 회원 · 평생",
-  "club.welcomeLife": "영원히 클럽에 오신 걸 환영해요: 대국 전체 분석, 모든 문제, 무제한 ‘위협’ 힌트, 상세 기록, 스타일 카드, 황금 이름."
+  "club.welcomeLife": "영원히 클럽에 오신 걸 환영해요: 대국 전체 분석, 모든 문제, 무제한 ‘위협’ 힌트, 상세 기록, 스타일 카드, 황금 이름.",
+  "on.timeRule": "시간: 한 수 최대 {s}초, 대국 전체 예비 시간 {b}분. 매 수의 처음 {f}초는 무료이고, 그 이상은 예비 시간에서 빠져요. 앱을 나가도(전화, 다른 앱) 시계는 계속 가요. 너무 오래 자리를 비우면 시간패가 돼요.",
+  "on.bank": "예비 {t}",
+  "on.lostAway": "자리를 비운 사이 시간패",
+  "on.reqCancelled": "{name} 님에게 보낸 요청을 취소했어요.",
+  "net.lost": "연결이 끊겼어요 · 다시 연결 중…",
+  "nav.pressAgain": "한 번 더 뒤로 누르면 종료돼요"
 });
 </script>
 <script id="src-lang-vi">
@@ -11677,7 +11794,7 @@ I18N.add('vi', {
   "on.searchMeta": "Khoảng ±{w} · {n} người đang tìm · {s} giây",
   "on.stakes": "Thắng {win} · Thua {loss} · Cơ hội {pct}%",
   "on.ranked": "Trận xếp hạng",
-  "on.banner": "Xếp hạng · {s} giây mỗi nước · rời trận = thua",
+  "on.banner": "Xếp hạng · tối đa {s} giây/nước + {b} phút dự trữ · bỏ trận = thua",
   "on.yourTurn": "Đến lượt bạn",
   "on.oppTurn": "Đối thủ đang suy nghĩ",
   "on.tooLate": "Quá muộn: đã hết giờ.",
@@ -12417,7 +12534,13 @@ I18N.add('vi', {
   "cs.buyLife": "Mua Câu lạc bộ trọn đời",
   "club.memberLife": "Thành viên Câu lạc bộ trọn đời",
   "club.memberShortLife": "Thành viên CLB · trọn đời",
-  "club.welcomeLife": "Chào mừng bạn đến Câu lạc bộ, mãi mãi: phân tích đầy đủ các ván, tất cả bài tập, gợi ý “Mối đe dọa” không giới hạn, thống kê nâng cao, thẻ phong cách và tên vàng."
+  "club.welcomeLife": "Chào mừng bạn đến Câu lạc bộ, mãi mãi: phân tích đầy đủ các ván, tất cả bài tập, gợi ý “Mối đe dọa” không giới hạn, thống kê nâng cao, thẻ phong cách và tên vàng.",
+  "on.timeRule": "Thời gian: tối đa {s} giây mỗi nước và {b} phút dự trữ cho cả ván. {f} giây đầu của mỗi nước là miễn phí; quá thời gian đó sẽ trừ vào dự trữ. Đồng hồ vẫn chạy nếu bạn rời ứng dụng (cuộc gọi, ứng dụng khác): vắng mặt quá lâu sẽ bị thua do hết giờ.",
+  "on.bank": "dự trữ {t}",
+  "on.lostAway": "Thua do hết giờ khi bạn vắng mặt",
+  "on.reqCancelled": "Đã hủy lời mời gửi {name}.",
+  "net.lost": "Mất kết nối · đang kết nối lại…",
+  "nav.pressAgain": "Nhấn quay lại lần nữa để thoát"
 });
 </script>
 <script id="src-main">
@@ -14323,7 +14446,7 @@ self.onmessage = (e) => {
   }
 
   function stopOnline() {
-    $('#sw-panel').hidden = true; onl.swapKey = null;
+    $('#sw-panel').hidden = true; onl.swapKey = null; $('#net-bar').hidden = true;
     clearInterval(onl.poll); clearInterval(onl.clock); onl.poll = onl.clock = 0;
     if (onl.search) { clearInterval(onl.search); onl.search = null; }
     $('#search').hidden = true;
@@ -14401,7 +14524,8 @@ self.onmessage = (e) => {
       seg.appendChild(b);
     }
     range.appendChild(seg);
-    body.append(range, el('p', 'muted small', t('on.rules', { s: Rating.C.MOVE_S })));
+    body.append(range, el('p', 'muted small', t('on.rules', { s: Rating.C.MOVE_S })),
+      el('p', 'muted small', t('on.timeRule', { s: Rating.C.MOVE_S, b: Rating.C.BANK_S / 60, f: Rating.C.FREE_S })));
     // Ouverture Swap2 (option) : appliquée seulement si l'adversaire l'accepte aussi
     const sw = el('label', 'sw-row');
     const box = el('input'); box.type = 'checkbox'; box.checked = !!settings.swap2;
@@ -14691,16 +14815,17 @@ self.onmessage = (e) => {
   const duelAction = (p) => ({ label: '⚔', cls: 'duel', title: t('on.duel'), run: () => sendDuel(p) });
   function friendAction(p, after) {
     if (p.friend === 'friend') return null;
-    if (p.friend === 'sent') return { label: '⏳', cls: 'ghost', title: t('on.reqSent'), run: async () => toast(t('on.reqSent')) };
+    // Demande envoyée : un appui l'annule
+    if (p.friend === 'sent') return { label: '✕', cls: 'ghost', title: t('on.cancelReq'), run: async () => { await friendDo(() => api.friendRemove(p.id), p, 'on.reqCancelled'); after && after(); } };
     if (p.friend === 'received') return { label: '✓', cls: 'ok', title: t('on.accept'), run: async () => { await friendDo(() => api.friendRespond(p.id, true), p); after && after(); } };
     return { label: '＋', cls: 'ghost', title: t('on.addFriend'), run: async () => { await friendDo(() => api.friendRequest(p.id), p); after && after(); } };
   }
-  async function friendDo(fn, p) {
+  async function friendDo(fn, p, msg) {
     const r = await safe(fn, null);
     if (!r) return;
     if (!r.ok) { toast(t('on.err.' + (r.error || 'gone'))); return; }
     p.friend = r.friend;
-    toast(t(r.friend === 'friend' ? 'on.nowFriends' : r.friend === 'sent' ? 'on.reqSent' : 'on.friendRemoved', { name: p.pseudo }));
+    toast(t(msg || (r.friend === 'friend' ? 'on.nowFriends' : r.friend === 'sent' ? 'on.reqSent' : 'on.friendRemoved'), { name: p.pseudo }));
     pollSocial();
   }
 
@@ -14747,7 +14872,7 @@ self.onmessage = (e) => {
       if (f.sent.length) {
         box.appendChild(el('span', 'label', t('on.requestsOut')));
         for (const p of f.sent) box.appendChild(playerRow(p, { actions: [
-          { label: '✕', cls: 'ghost', title: t('on.cancelReq'), run: async () => { await safe(() => api.friendRemove(p.id)); draw(); } }] }));
+          { label: '✕', cls: 'ghost', title: t('on.cancelReq'), run: async () => { await friendDo(() => api.friendRemove(p.id), p, 'on.reqCancelled'); draw(); } }] }));
       }
       // Qui peut me défier ?
       const pr = el('div', 'range-row');
@@ -14838,7 +14963,7 @@ self.onmessage = (e) => {
       const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.onclick = fn; acts.appendChild(b); };
       if (info.can_duel) mk('⚔ ' + t('on.duel'), '', () => { $('#modal').hidden = true; sendDuel(p); });
       if (p.friend === 'friend') mk(t('on.removeFriend'), 'ghost', () => { $('#modal').hidden = true; friendDo(() => api.friendRemove(p.id), p); });
-      else if (p.friend === 'sent') mk(t('on.reqSent'), 'ghost', () => {});
+      else if (p.friend === 'sent') mk('✕ ' + t('on.cancelReq'), 'ghost', () => { $('#modal').hidden = true; friendDo(() => api.friendRemove(p.id), p, 'on.reqCancelled'); });
       else if (p.friend === 'received') mk(t('on.accept'), '', () => { $('#modal').hidden = true; friendDo(() => api.friendRespond(p.id, true), p); });
       else mk('＋ ' + t('on.addFriend'), 'ghost', () => { $('#modal').hidden = true; friendDo(() => api.friendRequest(p.id), p); });
       wrap.appendChild(acts);
@@ -15081,6 +15206,7 @@ self.onmessage = (e) => {
   /* ---------- Partie en ligne ---------- */
   function startOnlineGame(st) {
     stopAI();
+    onl.wasAway = false; netFails = 0;
     cfg = { mode: 'online', level: 0, humanColor: st.you, variant: 'freestyle', size: 15, challenge: null, boss: null,
       online: { id: st.id, state: st, before: null } };
     const meP = st.you === 1 ? st.black : st.white;
@@ -15095,7 +15221,7 @@ self.onmessage = (e) => {
     const banner = $('#ch-banner');
     banner.hidden = false; banner.classList.remove('boss'); banner.classList.add('online');
     banner.textContent = st.ranked === false ? t('on.friendlyInfo', { s: st.move_s || 90 })
-      : st.opening === 'swap2' ? t('sw.banner') : t('on.banner', { s: Rating.C.MOVE_S });
+      : st.opening === 'swap2' ? t('sw.banner') : t('on.banner', { s: Rating.C.MOVE_S, b: Rating.C.BANK_S / 60 });
     $('#btn-undo').disabled = true;
     $('#end').hidden = true;
     show('screen-game');
@@ -15109,6 +15235,8 @@ self.onmessage = (e) => {
   // Aligne le plateau local sur celui du serveur (et anime les nouveaux coups).
   function syncBoard(st, animate = true) {
     const prev = cfg.online.state;
+    // Nouveau coup joué pendant que le jeu est au premier plan : l'« absence » éventuelle est oubliée
+    if (prev && st.move_count !== prev.move_count && !document.hidden) onl.wasAway = false;
     // Swap2 : couleurs fixées → on le dit clairement
     if (prev && inOpening(prev) && st.phase === 'play' && st.status === 'active') toast(t(st.you === 1 ? 'sw.youBlack' : 'sw.youWhite'));
     cfg.online.state = st;
@@ -15131,7 +15259,7 @@ self.onmessage = (e) => {
       if (i >= 0 && i !== game.history.length - 1) game.history.push(game.history.splice(i, 1)[0]);
     }
     game.turn = st.turn;
-    onl.deadlineAt = Date.now() + (st.deadline_ms || 0);
+    onl.deadlineAt = Date.now() + (st.deadline_ms || 0); onl.turnAt = Date.now() - (st.turn_ms || 0);
     if (st.status === 'finished' && !game.over) {
       game.over = true; game.winner = st.winner || 0; game.draw = st.winner === 0; game.endReason = st.end_reason;
       if (st.end_reason === 'five' && st.last_move) game.winLine = game.winCheck(st.last_move[0], st.last_move[1], st.winner);
@@ -15142,11 +15270,32 @@ self.onmessage = (e) => {
   async function pollMatch() {
     if (!cfg || !cfg.online || onl.sending) return;
     const st = await safe(() => api.getMatch(cfg.online.id), null);
+    netStatus(!!st);                                         // 2 échecs d'affilée → bandeau « connexion perdue »
     if (!st || st.error || !cfg || !cfg.online || st.id !== cfg.online.id) return;
     if (st.move_count !== cfg.online.state.move_count || st.status !== cfg.online.state.status) { syncBoard(st); refresh(); }
     else if (st.phase !== cfg.online.state.phase || st.you !== cfg.online.state.you) { syncBoard(st, false); refresh(); }
-    else { cfg.online.state = st; onl.deadlineAt = Date.now() + (st.deadline_ms || 0); swapPrompt(st); }
+    else { cfg.online.state = st; onl.deadlineAt = Date.now() + (st.deadline_ms || 0); onl.turnAt = Date.now() - (st.turn_ms || 0); swapPrompt(st); }
   }
+
+  /* ---------- Connexion : bandeau quand le réseau est perdu ---------- */
+  let netFails = 0;
+  function showNet(off) {
+    const bar = $('#net-bar');
+    bar.textContent = t('net.lost');
+    bar.hidden = !off;
+  }
+  // ok = la dernière requête de partie a réussi ; 2 échecs d'affilée suffisent à prévenir
+  function netStatus(ok) {
+    netFails = ok ? 0 : netFails + 1;
+    showNet(netFails >= 2 || navigator.onLine === false);
+  }
+  window.addEventListener('offline', () => { if (cfg && cfg.online || currentTab === 'tab-online') showNet(true); });
+  window.addEventListener('online', () => { netFails = 0; showNet(false); if (cfg && cfg.online) pollMatch(); });
+  // Arrière-plan pendant une partie en ligne : retenu pour expliquer une éventuelle perte au temps
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && cfg && cfg.online && !game.over) onl.wasAway = true;
+    if (!document.hidden && cfg && cfg.online) pollMatch();
+  });
 
   /* ---------- Swap2 : à qui d'agir, texte affiché, choix de couleur ---------- */
   const inOpening = (os) => !!os && !!os.phase && os.phase !== 'play';
@@ -15203,10 +15352,18 @@ self.onmessage = (e) => {
     requestAnimationFrame(() => { try { panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} });
   }
 
+  const mmss = (ms) => { const sec = Math.ceil(ms / 1000); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
   function drawClock() {
     if (!cfg || !cfg.online || game.over) { $('#clock').hidden = true; return; }
     const os = cfg.online.state, friendly = os.ranked === false;
-    const total = (os.move_count ? (os.move_s || Rating.C.MOVE_S) : (friendly ? 120 : os.opening === 'swap2' ? 75 : 45)) * 1000;
+    // Réserve (classé) du joueur au trait, en direct : au-delà des secondes gratuites, le temps est pris dessus
+    const playing = !inOpening(os) && os.move_count >= 1 && os.bank;
+    const free = (os.free_s || Rating.C.FREE_S) * 1000;
+    const bankAtStart = playing ? os.bank[String(game.turn)] : null;
+    const bankNow = playing ? Math.max(0, bankAtStart - Math.max(0, Date.now() - onl.turnAt - free)) : null;
+    const total = (os.move_count
+      ? (playing ? Math.min(os.move_s || Rating.C.MOVE_S, (free + bankAtStart) / 1000) : (os.move_s || Rating.C.MOVE_S))
+      : (friendly ? 120 : Rating.C.FIRST_S + (os.opening === 'swap2' ? 30 : 0))) * 1000;
     const left = Math.max(0, onl.deadlineAt - Date.now());
     $('#clock').hidden = false;
     $('#clock span').style.width = (left / total * 100) + '%';
@@ -15214,7 +15371,8 @@ self.onmessage = (e) => {
     $('#clock').classList.toggle('urgent', mine && left < 8000);
     $('#clock').classList.toggle('opp', !mine);
     if (!$('#msg').classList.contains('warn'))
-      $('#msg').textContent = `${onlTurnText()} · ${t('unit.sec', { n: Math.ceil(left / 1000) })}`;
+      $('#msg').textContent = `${onlTurnText()} · ${t('unit.sec', { n: Math.ceil(left / 1000) })}` +
+        (playing ? ' · ' + t('on.bank', { t: mmss(bankNow) }) : '');
   }
 
   async function onlineMove(x, y) {
@@ -15287,7 +15445,9 @@ self.onmessage = (e) => {
       buzz([40, 60, 40, 60, 120]);
     } else if (result === 'loss') setTimeout(() => Sound.lose(), 350);
 
-    const why = st.end_reason === 'timeout' ? t('on.byTimeout') : st.end_reason === 'resign' ? t('on.byResign') : '';
+    // Perdu au temps alors que le jeu était en arrière-plan (appel, autre application…) : on le dit clairement
+    const away = st.end_reason === 'timeout' && result === 'loss' && onl.wasAway;
+    const why = away ? t('on.lostAway') : st.end_reason === 'timeout' ? t('on.byTimeout') : st.end_reason === 'resign' ? t('on.byResign') : '';
     $('#end-title').textContent = t(result === 'win' ? 'end.win' : result === 'loss' ? 'end.loss' : 'end.draw');
     $('#end-sub').textContent = [why, t('on.vs', { name: opp.pseudo })].filter(Boolean).join(' · ');
 
@@ -15410,7 +15570,40 @@ self.onmessage = (e) => {
   show('screen-home');
   showTab('tab-play');
   if (!settings.onboarded) showIntro();
+
   else setTimeout(trialReminder, 2500);
+
+  /* ---------- Bouton « retour » d'Android : revenir en arrière dans le jeu, jamais quitter d'un coup ----------
+     Une entrée d'historique « piège » capte chaque retour. Sur l'accueil (onglet Jouer, rien d'ouvert),
+     un 1er appui affiche « Appuie encore pour quitter », un 2e appui ferme l'application. */
+  let exitArmed = 0;
+  const armHistory = () => { try { history.pushState({ gomoku: 1 }, ''); } catch (e) {} };
+  try { history.replaceState({ gomoku: 0 }, ''); } catch (e) {}
+  armHistory();
+  const visible = (id) => { const e = $(id); return e && !e.hidden; };
+  function backAction() {
+    if (visible('#modal')) {                                 // fenêtre : « Annuler » si présent, sinon fermer
+      const c = $('#modal-cancel');
+      if (c && !c.hidden && c.textContent) c.click(); else $('#modal').hidden = true;
+      return true;
+    }
+    if (visible('#promo')) { $('#promo').click(); return true; }
+    if (visible('#versus')) return true;                     // mise en relation en cours : on reste
+    if (visible('#search')) { $('#search-cancel').click(); return true; }
+    for (const [ov, btn] of [['#puzzle', '#pz-close'], ['#analysis', '#an-close'], ['#club', '#club-close'], ['#intro', '#intro-skip']])
+      if (visible(ov)) { $(btn).click(); return true; }
+    if (visible('#end')) { $('#end-menu').click(); return true; }
+    if (visible('#screen-game')) { $('#btn-menu').click(); return true; }   // même règle que le bouton Menu (reprise ou abandon)
+    if (currentTab !== 'tab-play') { showTab('tab-play'); return true; }
+    return false;
+  }
+  window.addEventListener('popstate', () => {
+    if (backAction()) { exitArmed = 0; armHistory(); return; }
+    // Accueil : on ne remet pas le « piège » tout de suite → un 2e appui dans les 2,5 s ferme l'application
+    exitArmed = 1;
+    toast(t('nav.pressAgain'));
+    setTimeout(() => { if (exitArmed) { exitArmed = 0; armHistory(); } }, 2500);
+  });
 })();
 </script>
 <script>
