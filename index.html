@@ -814,6 +814,38 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
 .net-bar { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); z-index: 60;
   max-width: calc(100% - 24px); padding: 7px 14px; border-radius: 999px; background: #8a2f22; color: #fff; font-size: 13.5px; font-weight: 600;
   box-shadow: 0 4px 14px rgba(0,0,0,.4); text-align: center; }
+/* Tournoi « Arène du soir » */
+.tn-card { margin: 14px 0; padding: 14px; border-radius: 16px; background: linear-gradient(160deg, rgba(231,185,74,.16), rgba(255,255,255,.04)); border: 1px solid rgba(231,185,74,.45); }
+.tn-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tn-head strong { font-size: 17px; }
+.tn-live { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.1); }
+.tn-live.on { background: #c0392b; color: #fff; animation: tnPulse 1.6s ease-in-out infinite; }
+@keyframes tnPulse { 50% { opacity: .65; } }
+.tn-status { margin: 8px 0 2px; font-weight: 600; }
+.tn-me { margin: 8px 0; padding: 7px 10px; border-radius: 10px; background: rgba(0,0,0,.2); font-weight: 600; }
+.tn-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.tn-acts .btn { flex: 1 1 auto; min-width: 0; }
+.tn-list { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; }
+.tn-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.tn-row:nth-child(odd) { background: rgba(255,255,255,.04); }
+.tn-row.me { background: rgba(231,185,74,.22); font-weight: 700; }
+.tn-pos { opacity: .7; text-align: right; }
+.tn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-name.gold, .tn-pod.gold { color: #f2c641; }
+.tn-pts { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tn-last { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
+.tn-pod { border: 0; background: rgba(255,255,255,.07); color: inherit; padding: 5px 9px; border-radius: 999px; font-size: 13px; }
+.medal-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 6px 0; }
+.medal { padding: 3px 10px; border-radius: 999px; background: rgba(231,185,74,.18); font-weight: 700; }
+.medal.none { opacity: .45; background: rgba(255,255,255,.06); }
+.medal-row > .muted { flex-basis: 100%; text-align: center; }
+
+/* Bouton « Continuer avec Google » (couleurs de Google : fond blanc, texte gris foncé) */
+.btn.g-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; background: #fff; color: #1f1f1f;
+  border: 1px solid #747775; font-weight: 600; box-shadow: none; }
+.btn.g-btn.small { width: auto; padding: 7px 12px; font-size: 13.5px; gap: 7px; }
+.btn.g-btn svg { flex: none; }
+.or-sep { text-align: center; opacity: .6; font-size: 13px; margin: 8px 0 2px; }
 </style>
 </head>
 <body>
@@ -1044,7 +1076,7 @@ canvas.mini { width: 34px; height: 34px; border-radius: 6px; flex: none; }
    ========================================================== */
 const ErrorReport = (() => {
   'use strict';
-  const VERSION = 'v40';            // remplacé à l'assemblage par la version du cache (sw.js)
+  const VERSION = 'v42';            // remplacé à l'assemblage par la version du cache (sw.js)
   const seen = new Set();
   let sent = 0;
 
@@ -2371,7 +2403,8 @@ const Progress = (() => {
       streak: 0, bestStreak: 0, lastWinDay: '',
       achievements: {}, challengesDone: 0, bossWins: {}, lastOnlineWinDay: '', clubUntil: '',
       dailyTaskDay: '', lastSeenDay: '', firstDay: '',
-      byColor: { 1: { w: 0, n: 0 }, 2: { w: 0, n: 0 } }   // statistiques avancées (contre l'IA)
+      byColor: { 1: { w: 0, n: 0 }, 2: { w: 0, n: 0 } },  // statistiques avancées (contre l'IA)
+      tnClaimed: []                                        // tournois dont l'XP de médaille a déjà été donnée
     };
   }
 
@@ -2382,6 +2415,7 @@ const Progress = (() => {
     s.winsByLevel = { ...fresh().winsByLevel, ...(raw.winsByLevel || {}) };
     if (!s.bossWins || Array.isArray(s.bossWins)) s.bossWins = {};
     const bc = raw.byColor || {};
+    s.tnClaimed = Array.isArray(raw.tnClaimed) ? raw.tnClaimed.filter((n) => Number.isFinite(+n)).map(Number).slice(-60) : [];
     s.byColor = { 1: { w: +(bc[1] && bc[1].w) || 0, n: +(bc[1] && bc[1].n) || 0 }, 2: { w: +(bc[2] && bc[2].w) || 0, n: +(bc[2] && bc[2].n) || 0 } };
     return s;
   }
@@ -3439,6 +3473,7 @@ const ONLINE_CONFIG = {
 const Online = (() => {
   'use strict';
   const SKEY = 'gomoku.online.session';
+  const GKEY = 'gomoku.online.google';           // connexion Google en cours (retour de la page Google)
   let session = null;
   try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) {}
   const saveSession = () => { try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {} };
@@ -3515,6 +3550,43 @@ const Online = (() => {
     recoveryCode: () => rpc('recovery_code'),
     recover: (pseudo, code, sw = false) => rpc('recover_account', { p_pseudo: pseudo, p_code: code, p_switch: !!sw }, true, true),
     saveProgress: (data) => rpc('save_progress', { p_save: data }),
+    // Connexion Google. mode 'link' : relier le compte actuel ; 'login' : retrouver son compte (ou en créer un).
+    // On part chez Google ; au retour, googleFinish() termine (appelé au démarrage du jeu).
+    async googleStart(mode) {
+      let tok = null;
+      if (mode === 'link') {
+        const r = await rpc('google_link_token');
+        if (!r || !r.ok) return r || { ok: false, error: 'server' };
+        tok = r.token;
+      }
+      try { localStorage.setItem(GKEY, JSON.stringify({ mode, tok, at: Date.now(), before: session })); } catch (e) {}
+      const back = location.origin + location.pathname;
+      location.href = `${ONLINE_CONFIG.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+      return { ok: true, redirect: true };
+    },
+    async googleFinish() {
+      const h = location.hash || '';
+      if (!/access_token=|error_description=|error=/.test(h)) return null;
+      const q = new URLSearchParams(h.slice(1));
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      let pend = null;
+      try { pend = JSON.parse(localStorage.getItem(GKEY) || 'null'); localStorage.removeItem(GKEY); } catch (e) {}
+      const mode = pend && pend.mode === 'link' ? 'link' : 'login';
+      const restore = () => { if (pend && pend.before) { session = pend.before; saveSession(); } };
+      if (!q.get('access_token')) { restore(); return { ok: false, error: 'google_cancel', mode }; }
+      let uid = null;
+      try { uid = JSON.parse(atob(q.get('access_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) {}
+      session = { access: q.get('access_token'), refresh: q.get('refresh_token'),
+        exp: Date.now() + (+q.get('expires_in') || 3600) * 1000, uid };
+      saveSession();
+      const r = await (mode === 'link' ? rpc('google_attach', { p_token: pend.tok }) : rpc('google_login')).catch(() => null);
+      if (!r || !r.ok) {
+        // Échec : on revient au compte d'avant, sauf « aucun compte » pour créer un pseudo avec la session Google
+        if (mode === 'link' || !r || r.error !== 'no_account') restore();
+        return { ...(r || { ok: false, error: 'server' }), mode };
+      }
+      return { ...r, mode };
+    },
     // Club du Maître : vérification de l'achat Google Play par la fonction serveur
     async verifyPurchase(purchaseToken, productId) {
       await ensureSession();
@@ -3524,6 +3596,9 @@ const Online = (() => {
     },
     loadProgress: () => rpc('load_progress'),
     joinQueue: (maxUp = 3, swap2 = false) => rpc('join_queue', { p_max_up: maxUp, p_swap2: !!swap2 }),
+    tourneyInfo: () => rpc('tourney_info'),
+    tourneyJoin: () => rpc('tourney_join'),
+    tourneyPause: () => rpc('tourney_pause'),
     swapChoose: (id, choice) => rpc('swap_choose', { p_match: id, p_choice: choice }),
     pollQueue: () => rpc('poll_queue'),
     leaveQueue: () => rpc('leave_queue'),
@@ -3589,7 +3664,49 @@ const OnlineDemo = (() => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const pub = (p) => ({ id: p.id, pseudo: p.pseudo, r: Math.round(p.r), rd: p.rd, rank_index: p.rank_index, games: p.games,
     wins: p.wins, losses: p.losses != null ? p.losses : p.games - p.wins, premium: !!p.premium,
-    online: p.id === 'me' || +p.id.slice(3) % 3 !== 0 });
+    online: p.id === 'me' || +p.id.slice(3) % 3 !== 0, medals: medalsOf(p.id) });
+  // Médailles de tournoi (démo) : celles gagnées dans les tournois simulés + quelques-unes données aux joueurs simulés
+  function medalsOf(id) {
+    const m = [0, 0, 0];
+    for (const h of st.tourneyHist || []) (h.podium || []).forEach((x, i) => { if (x.id === id && h.medals) m[i]++; });
+    if (id !== 'me') { const n = +String(id).slice(3) || 0; if (n % 5 === 1) m[0] += 2; if (n % 4 === 2) m[1] += 1; if (n % 3 === 0) m[2] += 1; }
+    return m;
+  }
+
+  /* ---------- Tournoi Arène (démo) : toujours en cours, avec des joueurs simulés ---------- */
+  const T_MIN = 45;
+  const tScore = (tp, s) => {
+    tp.games++; if (s === 1) tp.wins++;
+    tp.points += s === 1 ? (tp.streak >= 2 ? 4 : 2) : s === 0.5 ? 1 : 0;
+    tp.streak = s === 1 ? tp.streak + 1 : 0;
+  };
+  function tourney() {
+    let T = st.tourney;
+    if (T && Date.now() >= T.end && !T.done) {        // fin : classement final et médailles (3 joueurs classés au moins)
+      const ranked = Object.values(T.players).filter((x) => x.games > 0).sort(tOrder);
+      st.tourneyHist = st.tourneyHist || [];
+      st.tourneyHist.unshift({ id: T.id, start: T.start, players: ranked.length, medals: ranked.length >= 3,
+        podium: ranked.slice(0, 3).map((x) => ({ id: x.id, points: x.points, games: x.games, wins: x.wins })) });
+      st.tourneyHist = st.tourneyHist.slice(0, 20);
+      T.done = true;
+    }
+    if (!T || T.done) {
+      const now = Date.now();
+      T = st.tourney = { id: (st.tourneyHist && st.tourneyHist[0] ? st.tourneyHist[0].id : 0) + 1, start: now - 2 * 60000, end: now + (T_MIN - 2) * 60000,
+        players: {}, sim: now };
+      st.bots.slice(0, 7).forEach((b, i) => { T.players[b.id] = { id: b.id, points: [6, 4, 4, 2, 2, 0, 0][i], games: [3, 2, 3, 1, 2, 1, 0][i], wins: [3, 2, 2, 1, 1, 0, 0][i], streak: [3, 2, 0, 1, 0, 0, 0][i], active: true, joined: now - i * 1000 }; });
+      save();
+    }
+    // Les joueurs simulés jouent aussi entre eux (une partie toutes les ~90 s)
+    while (Date.now() - T.sim > 90000 && Date.now() < T.end) {
+      T.sim += 90000;
+      for (const x of Object.values(T.players)) if (x.id !== 'me' && x.active && Math.random() < 0.6) tScore(x, Math.random() < 0.5 ? 1 : Math.random() < 0.9 ? 0 : 0.5);
+    }
+    return T;
+  }
+  const tOrder = (a, b) => b.points - a.points || b.wins - a.wins || a.games - b.games || a.joined - b.joined;
+  const tRow = (x, pos, medal) => { const p = player(x.id) || {}; return { pos, id: x.id, pseudo: p.pseudo, points: x.points, games: x.games, wins: x.wins,
+    fire: x.streak >= 2, active: x.active, medal: medal || null, premium: !!p.premium }; };
   const player = (id) => (id === 'me' ? st.me : st.bots.find((b) => b.id === id));
 
   function info() {
@@ -3597,7 +3714,7 @@ const OnlineDemo = (() => {
     if (!m) return null;
     const better = st.bots.filter((b) => b.r > m.r).length;
     const active = Object.values(st.matches).find((x) => x.status === 'active');
-    return { ...m, position: m.games >= 10 ? better + 1 : null, active_match: active ? active.id : null, has_code: !!st.code, has_password: !!st.pass,
+    return { ...m, position: m.games >= 10 ? better + 1 : null, active_match: active ? active.id : null, has_code: !!st.code, has_password: !!st.pass, has_google: !!st.google,
       premium_until: m.premium ? new Date(Date.now() + 30 * 864e5).toISOString() : null };
   }
 
@@ -3612,7 +3729,7 @@ const OnlineDemo = (() => {
       opening: m.opening || 'free', phase: m.phase || 'play',
       actor: m.actor ? (m.actor === m.black ? 1 : 2) : 0, my_action: m.actor === 'me',
       bank: m.bank ? { 1: m.bank[1], 2: m.bank[2] } : null, free_s: R.C.FREE_S, turn_ms: Date.now() - (m.turn_at || Date.now()),
-      you: m.black === 'me' ? 1 : 2, demo: true };
+      tourney: m.tourney || null, you: m.black === 'me' ? 1 : 2, demo: true };
   }
 
   function finish(m, winner, reason) {
@@ -3643,6 +3760,9 @@ const OnlineDemo = (() => {
         p.peak_index = Math.max(p.peak_index == null ? -1 : p.peak_index, shown == null ? -1 : shown);
         if (m.opening !== 'swap2') p.color_balance += p === b ? 1 : -1;
       }
+    }
+    if (m.tourney && st.tourney && st.tourney.id === m.tourney && !st.tourney.done) {      // tournoi : points
+      for (const [id, s] of [[m.black, sb], [m.white, 1 - sb]]) if (st.tourney.players[id]) tScore(st.tourney.players[id], s);
     }
     record(Math.round(m.black === 'me' ? m.black_delta : m.white_delta));
   }
@@ -3922,6 +4042,13 @@ const OnlineDemo = (() => {
       return { ok: true, ...info() };
     },
     async me() { await wait(80); const i = info(); return i && { ...i, duels_from: S().duelsFrom }; },
+    // Démo : pas de vraie page Google, on simule le retour
+    async googleStart(mode) {
+      await wait(300);
+      if (mode === 'link' && st.me) { st.google = true; save(); return { ok: true, mode, me: info(), demoDone: true }; }
+      return { ok: false, error: 'no_account', mode, demoDone: true };
+    },
+    async googleFinish() { return null; },
     async joinQueue(maxUp = 3, swap2 = false) {
       await wait(150);
       st.queue = { t0: Date.now(), at: Date.now() + 2500 + Math.random() * 3000, maxUp: Math.max(0, Math.min(3, maxUp)), swap2: !!swap2 };
@@ -3936,7 +4063,12 @@ const OnlineDemo = (() => {
       if (Date.now() < q.at) return { status: 'searching', waited: Math.round(waited), window: Math.round(win), in_queue: 3 + (Math.round(waited) % 4) };
       const target = st.me.r + R.C.TARGET_UP;
       const myRank = R.rankOf(st.me.r).index;
-      const cands = st.bots.filter((b) => Math.abs(b.r - st.me.r) <= win && R.rankOf(b.r).index - myRank <= q.maxUp
+      const T = q.tourney ? tourney() : null;
+      if (q.tourney && (T.id !== q.tourney || Date.now() >= T.end)) { st.queue = null; return { status: 'idle' }; }
+      const cands = q.tourney
+        ? st.bots.filter((b) => T.players[b.id] && T.players[b.id].active && b.id !== st.me.last_opponent)
+          .sort((a, b) => Math.abs(T.players[a.id].points - T.players.me.points) - Math.abs(T.players[b.id].points - T.players.me.points))
+        : st.bots.filter((b) => Math.abs(b.r - st.me.r) <= win && R.rankOf(b.r).index - myRank <= q.maxUp
         && myRank - R.rankOf(b.r).index <= 3).sort((a, b) => Math.abs(a.r - target) - Math.abs(b.r - target));
       if (!cands.length) return { status: 'searching', waited: Math.round(waited), window: Math.round(win), in_queue: 2 };
       const bot = cands[0];
@@ -3946,11 +4078,40 @@ const OnlineDemo = (() => {
       st.matches[id] = { id, black: meBlack ? 'me' : bot.id, white: meBlack ? bot.id : 'me', board: '0'.repeat(225), moves: [],
         turn: 1, status: 'active', deadline: Date.now() + (R.C.FIRST_S + (sw ? 30 : 0)) * 1000, ranked: true, move_s: R.C.MOVE_S,
         bank: { 1: R.C.BANK_S * 1000, 2: R.C.BANK_S * 1000 }, turn_at: Date.now(),
-        opening: sw ? 'swap2' : 'free', phase: sw ? 'place3' : 'play', actor: sw ? (meBlack ? 'me' : bot.id) : null };
+        opening: sw ? 'swap2' : 'free', phase: sw ? 'place3' : 'play', actor: sw ? (meBlack ? 'me' : bot.id) : null,
+        tourney: q.tourney || null };
+      st.me.last_opponent = bot.id;
       st.queue = null; save();
       return { status: 'matched', match_id: id };
     },
     async leaveQueue() { st.queue = null; },
+    async tourneyInfo() {
+      await wait(120);
+      const T = tourney(), all = Object.values(T.players).sort(tOrder);
+      const mine = T.players.me;
+      const last = (st.tourneyHist || [])[0];
+      save();
+      return { id: T.id, status: 'running', starts_ms: T.start - Date.now(), ends_ms: T.end - Date.now(), minutes: T_MIN, open_ms: -1,
+        players: all.length, joined: !!mine, me: mine ? tRow(mine, all.indexOf(mine) + 1) : null,
+        standings: all.slice(0, 20).map((x, i) => tRow(x, i + 1)),
+        last: last ? { id: last.id, starts_at: new Date(last.start).toISOString(), players: last.players,
+          podium: last.podium.map((x, i) => tRow({ ...x, active: false, streak: 0 }, i + 1, last.medals ? i + 1 : null)) } : null,
+        my_medals: (st.tourneyHist || []).filter((h) => h.medals).flatMap((h) => h.podium.map((x, i) => x.id === 'me' ? { id: h.id, starts_at: new Date(h.start).toISOString(), medal: i + 1 } : null).filter(Boolean)),
+        in_game: Object.values(st.matches).some((m) => m.status === 'active'), demo: true };
+    },
+    async tourneyJoin() {
+      await wait(150);
+      const T = tourney();
+      T.players.me = T.players.me || { id: 'me', points: 0, games: 0, wins: 0, streak: 0, joined: Date.now() };
+      T.players.me.active = true;
+      const act = Object.values(st.matches).find((m) => m.status === 'active');
+      if (act) { save(); return { status: 'matched', match_id: act.id }; }
+      if (Date.now() < T.start) { save(); return { status: 'registered', tourney: T.id }; }   // pas encore commencé
+      st.queue = { t0: Date.now(), at: Date.now() + 1500 + Math.random() * 2000, maxUp: 3, swap2: false, tourney: T.id };
+      save();
+      return { status: 'searching', tourney: T.id };
+    },
+    async tourneyPause() { await wait(100); const T = tourney(); if (T.players.me) T.players.me.active = false; if (st.queue && st.queue.tourney) st.queue = null; save(); },
     async getMatch(id) { await wait(60); const m = st.matches[id]; if (!m) return { error: 'not_found' }; check(m); return view(m); },
     async playMove(id, x, y) {
       await wait(120);
@@ -4206,7 +4367,7 @@ I18N.add('fr', {
   "on.pseudoInvalid": "Pseudo invalide : 3 à 16 caractères, sans symboles spéciaux.",
   "on.pseudoTaken": "Ce pseudo est déjà pris.",
   "on.pseudo": "Pseudo public",
-  "on.privacy": "Seuls ton pseudo, ta cote et tes parties sont enregistrés. Aucun e-mail. Réservé aux 13 ans et plus.",
+  "on.privacy": "Seuls ton pseudo, ta cote et tes parties sont enregistrés. Avec Google, ton adresse e-mail sert uniquement à te reconnecter. Réservé aux 13 ans et plus.",
   "on.lbEmpty": "Le classement apparaîtra après 10 parties classées.",
   "on.meijin": "名人 Meijin",
   "on.top10": "Top 10",
@@ -4482,11 +4643,11 @@ I18N.add('fr', {
   "on.introSimple": "Affronte des joueurs du monde entier. Un pseudo suffit pour commencer.",
   "on.choosePseudo": "Choisis ton pseudo",
   "protect.title": "Protège ta progression",
-  "protect.text": "Ton grade, tes amis et ta progression sont liés à ce téléphone. Ajoute un mot de passe pour les retrouver partout.",
+  "protect.text": "Ton grade, tes amis, tes médailles et ta progression sont liés à ce téléphone. Relie ton compte à Google pour les retrouver sur n'importe quel téléphone, même après une réinstallation.",
   "protect.ok": "Ajouter un mot de passe",
   "protect.later": "Plus tard",
   "protect.badge": "Compte à protéger",
-  "protect.short": "Sans mot de passe, ton compte en ligne est perdu si tu changes de téléphone.",
+  "protect.short": "Sans protection, ton compte en ligne est perdu si tu changes de téléphone.",
   "label.start": "Qui commence ?",
   "start.me": "Moi (Noirs)",
   "start.ai": "L'IA",
@@ -4699,7 +4860,7 @@ I18N.add('fr', {
   "pres.dg.14": "Chaque pierre posée est un ultimatum : {pct} % de victoires dans les {n} premiers coups.",
   "pres.dg.15": "Spécialiste du blitz : règle {pct} % de ses parties en {n} coups ou moins.",
   "on.secuTitle": "Sécurité du compte",
-  "on.secuSub": "Ton mot de passe et ton code de récupération te permettent de retrouver ton compte sur un autre téléphone.",
+  "on.secuSub": "Google, ton mot de passe ou ton code de récupération te permettent de retrouver ton compte sur un autre téléphone.",
   "an.cls.brilliant": "Brillant",
   "an.cls.best": "Meilleur coup",
   "an.cls.good": "Bon coup",
@@ -4986,7 +5147,58 @@ I18N.add('fr', {
   "on.lostAway": "Perdu au temps pendant ton absence",
   "on.reqCancelled": "Demande à {name} annulée.",
   "net.lost": "Connexion perdue · reconnexion…",
-  "nav.pressAgain": "Appuie encore sur retour pour quitter"
+  "nav.pressAgain": "Appuie encore sur retour pour quitter",
+  "tn.title": "Arène du soir",
+  "tn.live": "EN DIRECT",
+  "tn.left": "En cours · encore {t}",
+  "tn.startsIn": "Début à {time} · dans {t}",
+  "tn.sub": "{n} min de parties classées enchaînées",
+  "tn.players": "{n} inscrits",
+  "tn.myPos": "Toi : n° {pos} · {pts} pts · {g} parties",
+  "tn.registered": "Tu es inscrit : à toi de jouer !",
+  "tn.enter": "Entrer dans l'arène",
+  "tn.next": "Partie suivante (arène)",
+  "tn.pause": "Pause",
+  "tn.paused": "En pause : tu restes au classement. Reviens quand tu veux.",
+  "tn.inscribed": "Inscrit · rendez-vous au début",
+  "tn.opensAt": "Inscriptions dès {time}",
+  "tn.register": "S'inscrire",
+  "tn.registeredToast": "Inscrit ! Reviens à {time} pour jouer.",
+  "tn.registeredShort": "Inscrit !",
+  "tn.pts": "{n} pts",
+  "tn.lastT": "Dernier tournoi ({date}) :",
+  "tn.how": "Règles de l'arène",
+  "tn.rules": "Chaque soir de 21 h à 21 h 45 (heure de Paris). Les inscriptions ouvrent 1 h avant, et tu peux aussi arriver en cours de route. Appuie sur « Entrer dans l'arène » : dès qu'une partie finit, tu rejoues contre un autre joueur de l'arène au score proche. Victoire 2 pts, nul 1 pt, défaite 0. Après 2 victoires d'affilée 🔥, chaque victoire vaut 4 pts, jusqu'au prochain nul ou défaite. Les parties sont classées ({s} s max par coup, réserve de {b} min). « Pause » te sort de l'arène sans perdre tes points. À égalité : le plus de victoires, puis le moins de parties jouées. S'il y a au moins 3 joueurs classés, les 3 premiers gagnent une médaille (or, argent, bronze) affichée sur leur fiche, et 500, 300 ou 200 XP.",
+  "tn.searching": "Recherche d'un adversaire dans l'arène…",
+  "tn.waitMeta": "Attente : {s} s · tu joues dès qu'un joueur de l'arène est libre",
+  "tn.over": "Le tournoi est terminé.",
+  "tn.notOpen": "Les inscriptions ne sont pas encore ouvertes.",
+  "tn.endLine": "Arène : n° {pos} · {pts} pts",
+  "tn.fire": "série : victoires ×2",
+  "tn.medals": "Médailles de tournoi",
+  "tn.place1": "1re place",
+  "tn.place2": "2e place",
+  "tn.place3": "3e place",
+  "tn.podiumT": "Podium !",
+  "tn.podiumX": "{place} à l'Arène du {date} : +{xp} XP. Ta médaille est affichée sur ta fiche.",
+  "tn.hm": "{h} h {m} min",
+  "tn.min": "{n} min",
+  "tn.myPos1": "Toi : n° {pos} · {pts} pts · 1 partie",
+  "tn.banner": "Arène du soir · {s} s max par coup + réserve de {b} min · abandon = défaite",
+  "g.protect": "Protéger avec Google",
+  "g.continue": "Continuer avec Google",
+  "g.login": "Se connecter avec Google",
+  "g.or": "ou",
+  "g.linked": "✓ Relié à Google : tu retrouves ton compte sur n'importe quel téléphone.",
+  "g.notLinked": "Pas encore relié à Google : ton compte peut être perdu si tu changes de téléphone.",
+  "g.done": "Compte protégé par Google",
+  "g.usedT": "Compte Google déjà utilisé",
+  "g.used": "Ce compte Google est déjà relié au compte de jeu « {name} ». Choisis un autre compte Google, ou retrouve « {name} » avec « Se connecter avec Google ».",
+  "g.newAccount": "Aucun compte de jeu n'est relié à ce compte Google : choisis ton pseudo pour en créer un. Il sera protégé par Google.",
+  "g.err.google_cancel": "Connexion Google annulée.",
+  "g.err.link_expired": "Le délai est dépassé : réessaie.",
+  "g.err.not_google": "La connexion Google n'a pas abouti : réessaie.",
+  "g.err.server": "Connexion Google impossible pour le moment. Réessaie plus tard."
 });
 
 if (typeof module !== 'undefined') module.exports = I18N;
@@ -5152,7 +5364,7 @@ I18N.add('en', {
   "on.pseudoInvalid": "Invalid nickname: 3 to 16 characters, no special symbols.",
   "on.pseudoTaken": "This nickname is already taken.",
   "on.pseudo": "Public nickname",
-  "on.privacy": "Only your nickname, rating and games are stored. No e-mail. For ages 13 and up.",
+  "on.privacy": "Only your username, rating and games are stored. With Google, your email address is used only to sign you back in. For ages 13 and up.",
   "on.lbEmpty": "The leaderboard appears after 10 ranked games.",
   "on.meijin": "名人 Meijin",
   "on.top10": "Top 10",
@@ -5428,11 +5640,11 @@ I18N.add('en', {
   "on.introSimple": "Play people from all over the world. A username is all you need to start.",
   "on.choosePseudo": "Choose your username",
   "protect.title": "Protect your progress",
-  "protect.text": "Your rank, friends and progress are tied to this phone. Add a password to get them back anywhere.",
+  "protect.text": "Your rank, friends, medals and progress are tied to this phone. Link your account to Google to get them back on any phone, even after reinstalling.",
   "protect.ok": "Add a password",
   "protect.later": "Later",
   "protect.badge": "Account to protect",
-  "protect.short": "Without a password, your online account is lost if you change phones.",
+  "protect.short": "Without protection, your online account is lost if you change phones.",
   "label.start": "Who goes first?",
   "start.me": "Me (Black)",
   "start.ai": "The AI",
@@ -5645,7 +5857,7 @@ I18N.add('en', {
   "pres.dg.14": "Every stone is an ultimatum: {pct}% of wins within the first {n} moves.",
   "pres.dg.15": "Blitz specialist: settles {pct}% of games in {n} moves or fewer.",
   "on.secuTitle": "Account security",
-  "on.secuSub": "Your password and recovery code let you get your account back on another phone.",
+  "on.secuSub": "Google, your password or your recovery code let you get your account back on another phone.",
   "an.cls.brilliant": "Brilliant",
   "an.cls.best": "Best move",
   "an.cls.good": "Good move",
@@ -5932,7 +6144,58 @@ I18N.add('en', {
   "on.lostAway": "Lost on time while you were away",
   "on.reqCancelled": "Request to {name} cancelled.",
   "net.lost": "Connection lost · reconnecting…",
-  "nav.pressAgain": "Press back again to exit"
+  "nav.pressAgain": "Press back again to exit",
+  "tn.title": "Evening Arena",
+  "tn.live": "LIVE",
+  "tn.left": "In progress · {t} left",
+  "tn.startsIn": "Starts at {time} · in {t}",
+  "tn.sub": "{n} min of back-to-back ranked games",
+  "tn.players": "{n} players",
+  "tn.myPos": "You: #{pos} · {pts} pts · {g} games",
+  "tn.registered": "You're in: time to play!",
+  "tn.enter": "Enter the arena",
+  "tn.next": "Next game (arena)",
+  "tn.pause": "Pause",
+  "tn.paused": "Paused: you stay in the standings. Come back anytime.",
+  "tn.inscribed": "Registered · see you at the start",
+  "tn.opensAt": "Registration from {time}",
+  "tn.register": "Register",
+  "tn.registeredToast": "Registered! Come back at {time} to play.",
+  "tn.registeredShort": "Registered!",
+  "tn.pts": "{n} pts",
+  "tn.lastT": "Last tournament ({date}):",
+  "tn.how": "Arena rules",
+  "tn.rules": "Every evening from 9:00 to 9:45 pm (Paris time). Registration opens 1 hour before, and you can also join while it's running. Tap “Enter the arena”: as soon as a game ends, you play again against another arena player with a similar score. Win 2 pts, draw 1 pt, loss 0. After 2 wins in a row 🔥, each win is worth 4 pts until your next draw or loss. Games are ranked ({s} s max per move, {b} min reserve). “Pause” takes you out of the arena without losing your points. Ties: most wins, then fewest games played. If at least 3 players are ranked, the top 3 win a medal (gold, silver, bronze) shown on their profile, plus 500, 300 or 200 XP.",
+  "tn.searching": "Looking for an arena opponent…",
+  "tn.waitMeta": "Waiting: {s} s · you'll play as soon as an arena player is free",
+  "tn.over": "The tournament is over.",
+  "tn.notOpen": "Registration isn't open yet.",
+  "tn.endLine": "Arena: #{pos} · {pts} pts",
+  "tn.fire": "streak: wins ×2",
+  "tn.medals": "Tournament medals",
+  "tn.place1": "1st place",
+  "tn.place2": "2nd place",
+  "tn.place3": "3rd place",
+  "tn.podiumT": "Podium!",
+  "tn.podiumX": "{place} in the Arena of {date}: +{xp} XP. Your medal is shown on your profile.",
+  "tn.hm": "{h} h {m} min",
+  "tn.min": "{n} min",
+  "tn.myPos1": "You: #{pos} · {pts} pts · 1 game",
+  "tn.banner": "Evening Arena · {s} s max per move + {b} min reserve · leaving = loss",
+  "g.protect": "Protect with Google",
+  "g.continue": "Continue with Google",
+  "g.login": "Sign in with Google",
+  "g.or": "or",
+  "g.linked": "✓ Linked to Google: you can get your account back on any phone.",
+  "g.notLinked": "Not linked to Google yet: your account could be lost if you change phones.",
+  "g.done": "Account protected by Google",
+  "g.usedT": "Google account already used",
+  "g.used": "This Google account is already linked to the game account “{name}”. Choose another Google account, or get “{name}” back with “Sign in with Google”.",
+  "g.newAccount": "No game account is linked to this Google account: choose a username to create one. It will be protected by Google.",
+  "g.err.google_cancel": "Google sign-in cancelled.",
+  "g.err.link_expired": "The link has expired: try again.",
+  "g.err.not_google": "Google sign-in didn't complete: try again.",
+  "g.err.server": "Google sign-in isn't available right now. Try again later."
 });
 </script>
 <script id="src-lang-es">
@@ -6096,7 +6359,7 @@ I18N.add('es', {
   "on.pseudoInvalid": "Apodo no válido: de 3 a 16 caracteres, sin símbolos especiales.",
   "on.pseudoTaken": "Este apodo ya está en uso.",
   "on.pseudo": "Apodo público",
-  "on.privacy": "Solo se guardan tu apodo, tu puntuación y tus partidas. Sin correo. A partir de 13 años.",
+  "on.privacy": "Solo se guardan tu apodo, tu puntuación y tus partidas. Con Google, tu correo solo sirve para volver a iniciar sesión. Para mayores de 13 años.",
   "on.lbEmpty": "La clasificación aparecerá tras 10 partidas clasificatorias.",
   "on.meijin": "名人 Meijin",
   "on.top10": "Top 10",
@@ -6372,11 +6635,11 @@ I18N.add('es', {
   "on.introSimple": "Juega contra personas de todo el mundo. Solo necesitas un apodo.",
   "on.choosePseudo": "Elige tu apodo",
   "protect.title": "Protege tu progreso",
-  "protect.text": "Tu rango, tus amigos y tu progreso están ligados a este teléfono. Añade una contraseña para recuperarlos en cualquier lugar.",
+  "protect.text": "Tu grado, tus amigos, tus medallas y tu progreso están ligados a este teléfono. Vincula tu cuenta a Google para recuperarlos en cualquier teléfono, incluso tras reinstalar.",
   "protect.ok": "Añadir contraseña",
   "protect.later": "Más tarde",
   "protect.badge": "Cuenta por proteger",
-  "protect.short": "Sin contraseña, perderás tu cuenta en línea si cambias de teléfono.",
+  "protect.short": "Sin protección, pierdes tu cuenta en línea si cambias de teléfono.",
   "label.start": "¿Quién empieza?",
   "start.me": "Yo (negras)",
   "start.ai": "La IA",
@@ -6589,7 +6852,7 @@ I18N.add('es', {
   "pres.dg.14": "Cada piedra es un ultimátum: {pct} % de victorias en las {n} primeras jugadas.",
   "pres.dg.15": "Especialista del blitz: resuelve el {pct} % de sus partidas en {n} jugadas o menos.",
   "on.secuTitle": "Seguridad de la cuenta",
-  "on.secuSub": "Tu contraseña y tu código de recuperación te permiten recuperar tu cuenta en otro teléfono.",
+  "on.secuSub": "Google, tu contraseña o tu código de recuperación te permiten recuperar tu cuenta en otro teléfono.",
   "an.cls.brilliant": "Brillante",
   "an.cls.best": "Mejor jugada",
   "an.cls.good": "Buena jugada",
@@ -6876,7 +7139,58 @@ I18N.add('es', {
   "on.lostAway": "Perdida por tiempo durante tu ausencia",
   "on.reqCancelled": "Solicitud a {name} cancelada.",
   "net.lost": "Conexión perdida · reconectando…",
-  "nav.pressAgain": "Pulsa atrás otra vez para salir"
+  "nav.pressAgain": "Pulsa atrás otra vez para salir",
+  "tn.title": "Arena de la noche",
+  "tn.live": "EN DIRECTO",
+  "tn.left": "En curso · quedan {t}",
+  "tn.startsIn": "Empieza a las {time} · en {t}",
+  "tn.sub": "{n} min de partidas clasificatorias seguidas",
+  "tn.players": "{n} inscritos",
+  "tn.myPos": "Tú: n.º {pos} · {pts} pts · {g} partidas",
+  "tn.registered": "Estás inscrito: ¡a jugar!",
+  "tn.enter": "Entrar en la arena",
+  "tn.next": "Siguiente partida (arena)",
+  "tn.pause": "Pausa",
+  "tn.paused": "En pausa: sigues en la clasificación. Vuelve cuando quieras.",
+  "tn.inscribed": "Inscrito · nos vemos al inicio",
+  "tn.opensAt": "Inscripciones desde las {time}",
+  "tn.register": "Inscribirse",
+  "tn.registeredToast": "¡Inscrito! Vuelve a las {time} para jugar.",
+  "tn.registeredShort": "¡Inscrito!",
+  "tn.pts": "{n} pts",
+  "tn.lastT": "Último torneo ({date}):",
+  "tn.how": "Reglas de la arena",
+  "tn.rules": "Cada noche de 21:00 a 21:45 (hora de París). Las inscripciones abren 1 h antes, y también puedes llegar con el torneo empezado. Pulsa «Entrar en la arena»: en cuanto termina una partida, vuelves a jugar contra otro jugador de la arena con una puntuación parecida. Victoria 2 pts, tablas 1 pt, derrota 0. Tras 2 victorias seguidas 🔥, cada victoria vale 4 pts hasta las próximas tablas o derrota. Las partidas son clasificatorias ({s} s máx. por jugada, reserva de {b} min). «Pausa» te saca de la arena sin perder tus puntos. En caso de empate: más victorias y, después, menos partidas jugadas. Si hay al menos 3 jugadores clasificados, los 3 primeros ganan una medalla (oro, plata, bronce) que se muestra en su ficha, y 500, 300 o 200 XP.",
+  "tn.searching": "Buscando un rival en la arena…",
+  "tn.waitMeta": "Espera: {s} s · jugarás en cuanto haya un jugador libre",
+  "tn.over": "El torneo ha terminado.",
+  "tn.notOpen": "Las inscripciones aún no están abiertas.",
+  "tn.endLine": "Arena: n.º {pos} · {pts} pts",
+  "tn.fire": "racha: victorias ×2",
+  "tn.medals": "Medallas de torneo",
+  "tn.place1": "1.er puesto",
+  "tn.place2": "2.º puesto",
+  "tn.place3": "3.er puesto",
+  "tn.podiumT": "¡Podio!",
+  "tn.podiumX": "{place} en la Arena del {date}: +{xp} XP. Tu medalla aparece en tu ficha.",
+  "tn.hm": "{h} h {m} min",
+  "tn.min": "{n} min",
+  "tn.myPos1": "Tú: n.º {pos} · {pts} pts · 1 partida",
+  "tn.banner": "Arena de la noche · {s} s máx. por jugada + reserva de {b} min · abandonar = derrota",
+  "g.protect": "Proteger con Google",
+  "g.continue": "Continuar con Google",
+  "g.login": "Iniciar sesión con Google",
+  "g.or": "o",
+  "g.linked": "✓ Vinculado a Google: recuperas tu cuenta en cualquier teléfono.",
+  "g.notLinked": "Aún no vinculado a Google: podrías perder tu cuenta si cambias de teléfono.",
+  "g.done": "Cuenta protegida por Google",
+  "g.usedT": "Cuenta de Google ya usada",
+  "g.used": "Esta cuenta de Google ya está vinculada a la cuenta de juego «{name}». Elige otra cuenta de Google, o recupera «{name}» con «Iniciar sesión con Google».",
+  "g.newAccount": "Ninguna cuenta de juego está vinculada a esta cuenta de Google: elige un apodo para crear una. Estará protegida por Google.",
+  "g.err.google_cancel": "Inicio de sesión con Google cancelado.",
+  "g.err.link_expired": "El enlace ha caducado: inténtalo de nuevo.",
+  "g.err.not_google": "El inicio de sesión con Google no se completó: inténtalo de nuevo.",
+  "g.err.server": "No se puede iniciar sesión con Google ahora. Inténtalo más tarde."
 });
 </script>
 <script id="src-lang-pt">
@@ -7040,7 +7354,7 @@ I18N.add('pt', {
   "on.pseudoInvalid": "Apelido inválido: de 3 a 16 caracteres, sem símbolos especiais.",
   "on.pseudoTaken": "Este apelido já está em uso.",
   "on.pseudo": "Apelido público",
-  "on.privacy": "Só seu apelido, sua pontuação e suas partidas são salvos. Sem e-mail. A partir de 13 anos.",
+  "on.privacy": "Só seu apelido, sua classificação e suas partidas são salvos. Com o Google, seu e-mail serve apenas para fazer login de novo. A partir de 13 anos.",
   "on.lbEmpty": "O ranking aparece após 10 partidas ranqueadas.",
   "on.meijin": "名人 Meijin",
   "on.top10": "Top 10",
@@ -7316,11 +7630,11 @@ I18N.add('pt', {
   "on.introSimple": "Jogue contra pessoas do mundo todo. Basta um apelido para começar.",
   "on.choosePseudo": "Escolha seu apelido",
   "protect.title": "Proteja seu progresso",
-  "protect.text": "Seu grau, seus amigos e seu progresso estão ligados a este celular. Adicione uma senha para recuperá-los em qualquer lugar.",
+  "protect.text": "Seu grau, amigos, medalhas e progresso estão ligados a este celular. Vincule sua conta ao Google para recuperá-los em qualquer celular, mesmo após reinstalar.",
   "protect.ok": "Adicionar senha",
   "protect.later": "Mais tarde",
   "protect.badge": "Conta a proteger",
-  "protect.short": "Sem senha, sua conta online se perde se trocar de telefone.",
+  "protect.short": "Sem proteção, sua conta online se perde se você trocar de celular.",
   "label.start": "Quem começa?",
   "start.me": "Eu (pretas)",
   "start.ai": "A IA",
@@ -7533,7 +7847,7 @@ I18N.add('pt', {
   "pres.dg.14": "Cada pedra é um ultimato: {pct}% de vitórias nos {n} primeiros lances.",
   "pres.dg.15": "Especialista em blitz: resolve {pct}% das partidas em {n} lances ou menos.",
   "on.secuTitle": "Segurança da conta",
-  "on.secuSub": "Sua senha e seu código de recuperação permitem recuperar sua conta em outro celular.",
+  "on.secuSub": "O Google, sua senha ou seu código de recuperação permitem recuperar sua conta em outro celular.",
   "an.cls.brilliant": "Brilhante",
   "an.cls.best": "Melhor lance",
   "an.cls.good": "Bom lance",
@@ -7820,7 +8134,58 @@ I18N.add('pt', {
   "on.lostAway": "Perdeu por tempo durante sua ausência",
   "on.reqCancelled": "Pedido para {name} cancelado.",
   "net.lost": "Conexão perdida · reconectando…",
-  "nav.pressAgain": "Toque em voltar de novo para sair"
+  "nav.pressAgain": "Toque em voltar de novo para sair",
+  "tn.title": "Arena da noite",
+  "tn.live": "AO VIVO",
+  "tn.left": "Em andamento · faltam {t}",
+  "tn.startsIn": "Começa às {time} · em {t}",
+  "tn.sub": "{n} min de partidas ranqueadas seguidas",
+  "tn.players": "{n} inscritos",
+  "tn.myPos": "Você: nº {pos} · {pts} pts · {g} partidas",
+  "tn.registered": "Você está inscrito: hora de jogar!",
+  "tn.enter": "Entrar na arena",
+  "tn.next": "Próxima partida (arena)",
+  "tn.pause": "Pausa",
+  "tn.paused": "Em pausa: você continua na classificação. Volte quando quiser.",
+  "tn.inscribed": "Inscrito · até o início",
+  "tn.opensAt": "Inscrições a partir das {time}",
+  "tn.register": "Inscrever-se",
+  "tn.registeredToast": "Inscrito! Volte às {time} para jogar.",
+  "tn.registeredShort": "Inscrito!",
+  "tn.pts": "{n} pts",
+  "tn.lastT": "Último torneio ({date}):",
+  "tn.how": "Regras da arena",
+  "tn.rules": "Toda noite das 21h às 21h45 (horário de Paris). As inscrições abrem 1 h antes, e você também pode chegar com o torneio em andamento. Toque em “Entrar na arena”: assim que uma partida termina, você joga de novo contra outro jogador da arena com pontuação parecida. Vitória 2 pts, empate 1 pt, derrota 0. Depois de 2 vitórias seguidas 🔥, cada vitória vale 4 pts até o próximo empate ou derrota. As partidas são ranqueadas ({s} s máx. por lance, reserva de {b} min). “Pausa” tira você da arena sem perder seus pontos. Em caso de empate: mais vitórias e, depois, menos partidas jogadas. Se houver pelo menos 3 jogadores classificados, os 3 primeiros ganham uma medalha (ouro, prata, bronze) exibida no perfil, e 500, 300 ou 200 XP.",
+  "tn.searching": "Procurando um adversário na arena…",
+  "tn.waitMeta": "Espera: {s} s · você joga assim que um jogador da arena ficar livre",
+  "tn.over": "O torneio terminou.",
+  "tn.notOpen": "As inscrições ainda não estão abertas.",
+  "tn.endLine": "Arena: nº {pos} · {pts} pts",
+  "tn.fire": "sequência: vitórias ×2",
+  "tn.medals": "Medalhas de torneio",
+  "tn.place1": "1º lugar",
+  "tn.place2": "2º lugar",
+  "tn.place3": "3º lugar",
+  "tn.podiumT": "Pódio!",
+  "tn.podiumX": "{place} na Arena de {date}: +{xp} XP. Sua medalha aparece no seu perfil.",
+  "tn.hm": "{h} h {m} min",
+  "tn.min": "{n} min",
+  "tn.myPos1": "Você: nº {pos} · {pts} pts · 1 partida",
+  "tn.banner": "Arena da noite · {s} s máx. por lance + reserva de {b} min · sair = derrota",
+  "g.protect": "Proteger com o Google",
+  "g.continue": "Continuar com o Google",
+  "g.login": "Fazer login com o Google",
+  "g.or": "ou",
+  "g.linked": "✓ Vinculado ao Google: você recupera sua conta em qualquer celular.",
+  "g.notLinked": "Ainda não vinculado ao Google: sua conta pode se perder se você trocar de celular.",
+  "g.done": "Conta protegida pelo Google",
+  "g.usedT": "Conta do Google já usada",
+  "g.used": "Esta conta do Google já está vinculada à conta de jogo “{name}”. Escolha outra conta do Google ou recupere “{name}” com “Fazer login com o Google”.",
+  "g.newAccount": "Nenhuma conta de jogo está vinculada a esta conta do Google: escolha um apelido para criar uma. Ela será protegida pelo Google.",
+  "g.err.google_cancel": "Login com o Google cancelado.",
+  "g.err.link_expired": "O link expirou: tente de novo.",
+  "g.err.not_google": "O login com o Google não foi concluído: tente de novo.",
+  "g.err.server": "Não é possível fazer login com o Google agora. Tente mais tarde."
 });
 </script>
 <script id="src-lang-de">
@@ -7984,7 +8349,7 @@ I18N.add('de', {
   "on.pseudoInvalid": "Ungültiger Spitzname: 3 bis 16 Zeichen, keine Sonderzeichen.",
   "on.pseudoTaken": "Dieser Spitzname ist bereits vergeben.",
   "on.pseudo": "Öffentlicher Spitzname",
-  "on.privacy": "Nur dein Spitzname, deine Wertung und deine Partien werden gespeichert. Keine E-Mail. Ab 13 Jahren.",
+  "on.privacy": "Gespeichert werden nur dein Name, deine Wertung und deine Partien. Mit Google dient deine E-Mail-Adresse nur zur erneuten Anmeldung. Ab 13 Jahren.",
   "on.lbEmpty": "Die Rangliste erscheint nach 10 Ranglistenpartien.",
   "on.meijin": "名人 Meijin",
   "on.top10": "Top 10",
@@ -8260,11 +8625,11 @@ I18N.add('de', {
   "on.introSimple": "Spiele gegen Menschen aus aller Welt. Ein Nutzername genügt.",
   "on.choosePseudo": "Wähle deinen Namen",
   "protect.title": "Schütze deinen Fortschritt",
-  "protect.text": "Dein Rang, deine Freunde und dein Fortschritt sind an dieses Handy gebunden. Füge ein Passwort hinzu, um sie überall wiederzufinden.",
+  "protect.text": "Dein Rang, deine Freunde, Medaillen und dein Fortschritt hängen an diesem Handy. Verknüpfe dein Konto mit Google, um alles auf jedem Handy zurückzubekommen, auch nach einer Neuinstallation.",
   "protect.ok": "Passwort hinzufügen",
   "protect.later": "Später",
   "protect.badge": "Konto schützen",
-  "protect.short": "Ohne Passwort ist dein Online-Konto bei einem Handywechsel verloren.",
+  "protect.short": "Ohne Schutz geht dein Online-Konto bei einem Handywechsel verloren.",
   "label.start": "Wer beginnt?",
   "start.me": "Ich (Schwarz)",
   "start.ai": "Die KI",
@@ -8477,7 +8842,7 @@ I18N.add('de', {
   "pres.dg.14": "Jeder Stein ist ein Ultimatum: {pct} % Siege in den ersten {n} Zügen.",
   "pres.dg.15": "Blitz als Spezialität: entscheidet {pct} % der Partien in {n} Zügen oder weniger.",
   "on.secuTitle": "Kontosicherheit",
-  "on.secuSub": "Mit Passwort und Wiederherstellungscode findest du dein Konto auf einem anderen Handy wieder.",
+  "on.secuSub": "Mit Google, deinem Passwort oder deinem Wiederherstellungscode bekommst du dein Konto auf einem anderen Handy zurück.",
   "an.cls.brilliant": "Brillant",
   "an.cls.best": "Bester Zug",
   "an.cls.good": "Guter Zug",
@@ -8764,7 +9129,58 @@ I18N.add('de', {
   "on.lostAway": "Auf Zeit verloren, während du weg warst",
   "on.reqCancelled": "Anfrage an {name} zurückgezogen.",
   "net.lost": "Verbindung verloren · verbinde neu …",
-  "nav.pressAgain": "Zum Beenden erneut auf Zurück tippen"
+  "nav.pressAgain": "Zum Beenden erneut auf Zurück tippen",
+  "tn.title": "Abend-Arena",
+  "tn.live": "LIVE",
+  "tn.left": "Läuft · noch {t}",
+  "tn.startsIn": "Beginn um {time} · in {t}",
+  "tn.sub": "{n} Min. Ranglistenpartien am Stück",
+  "tn.players": "{n} Teilnehmer",
+  "tn.myPos": "Du: Platz {pos} · {pts} Pkt. · {g} Partien",
+  "tn.registered": "Du bist dabei: Los geht's!",
+  "tn.enter": "Arena betreten",
+  "tn.next": "Nächste Partie (Arena)",
+  "tn.pause": "Pause",
+  "tn.paused": "Pausiert: Du bleibst in der Wertung. Komm zurück, wann du willst.",
+  "tn.inscribed": "Angemeldet · bis zum Start",
+  "tn.opensAt": "Anmeldung ab {time}",
+  "tn.register": "Anmelden",
+  "tn.registeredToast": "Angemeldet! Komm um {time} zum Spielen zurück.",
+  "tn.registeredShort": "Angemeldet!",
+  "tn.pts": "{n} Pkt.",
+  "tn.lastT": "Letztes Turnier ({date}):",
+  "tn.how": "Arena-Regeln",
+  "tn.rules": "Jeden Abend von 21:00 bis 21:45 Uhr (Pariser Zeit). Die Anmeldung öffnet 1 Std. vorher, und du kannst auch später einsteigen. Tippe auf „Arena betreten“: Sobald eine Partie endet, spielst du gegen einen anderen Arena-Spieler mit ähnlicher Punktzahl. Sieg 2 Pkt., Remis 1 Pkt., Niederlage 0. Nach 2 Siegen in Folge 🔥 zählt jeder Sieg 4 Pkt., bis zum nächsten Remis oder zur nächsten Niederlage. Die Partien zählen für die Rangliste (max. {s} s pro Zug, {b} Min. Reserve). „Pause“ nimmt dich aus der Arena, ohne Punkte zu verlieren. Bei Gleichstand: mehr Siege, dann weniger gespielte Partien. Sind mindestens 3 Spieler gewertet, erhalten die ersten 3 eine Medaille (Gold, Silber, Bronze) für ihr Profil sowie 500, 300 oder 200 XP.",
+  "tn.searching": "Suche Arena-Gegner …",
+  "tn.waitMeta": "Wartezeit: {s} s · du spielst, sobald ein Arena-Spieler frei ist",
+  "tn.over": "Das Turnier ist vorbei.",
+  "tn.notOpen": "Die Anmeldung ist noch nicht offen.",
+  "tn.endLine": "Arena: Platz {pos} · {pts} Pkt.",
+  "tn.fire": "Serie: Siege ×2",
+  "tn.medals": "Turniermedaillen",
+  "tn.place1": "1. Platz",
+  "tn.place2": "2. Platz",
+  "tn.place3": "3. Platz",
+  "tn.podiumT": "Podium!",
+  "tn.podiumX": "{place} in der Arena vom {date}: +{xp} XP. Deine Medaille steht in deinem Profil.",
+  "tn.hm": "{h} Std. {m} Min.",
+  "tn.min": "{n} Min.",
+  "tn.myPos1": "Du: Platz {pos} · {pts} Pkt. · 1 Partie",
+  "tn.banner": "Abend-Arena · max. {s} s pro Zug + {b} Min. Reserve · Verlassen = Niederlage",
+  "g.protect": "Mit Google schützen",
+  "g.continue": "Weiter mit Google",
+  "g.login": "Mit Google anmelden",
+  "g.or": "oder",
+  "g.linked": "✓ Mit Google verknüpft: Du bekommst dein Konto auf jedem Handy zurück.",
+  "g.notLinked": "Noch nicht mit Google verknüpft: Bei einem Handywechsel kann dein Konto verloren gehen.",
+  "g.done": "Konto durch Google geschützt",
+  "g.usedT": "Google-Konto bereits verwendet",
+  "g.used": "Dieses Google-Konto ist bereits mit dem Spielkonto „{name}“ verknüpft. Wähle ein anderes Google-Konto oder hole „{name}“ mit „Mit Google anmelden“ zurück.",
+  "g.newAccount": "Mit diesem Google-Konto ist kein Spielkonto verknüpft: Wähle einen Namen, um eins zu erstellen. Es wird durch Google geschützt.",
+  "g.err.google_cancel": "Google-Anmeldung abgebrochen.",
+  "g.err.link_expired": "Der Link ist abgelaufen: Versuche es erneut.",
+  "g.err.not_google": "Die Google-Anmeldung wurde nicht abgeschlossen: Versuche es erneut.",
+  "g.err.server": "Google-Anmeldung gerade nicht möglich. Versuche es später erneut."
 });
 </script>
 <script id="src-main">
@@ -10186,8 +10602,8 @@ self.onmessage = (e) => {
     box.hidden = !show;
     if (!show) return;
     box.innerHTML = '';
-    const b = el('button', 'btn small', t('protect.ok')); b.type = 'button';
-    b.onclick = async () => { if (!onl.me) onl.me = await api.me().catch(() => null); passwordDialog(false); };
+    const b = el('button', 'btn small', t('g.protect')); b.type = 'button';
+    b.onclick = () => googleGo('link');
     box.append(el('span', 'protect-badge', '⚠ ' + t('protect.badge')), el('small', '', t('protect.short')), b);
   }
 
@@ -10638,7 +11054,7 @@ self.onmessage = (e) => {
     clearResume();
     saveProfile();
   }
-  $('#end-replay').onclick = () => (cfg && cfg.online ? (cfg.online.state.ranked === false ? rematch() : startRanked()) : startGame());
+  $('#end-replay').onclick = () => (cfg && cfg.online ? (cfg.online.state.ranked === false ? rematch() : cfg.online.state.tourney ? startTourney() : startRanked()) : startGame());
   $('#end-menu').onclick = goHome;
   $('#end-view').onclick = () => { $('#end').hidden = true; };
   window.addEventListener('resize', () => game && !$('#screen-game').hidden && renderer.resize());
@@ -10703,7 +11119,8 @@ self.onmessage = (e) => {
     onl.me = me;
     if (!me) return renderRegister(body);
     try { localStorage.setItem(REG_KEY, '1'); } catch (e) {}
-    if (settings.accNoPass !== !me.has_password) { settings.accNoPass = !me.has_password; save(); }
+    const unprotected = !me.has_password && !me.has_google;
+    if (settings.accNoPass !== unprotected) { settings.accNoPass = unprotected; save(); }
     syncClub(me);
     startSocial();
     scheduleCloudSave();
@@ -10761,6 +11178,11 @@ self.onmessage = (e) => {
     how.onclick = () => modal({ title: t('sw.title'), text: t('sw.rules'), ok: t('btn.ok'), cancel: '' });
     body.append(sw, how);
 
+    // Tournoi Arène du soir
+    const tn = el('div', 'tn-card'); tn.id = 'tn-card';
+    body.appendChild(tn);
+    renderTourney();
+
     // Défis et demandes d'amis en attente
     const alerts = el('div', 'on-alerts'); alerts.id = 'on-alerts';
     body.appendChild(alerts);
@@ -10793,6 +11215,11 @@ self.onmessage = (e) => {
     // Sécurité du compte (tout en bas) : mot de passe et code de récupération
     const secu = el('div', 'group');
     secu.append(el('span', 'label', t('on.secuTitle')), el('p', 'muted small', t('on.secuSub')));
+    // Google : la protection la plus simple (on retrouve tout sur n'importe quel téléphone)
+    const gRow = el('div', 'key-row' + (me.has_google ? '' : ' warn'));
+    gRow.appendChild(el('span', 'small', me.has_google ? t('g.linked') : t('g.notLinked')));
+    if (!me.has_google) { const gb = googleButton(t('g.protect'), () => googleGo('link')); gb.classList.add('small'); gRow.appendChild(gb); }
+    secu.appendChild(gRow);
     // Mot de passe : protège le compte (connexion sur un autre téléphone)
     const pwRow = el('div', 'key-row' + (me.has_password ? '' : ' warn'));
     pwRow.appendChild(el('span', 'small', me.has_password ? t('pw.hasPassword') : t('pw.noPasswordYet')));
@@ -10845,7 +11272,43 @@ self.onmessage = (e) => {
     renderOnline();
   }
 
+  /* ---------- Connexion Google ---------- */
+  // Bouton aux couleurs de Google (logo « G » officiel, fond blanc)
+  function googleButton(label, fn) {
+    const b = el('button', 'btn g-btn'); b.type = 'button';
+    b.innerHTML = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+    b.appendChild(el('span', '', label));
+    b.onclick = fn;
+    return b;
+  }
+  async function googleGo(mode) {
+    if (!navigator.onLine) { toast(t('on.netError')); return; }
+    Sound.tap();
+    const r = await safe(() => api.googleStart(mode), null);
+    if (r && r.demoDone) return googleDone(r);                 // démo : pas de page Google
+    if (r && !r.ok && !r.redirect) toast(t('g.err.server'));
+  }
+  // Retour de la page Google (ou résultat de la démo)
+  function googleDone(r) {
+    if (!r) return;
+    if (r.ok) {
+      try { localStorage.setItem(REG_KEY, '1'); } catch (e) {}
+      settings.accNoPass = false; save();
+      if (r.mode === 'link') { Sound.win(); toast('✓ ' + t('g.done')); if (onl.me) onl.me.has_google = true; showTab('tab-online'); renderOnline(); renderProtect(); return; }
+      showTab('tab-online'); signedIn(r); return;
+    }
+    if (r.error === 'no_account') {                          // compte Google neuf : on choisit un pseudo, le compte sera protégé
+      showTab('tab-online');
+      onl.googleNew = true;
+      renderOnline();
+      return;
+    }
+    if (r.error === 'google_used') { modal({ title: t('g.usedT'), text: t('g.used', { name: r.pseudo }), ok: t('btn.ok'), cancel: '' }); return; }
+    toast(t('g.err.' + (['google_cancel', 'link_expired', 'not_google'].includes(r.error) ? r.error : 'server')));
+  }
+
   function renderRegister(body, notice, loginFirst) {
+    if (onl.googleNew && !notice) notice = t('g.newAccount');
     const g = el('div', 'group');
     if (notice) g.appendChild(el('p', 'notice', notice));
     const fNew = el('form', 'acc-form'), fLogin = el('form', 'acc-form'), fForgot = el('form', 'acc-form');
@@ -10866,11 +11329,13 @@ self.onmessage = (e) => {
       if (!r) return;
       if (!r.ok) { nErr.textContent = r.error === 'pseudo_taken' ? t('on.pseudoTaken') : r.error === 'pseudo_invalid' ? t('on.pseudoInvalid') : pwError(r.error); return; }
       Sound.win();
+      onl.googleNew = false;
       try { localStorage.setItem(REG_KEY, '1'); } catch (e2) {}
       await renderOnline();
       startRanked();
     };
-    fNew.append(el('p', '', t('on.introSimple')), el('span', 'label', t('on.choosePseudo')), nName, nErr, nGo,
+    const gNew = googleButton(t('g.continue'), () => googleGo('login'));
+    fNew.append(el('p', '', t('on.introSimple')), gNew, el('p', 'or-sep', t('g.or')), el('span', 'label', t('on.choosePseudo')), nName, nErr, nGo,
       link(t('acc.haveAccount'), fLogin), el('p', 'muted small', t('on.privacy')));
 
     // --- Se connecter : pseudo + mot de passe
@@ -10888,7 +11353,8 @@ self.onmessage = (e) => {
       signedIn(r);
     };
     fLogin.onsubmit = (e) => { e.preventDefault(); doLogin(false); };
-    fLogin.append(el('p', '', t('pw.loginIntro')), el('span', 'label', t('on.pseudo')), lName, el('span', 'label', t('pw.label')), lP, lErr, lGo,
+    fLogin.append(googleButton(t('g.login'), () => googleGo('login')), el('p', 'or-sep', t('g.or')),
+      el('p', '', t('pw.loginIntro')), el('span', 'label', t('on.pseudo')), lName, el('span', 'label', t('pw.label')), lP, lErr, lGo,
       link(t('pw.forgot'), fForgot), link(t('acc.newAccount'), fNew));
 
     // --- Mot de passe oublié : pseudo + code + nouveau mot de passe ×2
@@ -11176,12 +11642,161 @@ self.onmessage = (e) => {
   }
 
   /* ---------- Fiche d'un joueur : bilan, ami, défi ---------- */
+  /* ---------- Tournoi « Arène du soir » ---------- */
+  const TN_XP = [500, 300, 200];                              // XP des médailles d'or, d'argent et de bronze
+  const MEDAL = ['🥇', '🥈', '🥉'];
+  const hhmm = (iso) => new Date(iso).toLocaleTimeString(I18N.lang, { hour: '2-digit', minute: '2-digit' });
+  const dur = (ms) => {                                         // « 2 h 14 min », « 23 min », « 40 s »
+    const m = Math.max(0, Math.round(ms / 60000));
+    if (ms < 60000) return t('unit.sec', { n: Math.max(0, Math.ceil(ms / 1000)) });
+    return m >= 60 ? t('tn.hm', { h: Math.floor(m / 60), m: m % 60 }) : t('tn.min', { n: m });
+  };
+  // Médailles d'un joueur (fiche) : toujours affichées, même à zéro, pour donner envie
+  function medalRow(m) {
+    const md = m || [0, 0, 0];
+    const row = el('div', 'medal-row');
+    row.appendChild(el('span', 'muted small', t('tn.medals')));
+    md.forEach((n, i) => { const c = el('span', 'medal' + (n ? '' : ' none'), `${MEDAL[i]} ${fmt(n)}`); c.title = t('tn.place' + (i + 1)); row.appendChild(c); });
+    return row;
+  }
+  // XP des médailles : une seule fois par tournoi (retenu dans le profil)
+  function claimMedals(list) {
+    profile.tnClaimed = profile.tnClaimed || [];
+    for (const x of list || []) {
+      if (profile.tnClaimed.includes(x.id) || !x.medal) continue;
+      profile.tnClaimed.push(x.id);
+      const xp = TN_XP[x.medal - 1];
+      profile.xp += xp; saveProfile(); renderProfileCard();
+      afterPromo(() => modal({ title: `${MEDAL[x.medal - 1]} ${t('tn.podiumT')}`, text: t('tn.podiumX', { place: t('tn.place' + x.medal), date: fmtDate(x.starts_at), xp: fmt(xp) }), ok: t('btn.ok'), cancel: '' }));
+    }
+    profile.tnClaimed = profile.tnClaimed.slice(-60);
+  }
+  async function renderTourney() {
+    const box = $('#tn-card');
+    if (!box) return;
+    clearTimeout(onl.tnTimer);
+    const info = await safe(() => api.tourneyInfo(), null);
+    if (!info || info.error || !$('#tn-card')) return;
+    onl.tn = { info, at: Date.now() };
+    claimMedals(info.my_medals);
+    drawTourney();
+    // Rafraîchi toutes les 15 s tant que l'onglet En ligne est affiché
+    onl.tnTimer = setTimeout(() => { if (currentTab === 'tab-online' && $('#screen-home') && !$('#screen-home').hidden) renderTourney(); }, 15000);
+  }
+  function drawTourney() {
+    const box = $('#tn-card');
+    if (!box || !onl.tn) return;
+    const { info, at } = onl.tn, el0 = Date.now() - at;
+    const toStart = info.starts_ms - el0, toEnd = info.ends_ms - el0;
+    const running = toStart <= 0 && toEnd > 0;
+    const start = new Date(Date.now() + toStart).toISOString();
+    box.innerHTML = '';
+    const head = el('div', 'tn-head');
+    head.append(el('strong', '', '🏆 ' + t('tn.title')), el('span', 'tn-live' + (running ? ' on' : ''), running ? t('tn.live') : hhmm(start)));
+    box.appendChild(head);
+    box.appendChild(el('p', 'tn-status', running ? t('tn.left', { t: dur(toEnd) }) : t('tn.startsIn', { time: hhmm(start), t: dur(toStart) })));
+    box.appendChild(el('p', 'muted small', t('tn.sub', { n: info.minutes }) + ' · ' + t('tn.players', { n: fmt(info.players || 0) })));
+    // Ma situation
+    if (info.me && (running || info.me.games)) {
+      const me = info.me;
+      box.appendChild(el('div', 'tn-me', me.games
+        ? t(me.games === 1 ? 'tn.myPos1' : 'tn.myPos', { pos: me.pos, pts: me.points, g: me.games }) + (me.fire ? ' 🔥' : '')
+        : t('tn.registered')));
+    }
+    // Bouton principal
+    const acts = el('div', 'tn-acts');
+    const btn = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.onclick = fn; acts.appendChild(b); return b; };
+    const openAt = new Date(Date.now() + toStart - 60 * 60000).toISOString();
+    if (info.in_game && onl.me && onl.me.active_match) btn(t('on.resume'), '', () => enterMatch(onl.me.active_match, true));
+    else if (running) {
+      const first = !info.joined || !info.me || !info.me.active || !info.me.games;
+      btn('⚔ ' + t(first ? 'tn.enter' : 'tn.next'), '', () => startTourney());
+      if (info.joined && info.me && info.me.active && info.me.games)
+        btn(t('tn.pause'), 'ghost', async () => { await safe(() => api.tourneyPause()); toast(t('tn.paused')); renderTourney(); });
+    } else if (info.joined) {
+      const b = btn('✓ ' + t('tn.inscribed'), 'ghost', () => {}); b.disabled = true;
+    } else if (info.open_ms > 0 && !info.demo) {
+      const b = btn(t('tn.opensAt', { time: hhmm(openAt) }), 'ghost', () => {}); b.disabled = true;
+    } else btn(t('tn.register'), '', async () => {
+      const r = await safe(() => api.tourneyJoin(), null);
+      if (r && r.status === 'registered') toast(t('tn.registeredToast', { time: hhmm(start) }));
+      renderTourney();
+    });
+    box.appendChild(acts);
+    // Classement en direct
+    if (info.standings && info.standings.length) {
+      const list = el('div', 'tn-list');
+      for (const r of info.standings.slice(0, 10)) {
+        const row = el('div', 'tn-row' + (onl.me && r.id === onl.me.id ? ' me' : ''));
+        row.append(el('span', 'tn-pos', String(r.pos)), el('span', 'tn-name' + (r.premium ? ' gold' : ''), r.pseudo + (r.premium ? ' ★' : '') + (r.fire ? ' 🔥' : '')),
+          el('span', 'tn-pts', t('tn.pts', { n: r.points })));
+        row.onclick = () => showPlayer({ id: r.id, pseudo: r.pseudo });
+        list.appendChild(row);
+      }
+      box.appendChild(list);
+    }
+    // Podium du dernier tournoi
+    if (info.last && info.last.podium && info.last.podium.length) {
+      const pod = el('div', 'tn-last');
+      pod.appendChild(el('span', 'muted small', t('tn.lastT', { date: fmtDate(info.last.starts_at) })));
+      info.last.podium.forEach((r, i) => {
+        const c = el('button', 'tn-pod', `${r.medal ? MEDAL[i] : (i + 1) + '.'} ${r.pseudo} · ${t('tn.pts', { n: r.points })}`); c.type = 'button';
+        c.onclick = () => showPlayer({ id: r.id, pseudo: r.pseudo });
+        pod.appendChild(c);
+      });
+      box.appendChild(pod);
+    }
+    const how = el('button', 'link-btn', t('tn.how')); how.type = 'button';
+    how.onclick = () => modal({ title: '🏆 ' + t('tn.title'), text: t('tn.rules', { n: info.minutes, s: Rating.C.MOVE_S, b: Rating.C.BANK_S / 60 }), ok: t('btn.ok'), cancel: '' });
+    box.appendChild(how);
+    // Compte à rebours à la seconde près, sans rappeler le serveur
+    clearTimeout(onl.tnTick);
+    const tick = () => {
+      if (!$('#tn-card') || currentTab !== 'tab-online') return;
+      const e = Date.now() - at, s1 = box.querySelector('.tn-status');
+      if ((running && info.ends_ms - e <= 0) || (!running && info.starts_ms - e <= 0)) { renderTourney(); return; }   // début ou fin : on recharge
+      if (s1) s1.textContent = running ? t('tn.left', { t: dur(info.ends_ms - e) }) : t('tn.startsIn', { time: hhmm(start), t: dur(info.starts_ms - e) });
+      onl.tnTick = setTimeout(tick, 1000);
+    };
+    onl.tnTick = setTimeout(tick, 1000);
+  }
+  // Entrer dans l'arène / partie suivante : même écran de recherche que le classé
+  async function startTourney() {
+    if (!onl.me) { showTab('tab-online'); return; }
+    stopOnline();
+    $('#end').hidden = true;
+    $('#search').hidden = false;
+    $('#search h3').textContent = '🏆 ' + t('tn.title');
+    $('#search-info').textContent = t('tn.searching');
+    $('#search-meta').textContent = '';
+    Sound.tap();
+    const first = await safe(() => api.tourneyJoin(), null);
+    if (!first || first.status === 'error') { $('#search').hidden = true; if (first && first.error === 'not_open') toast(t('tn.notOpen')); return; }
+    if (first.status === 'matched') return enterMatch(first.match_id);
+    if (first.status === 'registered') { $('#search').hidden = true; toast(t('tn.registeredShort')); renderTourney(); return; }
+    const t0 = Date.now();
+    onl.search = setInterval(async () => {
+      const s2 = await safe(() => api.pollQueue(), null);
+      if (!onl.search) return;
+      if (s2 && s2.status === 'matched') { clearInterval(onl.search); onl.search = null; return enterMatch(s2.match_id); }
+      if (s2 && s2.status === 'idle') { stopOnline(); toast(t('tn.over')); renderOnline(); return; }   // tournoi fini pendant l'attente
+      $('#search-meta').textContent = t('tn.waitMeta', { s: Math.round((Date.now() - t0) / 1000) });
+    }, 2000);
+  }
+  // Fin d'une partie de tournoi : ma place et mes points
+  async function tourneyEndLine(hl) {
+    const info = await safe(() => api.tourneyInfo(), null);
+    if (!info || !info.me || !$('#end') || $('#end').hidden) return;
+    hl.appendChild(el('div', 'hl', t('tn.endLine', { pos: info.me.pos, pts: info.me.points }) + (info.me.fire ? ' 🔥 ' + t('tn.fire') : '')));
+  }
+
   async function showPlayer(p0) {
     const info = await safe(() => api.playerInfo(p0.id), null);
     const p = info && !info.error ? info : p0;
     const wrap = el('div', 'player-sheet');
     wrap.append(emblem(p, 'big'), el('p', 'muted', [rankLabel(p), p.r != null ? fmt(p.r) : '', t('on.gamesN', { n: fmt(p.games || 0) })].filter(Boolean).join(' · ')));
     if (p.h2h && p.h2h.games) wrap.appendChild(el('p', 'h2h-line', t('on.h2hFull', { w: p.h2h.wins, l: p.h2h.losses, d: p.h2h.draws })));
+    wrap.appendChild(medalRow(p.medals));
     if (info && !info.me && onl.me) {
       const acts = el('div', 'sheet-acts');
       const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.onclick = fn; acts.appendChild(b); };
@@ -11445,6 +12060,7 @@ self.onmessage = (e) => {
     const banner = $('#ch-banner');
     banner.hidden = false; banner.classList.remove('boss'); banner.classList.add('online');
     banner.textContent = st.ranked === false ? t('on.friendlyInfo', { s: st.move_s || 90 })
+      : st.tourney ? '🏆 ' + t('tn.banner', { s: Rating.C.MOVE_S, b: Rating.C.BANK_S / 60 })
       : st.opening === 'swap2' ? t('sw.banner') : t('on.banner', { s: Rating.C.MOVE_S, b: Rating.C.BANK_S / 60 });
     $('#btn-undo').disabled = true;
     $('#end').hidden = true;
@@ -11697,17 +12313,18 @@ self.onmessage = (e) => {
         else if (me.rank_index != null && Rating.rankOf(me.r).index < me.rank_index) hl.appendChild(el('div', 'hl', t('on.shield')));
         if (me.streak >= 2) hl.appendChild(el('div', 'hl', t('on.streakN', { n: me.streak })));
       }
-      $('#end-replay').textContent = t('on.again');
+      $('#end-replay').textContent = st.tourney ? t('tn.next') : t('on.again');
       $('#end-next').hidden = true; $('#end-replay').hidden = false;
+      if (st.tourney) tourneyEndLine(hl);
     }, 900);
   }
 
   // « Protège ta progression » : proposé après une victoire, repoussable 3 jours
   function protectCard() {
-    if (!onl.me || onl.me.has_password || Date.now() < (settings.protectSnooze || 0)) return;
+    if (!onl.me || onl.me.has_password || onl.me.has_google || Date.now() < (settings.protectSnooze || 0)) return;
     if (!$('#modal').hidden || !$('#promo').hidden) return setTimeout(protectCard, 4000);   // attend que l'écran se libère
-    modal({ title: '🔒 ' + t('protect.title'), text: t('protect.text'), ok: t('protect.ok'), cancel: t('protect.later'),
-      onOk: () => passwordDialog(false),
+    modal({ title: '🔒 ' + t('protect.title'), text: t('protect.text'), ok: t('g.protect'), cancel: t('protect.later'),
+      onOk: () => googleGo('link'),
       onCancel: () => { settings.protectSnooze = Date.now() + 3 * 864e5; save(); } });
   }
   // Attend la fin de la cérémonie de promotion avant d'afficher autre chose
@@ -11796,6 +12413,9 @@ self.onmessage = (e) => {
   if (!settings.onboarded) showIntro();
 
   else setTimeout(trialReminder, 2500);
+
+  // Retour de la page de connexion Google
+  if (api.googleFinish) api.googleFinish().then((r) => { if (r) googleDone(r); }).catch(() => {});
 
   /* ---------- Bouton « retour » d'Android : revenir en arrière dans le jeu, jamais quitter d'un coup ----------
      Une entrée d'historique « piège » capte chaque retour. Sur l'accueil (onglet Jouer, rien d'ouvert),
